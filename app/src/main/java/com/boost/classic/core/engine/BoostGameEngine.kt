@@ -110,6 +110,9 @@ class BoostGameEngine(
         if (passBoostToken && currentState.boostTokenHolderIndex != currentIdx) {
             throw IllegalArgumentException("Only the player holding the BOOST token can pass it.")
         }
+        if (passBoostToken && currentState.roundNumber <= 1) {
+            throw IllegalArgumentException("The BOOST token is locked during Round 1! It can only be passed starting from Round 2.")
+        }
 
         val numPlayers = currentState.totalPlayers
         val nextIdx = (currentIdx + 1) % numPlayers

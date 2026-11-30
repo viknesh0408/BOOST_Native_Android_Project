@@ -72,14 +72,17 @@ class AuthoritativeGameEngineTest {
     void testSequentialPassingAndTokenRotation() {
         engine.startMatch(room, null);
 
-        // Turn 1: P1 passes card + BOOST token to P2
+        // Turn 1: P1 tries to pass BOOST token in Round 1 -> Rejected (locked)
         Player p1 = room.getPlayers().get(0);
         String c1 = p1.getCards().get(0).getId();
-        engine.passCard(room, "p1", c1, true);
+        assertThrows(IllegalArgumentException.class, () -> engine.passCard(room, "p1", c1, true));
+
+        // P1 passes regular card with token locked
+        engine.passCard(room, "p1", c1, false);
 
         assertEquals(1, room.getCurrentTurnPlayerIndex());
         assertEquals(1, room.getPassesCompletedInCurrentRound());
-        assertEquals(1, room.getBoostTokenHolderIndex());
+        assertEquals(0, room.getBoostTokenHolderIndex());
 
         // Turn 2: P2 passes to P3
         Player p2 = room.getPlayers().get(1);
@@ -95,16 +98,21 @@ class AuthoritativeGameEngineTest {
 
         assertEquals(3, room.getCurrentTurnPlayerIndex());
 
-        // Turn 4: P4 passes to P1 (Round completes!)
+        // Turn 4: P4 passes to P1 (Round 1 completes!)
         Player p4 = room.getPlayers().get(3);
         String c4 = p4.getCards().get(0).getId();
         engine.passCard(room, "p4", c4);
 
-        // Round should now be 2; token stays with P2 (index 1), turn proceeds to P1 (index 0)
+        // Round should now be 2; token unlocked and still with P1 (index 0)
         assertEquals(2, room.getRoundNumber());
-        assertEquals(1, room.getBoostTokenHolderIndex());
+        assertEquals(0, room.getBoostTokenHolderIndex());
         assertEquals(0, room.getCurrentTurnPlayerIndex());
         assertEquals(0, room.getPassesCompletedInCurrentRound());
+
+        // In Round 2, P1 can now successfully pass the BOOST token to P2
+        String c1Round2 = p1.getCards().get(0).getId();
+        engine.passCard(room, "p1", c1Round2, true);
+        assertEquals(1, room.getBoostTokenHolderIndex());
     }
 
     @Test

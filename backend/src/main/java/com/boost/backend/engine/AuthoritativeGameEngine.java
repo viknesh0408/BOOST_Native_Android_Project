@@ -94,6 +94,10 @@ public class AuthoritativeGameEngine {
             throw new IllegalArgumentException("Must pass at least a card or the BOOST token.");
         }
 
+        if (passBoostToken && room.getRoundNumber() <= 1) {
+            throw new IllegalArgumentException("The BOOST token is locked during Round 1! It can only be passed starting from Round 2.");
+        }
+
         int nextIdx = (curTurnIdx + 1) % totalPlayers;
         Player receivingPlayer = players.get(nextIdx);
         Card cardToPass = null;

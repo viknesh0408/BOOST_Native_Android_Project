@@ -89,6 +89,8 @@ class LocalGameViewModel(
     }
 
     fun toggleBoostTokenSelection() {
+        val state = _gameState.value ?: return
+        if (state.roundNumber <= 1) return // Locked during Round 1
         _isBoostTokenSelected.value = !_isBoostTokenSelected.value
     }
 

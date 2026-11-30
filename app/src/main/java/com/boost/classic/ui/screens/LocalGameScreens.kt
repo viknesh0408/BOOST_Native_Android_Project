@@ -527,18 +527,20 @@ fun LocalGameplayScreen(
                     }
 
                     if (isBoostTokenHolder) {
+                        val isLocked = state.roundNumber <= 1
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(GoldenYellow.copy(alpha = 0.22f))
-                                .border(1.dp, GoldenYellow, RoundedCornerShape(8.dp))
+                                .background(if (isLocked) Color(0xFFF0EAE1) else GoldenYellow.copy(alpha = 0.22f))
+                                .border(1.dp, if (isLocked) Color.LightGray else GoldenYellow, RoundedCornerShape(8.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "☕ " + if (isTamil) "BOOST டோக்கன்" else "BOOST TOKEN",
+                                text = "☕ " + (if (isTamil) "BOOST டோக்கன்" else "BOOST TOKEN") +
+                                        " • " + (if (isLocked) (if (isTamil) "🔒 பூட்டப்பட்டது" else "🔒 LOCKED") else (if (isTamil) "🔓 திறக்கப்பட்டது" else "🔓 UNLOCKED")),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
-                                color = InkBrown
+                                color = if (isLocked) Color.Gray else InkBrown
                             )
                         }
                     }
@@ -550,7 +552,7 @@ fun LocalGameplayScreen(
                         roundNumber = state.roundNumber,
                         isSelected = isBoostTokenSelected,
                         isTamil = isTamil,
-                        isSelectable = true,
+                        isSelectable = state.roundNumber > 1,
                         onClick = {
                             viewModel.toggleBoostTokenSelection()
                         }

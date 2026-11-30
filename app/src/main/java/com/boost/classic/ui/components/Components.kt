@@ -236,12 +236,17 @@ fun BoostTokenBadge(
                 .background(Color.White.copy(alpha = 0.15f))
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
+            val isLocked = roundNumber <= 1
             Text(
-                text = if (isTamil) "மாறாது" else "LOCKED",
+                text = if (isLocked) {
+                    if (isTamil) "🔒 பூட்டப்பட்டுள்ளது" else "🔒 LOCKED"
+                } else {
+                    if (isTamil) "🔓 திறக்கப்பட்டது" else "🔓 UNLOCKED"
+                },
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.5.sp,
-                color = GoldenYellow
+                color = if (isLocked) GoldenYellow else Color(0xFFB9F6CA)
             )
         }
     }
@@ -271,13 +276,20 @@ fun BoostTokenInHandCard(
         label = "tokenPulse"
     )
 
+    val isLocked = roundNumber <= 1
+    val effectivelySelectable = isSelectable && !isLocked
+
     val elevation by animateDpAsState(
-        targetValue = if (isSelected) 8.dp else 2.dp,
+        targetValue = if (isSelected && !isLocked) 8.dp else 2.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "tokenElevation"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) BrightGold else GoldenYellow.copy(alpha = 0.8f),
+        targetValue = when {
+            isLocked -> Color.Gray.copy(alpha = 0.5f)
+            isSelected -> BrightGold
+            else -> GoldenYellow.copy(alpha = 0.8f)
+        },
         animationSpec = tween(200),
         label = "tokenBorder"
     )
@@ -289,7 +301,11 @@ fun BoostTokenInHandCard(
             .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.horizontalGradient(
-                    if (isSelected) listOf(
+                    if (isLocked) listOf(
+                        Color(0xFFF7F2E7),
+                        Color(0xFFEFE8D8),
+                        Color(0xFFE6DDC8)
+                    ) else if (isSelected) listOf(
                         Color(0xFFFFF9E6),
                         Color(0xFFFFEEBA),
                         Color(0xFFFFD54F)
@@ -301,11 +317,11 @@ fun BoostTokenInHandCard(
                 )
             )
             .border(
-                width = if (isSelected) 2.5.dp else 1.5.dp,
+                width = if (isSelected && !isLocked) 2.5.dp else 1.5.dp,
                 color = borderColor,
                 shape = RoundedCornerShape(14.dp)
             )
-            .clickable(enabled = isSelectable) { onClick() }
+            .clickable(enabled = effectivelySelectable) { onClick() }
             .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
         // Horizontal fold crease line simulating authentic paper slip
@@ -339,7 +355,9 @@ fun BoostTokenInHandCard(
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
-                                if (isSelected)
+                                if (isLocked)
+                                    listOf(Color(0xFF8D6E63), Color(0xFF5D4037), Color(0xFF3E2723))
+                                else if (isSelected)
                                     listOf(Color(0xFFFFD54F), Color(0xFFFF8F00), Color(0xFF8B4513))
                                 else
                                     listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
@@ -357,10 +375,17 @@ fun BoostTokenInHandCard(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.5.sp,
-                            color = InkBrown
+                            color = if (isLocked) Color.DarkGray else InkBrown
                         )
                         Spacer(Modifier.width(6.dp))
-                        if (isSelected) {
+                        if (isLocked) {
+                            Text(
+                                text = if (isTamil) "(சுற்று 1: பூட்டப்பட்டது)" else "(ROUND 1: LOCKED)",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Gray
+                            )
+                        } else if (isSelected) {
                             Text(
                                 text = if (isTamil) "✓ அனுப்ப தேர்வு!" else "✓ SELECTED TO PASS",
                                 fontSize = 10.sp,
@@ -370,15 +395,20 @@ fun BoostTokenInHandCard(
                         }
                     }
                     Text(
-                        text = if (isSelected) {
-                            if (isTamil) "அடுத்தவருக்கு அனுப்பப்படும்" else "Will be passed to next player"
-                        } else {
-                            if (isTamil) "தட்டினால் அடுத்தவருக்கு அனுப்பலாம் (கைவசம் வைக்கலாம்)"
-                            else "Tap to select & pass to next player (or keep in hand)"
+                        text = when {
+                            isLocked ->
+                                if (isTamil) "🔒 சுற்று 1-ல் பூட்டப்பட்டுள்ளது • சுற்று 2-லிருந்து அனுப்பலாம்"
+                                else "🔒 Locked for Round 1 • Can be passed in Round 2"
+                            isSelected ->
+                                if (isTamil) "✓ அடுத்தவருக்கு அனுப்பப்படும்"
+                                else "✓ Will be passed to next player"
+                            else ->
+                                if (isTamil) "🔓 திறக்கப்பட்டது! தட்டினால் அனுப்பலாம் (கைவசம் வைக்கலாம்)"
+                                else "🔓 Unlocked! Tap to select & pass (or keep in hand)"
                         },
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isSelected) InkBrown else WarmBrown.copy(alpha = 0.85f)
+                        color = if (isLocked) Color.Gray else if (isSelected) InkBrown else WarmBrown.copy(alpha = 0.85f)
                     )
                 }
             }
@@ -387,19 +417,29 @@ fun BoostTokenInHandCard(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isSelected) BrightGold else Color.White.copy(alpha = 0.7f))
-                    .border(1.dp, if (isSelected) WarmBrown else GoldenYellow, RoundedCornerShape(8.dp))
+                    .background(
+                        when {
+                            isLocked -> Color(0xFFEEEEEE)
+                            isSelected -> BrightGold
+                            else -> Color.White.copy(alpha = 0.7f)
+                        }
+                    )
+                    .border(
+                        1.dp,
+                        if (isLocked) Color.LightGray else if (isSelected) WarmBrown else GoldenYellow,
+                        RoundedCornerShape(8.dp)
+                    )
                     .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = if (isSelected) {
-                        "✓ " + if (isTamil) "அனுப்பு" else "PASS"
-                    } else {
-                        "✋ " + if (isTamil) "கைவசம்" else "HOLD"
+                    text = when {
+                        isLocked -> "🔒 " + if (isTamil) "பூட்டப்பட்டது" else "LOCKED"
+                        isSelected -> "✓ " + if (isTamil) "அனுப்பு" else "PASS"
+                        else -> "✋ " + if (isTamil) "கைவசம்" else "HOLD"
                     },
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black,
-                    color = if (isSelected) InkBrown else WarmBrown
+                    color = if (isLocked) Color.Gray else if (isSelected) InkBrown else WarmBrown
                 )
             }
         }
