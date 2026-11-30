@@ -213,7 +213,7 @@ fun MainMenuScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // ── Hero Header ──────────────────────────────────────────────────────
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
@@ -221,69 +221,72 @@ fun MainMenuScreen(
                         listOf(Color(0xFF0D0603), DeepBrown, Color(0xFF4A2010))
                     )
                 )
-                .padding(top = 48.dp, bottom = 36.dp, start = 20.dp, end = 20.dp),
-            contentAlignment = Alignment.TopEnd
+                .statusBarsPadding()
+                .padding(top = 16.dp, bottom = 32.dp, start = 20.dp, end = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Language toggle
-            TextButton(
-                onClick = onToggleLanguage,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White.copy(alpha = 0.1f))
-                    .padding(0.dp)
+            // Language switcher on its own row, aligned to the top-right
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "🌐 " + BoostStrings.languageToggle(isTamil),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    color = GoldenYellow
-                )
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // Logo box
-                Box(
+                TextButton(
+                    onClick = onToggleLanguage,
                     modifier = Modifier
-                        .scale(heroPulse)
-                        .shadow(16.dp, RoundedCornerShape(22.dp))
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            Brush.linearGradient(listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold))
-                        )
-                        .padding(horizontal = 40.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.Center
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "BOOST!",
-                        color = Color.White,
-                        fontSize = 50.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 3.sp
+                        text = "🌐 " + BoostStrings.languageToggle(isTamil),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = GoldenYellow
                     )
                 }
+            }
 
-                Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
+            // Logo box
+            Box(
+                modifier = Modifier
+                    .scale(heroPulse)
+                    .shadow(16.dp, RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold))
+                    )
+                    .padding(horizontal = 40.dp, vertical = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    text = BoostStrings.subtitle(isTamil),
-                    color = GoldenYellow,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    letterSpacing = 1.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = BoostStrings.tagline(isTamil),
-                    color = LightCream.copy(alpha = 0.65f),
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center
+                    text = "BOOST!",
+                    color = Color.White,
+                    fontSize = 50.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 3.sp
                 )
             }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = BoostStrings.subtitle(isTamil),
+                color = GoldenYellow,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                letterSpacing = 1.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = BoostStrings.tagline(isTamil),
+                color = LightCream.copy(alpha = 0.65f),
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center
+            )
         }
 
         Spacer(Modifier.height(24.dp))
@@ -480,41 +483,43 @@ fun HowToPlayScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // Header
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(listOf(DeepBrown, Color(0xFF4A2010)))
                 )
-                .padding(top = 20.dp, bottom = 24.dp, start = 20.dp, end = 20.dp)
+                .statusBarsPadding()
+                .padding(top = 16.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            TextButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White.copy(alpha = 0.12f))
-            ) {
-                Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
-            }
-            Column(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "📖",
-                    fontSize = 32.sp
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text       = BoostStrings.howToPlay(isTamil),
-                    fontSize   = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color      = Color.White,
-                    letterSpacing = 1.sp
-                )
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
+                ) {
+                    Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
+                }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "📖",
+                fontSize = 32.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text       = BoostStrings.howToPlay(isTamil),
+                fontSize   = 22.sp,
+                fontWeight = FontWeight.Black,
+                color      = Color.White,
+                letterSpacing = 1.sp
+            )
         }
 
         Spacer(Modifier.height(16.dp))
@@ -624,35 +629,37 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // Header
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(DeepBrown, Color(0xFF4A2010))))
-                .padding(top = 20.dp, bottom = 24.dp, start = 20.dp, end = 20.dp)
+                .statusBarsPadding()
+                .padding(top = 16.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            TextButton(
-                onClick  = onBack,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White.copy(alpha = 0.12f))
-            ) {
-                Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
-            }
-            Column(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(Modifier.height(4.dp))
-                Text("⚙️", fontSize = 32.sp)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text       = BoostStrings.settings(isTamil),
-                    fontSize   = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color      = Color.White
-                )
+                TextButton(
+                    onClick  = onBack,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
+                ) {
+                    Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
+                }
             }
+            Spacer(Modifier.height(8.dp))
+            Text("⚙️", fontSize = 32.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text       = BoostStrings.settings(isTamil),
+                fontSize   = 22.sp,
+                fontWeight = FontWeight.Black,
+                color      = Color.White
+            )
         }
 
         Spacer(Modifier.height(20.dp))
