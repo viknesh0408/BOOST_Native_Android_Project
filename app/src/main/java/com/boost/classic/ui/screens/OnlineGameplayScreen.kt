@@ -50,6 +50,7 @@ fun OnlineGameplayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .statusBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -167,15 +168,18 @@ fun OnlineGameplayScreen(
                         CircularProgressIndicator(color = GoldenYellow)
                     }
                 } else {
+                    val isHoldingFour = secretCards.size >= 4
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.spacedBy(if (isHoldingFour) 6.dp else 10.dp)
                     ) {
                         secretCards.forEach { c ->
                             val cardModel = Card(id = c.id, actorName = c.actorName)
                             FoldedCardView(
                                 card = cardModel,
                                 isSelected = selectedCardId == c.id,
+                                modifier = Modifier.weight(1f),
+                                compact = isHoldingFour,
                                 isSelectable = isMyTurn,
                                 isFolded = false,
                                 onClick = {
@@ -259,6 +263,7 @@ fun OnlineBoostAndStackingScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .statusBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally

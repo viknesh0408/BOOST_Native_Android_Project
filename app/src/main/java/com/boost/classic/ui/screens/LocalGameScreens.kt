@@ -58,6 +58,7 @@ fun LocalSetupScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .statusBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -353,6 +354,7 @@ fun PrivacyHandoffView(
                     listOf(Color(0xFF0D0603), DeepBrown, Color(0xFF24150B))
                 )
             )
+            .statusBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -429,6 +431,7 @@ fun LocalGameplayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .statusBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -523,15 +526,18 @@ fun LocalGameplayScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                // Cards Row
+                // Cards Row (Responsive for 3 or 4 cards in hand)
+                val isHoldingFour = currentPlayer.cards.size >= 4
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.spacedBy(if (isHoldingFour) 6.dp else 10.dp)
                 ) {
                     currentPlayer.cards.forEach { card ->
                         FoldedCardView(
                             card = card,
                             isSelected = selectedCardId == card.id,
+                            modifier = Modifier.weight(1f),
+                            compact = isHoldingFour,
                             isSelectable = true,
                             isFolded = false,
                             onClick = {
@@ -644,6 +650,7 @@ fun BoostAnnouncementAndStackingScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .statusBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -773,6 +780,7 @@ fun ResultsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .statusBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally

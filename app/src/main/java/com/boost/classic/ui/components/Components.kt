@@ -35,8 +35,10 @@ import com.boost.classic.ui.theme.*
 fun FoldedCardView(
     card: Card,
     isSelected: Boolean,
+    modifier: Modifier = Modifier,
     isSelectable: Boolean = true,
     isFolded: Boolean = false,
+    compact: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     // Animated elevation
@@ -47,7 +49,7 @@ fun FoldedCardView(
     )
     // Animated scale (subtle lift when selected)
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.06f else 1f,
+        targetValue = if (isSelected) 1.05f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "cardScale"
     )
@@ -56,12 +58,13 @@ fun FoldedCardView(
         animationSpec = tween(200),
         label = "cardBorder"
     )
-    val interactionSource = remember { MutableInteractionSource() }
+
+    val cardHeight = if (compact) 128.dp else 138.dp
+    val hPadding = if (compact) 4.dp else 8.dp
 
     Box(
-        modifier = Modifier
-            .width(100.dp)
-            .height(136.dp)
+        modifier = modifier
+            .height(cardHeight)
             .scale(scale)
             .shadow(elevation, RoundedCornerShape(12.dp))
             .clip(RoundedCornerShape(12.dp))
@@ -79,7 +82,7 @@ fun FoldedCardView(
             .clickable(
                 enabled = isSelectable
             ) { onClick() }
-            .padding(8.dp),
+            .padding(horizontal = hPadding, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         // Horizontal fold crease line
@@ -103,44 +106,49 @@ fun FoldedCardView(
             // Top mini label
             Text(
                 text = "BOOST",
-                fontSize = 8.sp,
+                fontSize = if (compact) 7.sp else 8.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 1.5.sp,
+                letterSpacing = 1.sp,
                 color = WarmBrown.copy(alpha = 0.5f)
             )
 
             // Middle content
             if (isFolded) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🤫", fontSize = 20.sp)
-                    Spacer(Modifier.height(4.dp))
+                    Text("🤫", fontSize = if (compact) 16.sp else 20.sp)
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = "SECRET",
-                        fontSize = 8.sp,
+                        fontSize = 7.sp,
                         fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
+                        letterSpacing = 0.5.sp,
                         color = WarmBrown.copy(alpha = 0.4f)
                     )
                 }
             } else {
+                val len = card.actorName.length
+                val textSize = when {
+                    compact && len > 8 -> 10.sp
+                    compact -> 12.sp
+                    len > 10 -> 11.sp
+                    len > 7  -> 13.sp
+                    else     -> 15.sp
+                }
                 Text(
                     text = card.actorName,
-                    fontSize = when {
-                        card.actorName.length > 10 -> 11.sp
-                        card.actorName.length > 7  -> 13.sp
-                        else                       -> 15.sp
-                    },
+                    fontSize = textSize,
                     fontWeight = FontWeight.ExtraBold,
                     color = InkBrown,
                     textAlign = TextAlign.Center,
-                    lineHeight = 18.sp
+                    lineHeight = if (compact) 14.sp else 18.sp,
+                    maxLines = 2
                 )
             }
 
             // Bottom mini label
             Text(
                 text = "★",
-                fontSize = 10.sp,
+                fontSize = if (compact) 8.sp else 10.sp,
                 color = GoldenYellow.copy(alpha = 0.7f)
             )
         }
