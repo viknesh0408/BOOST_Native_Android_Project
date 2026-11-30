@@ -27,6 +27,7 @@ import com.boost.classic.core.engine.GamePhase
 import com.boost.classic.core.engine.GameState
 import com.boost.classic.core.engine.Player
 import com.boost.classic.ui.components.BoostTokenBadge
+import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.HandStackPileView
 import com.boost.classic.ui.i18n.BoostStrings
@@ -423,6 +424,7 @@ fun LocalGameplayScreen(
     val tournamentState by viewModel.tournamentState.collectAsState()
     val currentPlayer = state.getCurrentPlayer()
     val boostTokenHolder = state.getBoostTokenHolder()
+    val isBoostTokenHolder = boostTokenHolder.id == currentPlayer.id
     val nextPlayer = state.players[(state.currentTurnPlayerIndex + 1) % state.totalPlayers]
     val canShoutBoost = state.roundNumber > 1 && currentPlayer.hasThreeMatchingCards()
     val hasMatchInRound1 = state.roundNumber <= 1 && currentPlayer.hasThreeMatchingCards()
@@ -509,7 +511,7 @@ fun LocalGameplayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = BoostStrings.privateCardsTitle(isTamil, currentPlayer.name),
                             fontWeight = FontWeight.Black,
@@ -522,6 +524,31 @@ fun LocalGameplayScreen(
                             color = Color.Gray
                         )
                     }
+
+                    if (isBoostTokenHolder) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(GoldenYellow.copy(alpha = 0.22f))
+                                .border(1.dp, GoldenYellow, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "☕ " + if (isTamil) "BOOST டோக்கன்" else "BOOST TOKEN",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkBrown
+                            )
+                        }
+                    }
+                }
+
+                if (isBoostTokenHolder) {
+                    Spacer(Modifier.height(10.dp))
+                    BoostTokenInHandCard(
+                        roundNumber = state.roundNumber,
+                        isTamil = isTamil
+                    )
                 }
 
                 Spacer(Modifier.height(16.dp))

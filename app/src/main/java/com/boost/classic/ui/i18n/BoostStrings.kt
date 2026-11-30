@@ -22,7 +22,7 @@ object BoostStrings {
 
     // Gameplay
     fun roundLabel(isTamil: Boolean, round: Int) = if (isTamil) "சுற்று $round" else "Round $round"
-    fun boostTokenHolder(isTamil: Boolean, name: String) = if (isTamil) "⚡ BOOST டோக்கன்: $name" else "⚡ BOOST Token Held By: $name"
+    fun boostTokenHolder(isTamil: Boolean, name: String) = if (isTamil) "☕ BOOST டோக்கன்: $name" else "☕ BOOST Token Held By: $name"
     fun passPhoneTo(isTamil: Boolean, name: String) = if (isTamil) "மொபைலை $name-யிடம் கொடுக்கவும்" else "Pass the Phone to $name"
     fun privateCardsTitle(isTamil: Boolean, name: String) = if (isTamil) "$name-ன் ரகசிய சீட்டுகள்" else "$name's Secret Folded Cards"
     fun privacyWarning(isTamil: Boolean) = if (isTamil) "உங்கள் சீட்டுகளை ரகசியமாக வைக்கவும். மற்றவர்களுக்குக் காட்ட வேண்டாம்!" else "Keep your cards secret! Do not show other players."
@@ -60,7 +60,7 @@ object BoostStrings {
     fun rulesList(isTamil: Boolean) = if (isTamil) listOf(
         "ஒவ்வொரு நடிகருக்கும் சரியாக 3 மடித்த சீட்டுகள் உருவாக்கப்படுகின்றன.",
         "3 முதல் 10 வீரர்கள் விளையாடலாம். ஒவ்வொருவருக்கும் 3 ரகசிய சீட்டுகள் வழங்கப்படுகின்றன.",
-        "சுற்று 1-ல் BOOST டோக்கன் முதல் வீரரிடம் இருக்கும். இது சாதாரண சீட்டு அல்ல.",
+        "சுற்று 1-ல் BOOST காபி கப் டோக்கன் (☕) முதல் வீரரிடம் இருக்கும். இது சாதாரண சீட்டு அல்ல.",
         "ஒவ்வொரு வீரரும் ஒரு சீட்டைத் தேர்ந்தெடுத்து கடிகார திசையில் அடுத்தவருக்கு அனுப்ப வேண்டும்.",
         "ஒருவருக்கு ஒரே நடிகரின் 3 சீட்டுகள் சேர்ந்தவுடன், அவர் உடனே 'BOOST' என்று கூவி தன் கையை நடுவில் வைக்க வேண்டும்.",
         "மற்ற வீரர்கள் வரிசையாக தங்கள் கைகளை ஒன்றன் மேல் ஒன்றாக அடுக்க வேண்டும். கையை வைக்கும் வேகமே தரவரிசையைத் தீர்மானிக்கும்!",
@@ -68,7 +68,7 @@ object BoostStrings {
     ) else listOf(
         "Every chosen actor has exactly 3 identical folded paper cards.",
         "3 to 10 players receive exactly 3 secret cards each.",
-        "The special BOOST token begins with Player 1 and rotates clockwise each round.",
+        "The special BOOST coffee cup token (☕) begins with Player 1 and rotates clockwise each round.",
         "Cards are passed sequentially clockwise from one player to the next.",
         "The moment a player holds 3 matching actor cards, they shout BOOST and place their hand down!",
         "All other players immediately race to stack their hands on top to decide 2nd, 3rd, and subsequent ranks.",

@@ -24,6 +24,7 @@ import com.boost.classic.core.engine.Card
 import com.boost.classic.data.network.PublicPlayer
 import com.boost.classic.data.network.PublicRoomState
 import com.boost.classic.ui.components.BoostTokenBadge
+import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
@@ -45,6 +46,7 @@ fun OnlineGameplayScreen(
     val tokenHolder = publicState.players.getOrNull(publicState.boostTokenHolderIndex)
     val nextPlayerIdx = (publicState.currentTurnPlayerIndex + 1) % publicState.totalPlayers
     val nextPlayer = publicState.players.getOrNull(nextPlayerIdx)
+    val isBoostTokenHolder = tokenHolder?.id == myPlayerId
 
     Column(
         modifier = Modifier
@@ -144,17 +146,51 @@ fun OnlineGameplayScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text(
-                    text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 17.sp,
-                    color = InkBrown
-                )
-                Text(
-                    text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும் (சர்வரால் பாதுகாக்கப்படுகிறது)" else "Only you can see these cards (server-authoritative)",
-                    fontSize = 11.sp,
-                    color = Color.Gray
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
+                            fontWeight = FontWeight.Black,
+                            fontSize = 17.sp,
+                            color = InkBrown
+                        )
+                        Text(
+                            text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும் (சர்வரால் பாதுகாக்கப்படுகிறது)" else "Only you can see these cards (server-authoritative)",
+                            fontSize = 11.sp,
+                            color = Color.Gray
+                        )
+                    }
+
+                    if (isBoostTokenHolder) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(GoldenYellow.copy(alpha = 0.22f))
+                                .border(1.dp, GoldenYellow, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "☕ " + if (isTamil) "BOOST டோக்கன்" else "BOOST TOKEN",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkBrown
+                            )
+                        }
+                    }
+                }
+
+                if (isBoostTokenHolder) {
+                    Spacer(Modifier.height(10.dp))
+                    BoostTokenInHandCard(
+                        roundNumber = publicState.roundNumber,
+                        isTamil = isTamil
+                    )
+                }
+
                 Spacer(Modifier.height(14.dp))
 
                 val secretCards = privateState?.secretCards ?: emptyList()

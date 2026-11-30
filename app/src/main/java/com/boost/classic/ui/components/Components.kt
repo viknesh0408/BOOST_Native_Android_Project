@@ -211,7 +211,7 @@ fun BoostTokenBadge(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text("⭐", fontSize = 16.sp)
+                Text("☕", fontSize = 17.sp)
             }
             Column {
                 Text(
@@ -243,6 +243,118 @@ fun BoostTokenBadge(
                 letterSpacing = 0.5.sp,
                 color = GoldenYellow
             )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BOOST Token Folded Card In Hand (Shown inside the folded cards section)
+// ─────────────────────────────────────────────────────────────────────────────
+@Composable
+fun BoostTokenInHandCard(
+    roundNumber: Int = 1,
+    isTamil: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "handTokenPulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.95f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tokenPulse"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        Color(0xFFFFF6DF),
+                        Color(0xFFFFECB3),
+                        Color(0xFFFFD54F)
+                    )
+                )
+            )
+            .border(
+                width = 1.5.dp,
+                color = GoldenYellow,
+                shape = RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        // Horizontal fold crease line simulating authentic paper slip
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0xFFC49000).copy(alpha = 0.4f), Color.Transparent)
+                    )
+                )
+                .align(Alignment.Center)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Coffee Cup glowing badge
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .scale(pulseScale)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("☕", fontSize = 18.sp)
+                }
+
+                Column {
+                    Text(
+                        text = if (isTamil) "☕ BOOST டோக்கன் உங்கள் கையில் உள்ளது" else "☕ BOOST TOKEN IN YOUR HAND",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp,
+                        color = InkBrown
+                    )
+                    Text(
+                        text = if (isTamil) "சுற்று $roundNumber டோக்கன் • இதை அனுப்ப முடியாது (தானாக மாறும்)" else "Round $roundNumber Token • Cannot be passed (rotates next round)",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = WarmBrown.copy(alpha = 0.85f)
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(InkBrown.copy(alpha = 0.12f))
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "🔒 " + if (isTamil) "மாறாது" else "LOCKED",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    color = InkBrown
+                )
+            }
         }
     }
 }
