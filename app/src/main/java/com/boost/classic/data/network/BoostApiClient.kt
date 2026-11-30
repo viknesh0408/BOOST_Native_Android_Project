@@ -9,7 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 class BoostApiClient(
-    private var baseUrl: String = "https://boost-classic-backend.onrender.com"
+    private var baseUrl: String = "http://192.168.0.172:8085"
 ) {
     private val client = OkHttpClient.Builder().build()
     private val gson = Gson()
@@ -18,7 +18,14 @@ class BoostApiClient(
     fun setBaseUrl(url: String) {
         var formatted = url.trim().trimEnd('/')
         if (!formatted.startsWith("http://") && !formatted.startsWith("https://")) {
-            formatted = "https://$formatted"
+            formatted = if (formatted.startsWith("192.") || formatted.startsWith("10.") ||
+                formatted.startsWith("127.") || formatted.startsWith("localhost") ||
+                formatted.contains(":8085") || formatted.contains(":8080")
+            ) {
+                "http://$formatted"
+            } else {
+                "https://$formatted"
+            }
         }
         this.baseUrl = formatted
     }

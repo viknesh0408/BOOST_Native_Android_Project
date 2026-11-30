@@ -109,7 +109,8 @@ class OnlineGameViewModel(
                 // Fetch initial status
                 fetchRoomStatus(resp.roomCode)
             }.onFailure { err ->
-                _errorMessage.value = "Failed to create room: ${err.message}"
+                val server = apiClient.getBaseUrl()
+                _errorMessage.value = "Failed to create room at $server: ${err.message ?: "Server unreachable"}"
                 _connectionStatus.value = "Failed"
             }
         }
@@ -131,7 +132,8 @@ class OnlineGameViewModel(
                 // Fetch initial status
                 fetchRoomStatus(resp.roomCode)
             }.onFailure { err ->
-                _errorMessage.value = "Failed to join room: ${err.message}"
+                val server = apiClient.getBaseUrl()
+                _errorMessage.value = "Failed to join room at $server: ${err.message ?: "Server unreachable"}"
                 _connectionStatus.value = "Failed"
             }
         }

@@ -54,12 +54,26 @@ fun OnlineLobbyScreen(
     var displayName by remember { 
         mutableStateOf(prefs.getString("display_name", "Player 1") ?: "Player 1") 
     }
+    val defaultUrl = "http://192.168.0.172:8085"
+    var serverUrlInput by remember { 
+        mutableStateOf(prefs.getString("server_url", defaultUrl) ?: defaultUrl) 
+    }
+    var isServerConnected by remember { mutableStateOf<Boolean?>(null) }
+    var showServerDialog by remember { mutableStateOf(false) }
+    var isTestingConnection by remember { mutableStateOf(false) }
+    var testStatusMessage by remember { mutableStateOf<String?>(null) }
+    var testSuccess by remember { mutableStateOf<Boolean?>(null) }
     var joinCodeInput by remember { mutableStateOf("") }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
 
-    // Always use the dedicated online cloud server
+    // Initialize with saved server URL and check health
     LaunchedEffect(Unit) {
-        viewModel.setServerUrl("https://boost-classic-backend.onrender.com")
+        val saved = prefs.getString("server_url", defaultUrl) ?: defaultUrl
+        serverUrlInput = saved
+        viewModel.setServerUrl(saved)
+        viewModel.checkConnection(saved) { success, _ ->
+            isServerConnected = success
+        }
     }
 
     val myPlayer = publicState?.players?.find { it.id == myPlayerId }
@@ -90,13 +104,18 @@ fun OnlineLobbyScreen(
                 Text("← " + if (isTamil) "முதன்மைப் பக்கம்" else "HOME", color = WarmBrown, fontWeight = FontWeight.Bold)
             }
 
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            Surface(
+                onClick = {
+                    testStatusMessage = null
+                    testSuccess = null
+                    showServerDialog = true
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White,
+                shadowElevation = 1.dp
             ) {
                 Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -104,15 +123,26 @@ fun OnlineLobbyScreen(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(SuccessGreen)
+                            .background(
+                                when (isServerConnected) {
+                                    true -> SuccessGreen
+                                    false -> ErrorRed
+                                    null -> GoldenYellow
+                                }
+                            )
                     )
                     Text(
-                        text = if (isTamil) "ஆன்லைன் மல்டிபிளேயர்" else "ONLINE MULTIPLAYER",
+                        text = when (isServerConnected) {
+                            true -> if (isTamil) "ஆன்லைன் (இணைக்கப்பட்டது)" else "ONLINE (Connected)"
+                            false -> if (isTamil) "சர்வர் இல்லை (OFFLINE)" else "SERVER OFFLINE"
+                            null -> if (isTamil) "சரிபார்க்கிறது..." else "CONNECTING..."
+                        },
                         color = InkBrown,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp
                     )
+                    Text("⚙️", fontSize = 11.sp)
                 }
             }
         }
@@ -385,12 +415,185 @@ fun OnlineLobbyScreen(
 
         if (!errorMessage.isNullOrBlank()) {
             Spacer(Modifier.height(14.dp))
-            Text(
-                text = errorMessage ?: "",
-                color = ErrorRed,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = ErrorRed.copy(alpha = 0.08f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRed.copy(alpha = 0.3f))
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        text = "⚠️ " + (errorMessage ?: ""),
+                        color = ErrorRed,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            testStatusMessage = null
+                            testSuccess = null
+                            showServerDialog = true
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "⚙️ " + (if (isTamil) "சர்வர் முகவரியை மாற்று" else "Configure Server URL"),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = WarmBrown
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    // Server Settings Dialog
+    if (showServerDialog) {
+        AlertDialog(
+            onDismissRequest = { showServerDialog = false },
+            title = {
+                Text(
+                    text = "⚙️ " + if (isTamil) "மல்டிபிளேயர் சர்வர் இணைப்பு" else "Multiplayer Server Connection",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkBrown
+                )
+            },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = if (isTamil) "சர்வர் முகவரி (URL / IP):" else "Backend Server Address (URL / IP):",
+                        fontSize = 12.sp,
+                        color = WarmBrown,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = serverUrlInput,
+                        onValueChange = { 
+                            serverUrlInput = it 
+                            testStatusMessage = null
+                            testSuccess = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("e.g. http://192.168.0.172:8085") },
+                        shape = RoundedCornerShape(10.dp)
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                isTestingConnection = true
+                                testStatusMessage = null
+                                testSuccess = null
+                                viewModel.checkConnection(serverUrlInput) { success, msg ->
+                                    isTestingConnection = false
+                                    testSuccess = success
+                                    testStatusMessage = msg
+                                    if (success) {
+                                        isServerConnected = true
+                                    }
+                                }
+                            },
+                            enabled = !isTestingConnection && serverUrlInput.isNotBlank(),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Text(
+                                text = if (isTestingConnection) "Testing..." else "⚡ Test Connection",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = WarmBrown
+                            )
+                        }
+
+                        if (testStatusMessage != null) {
+                            Text(
+                                text = (if (testSuccess == true) "● " else "✕ ") + (testStatusMessage ?: ""),
+                                color = if (testSuccess == true) SuccessGreen else ErrorRed,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Quick Presets:",
+                        fontSize = 11.sp,
+                        color = Color.Gray,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                serverUrlInput = "http://192.168.0.172:8085"
+                                testStatusMessage = null
+                                testSuccess = null
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f).height(32.dp)
+                        ) {
+                            Text("Local PC (192.168.0.172)", fontSize = 9.sp, color = InkBrown, fontWeight = FontWeight.Bold)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                serverUrlInput = "https://boost-classic-backend.onrender.com"
+                                testStatusMessage = null
+                                testSuccess = null
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f).height(32.dp)
+                        ) {
+                            Text("Cloud (Render)", fontSize = 9.sp, color = WarmBrown, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val trimmed = serverUrlInput.trim()
+                        prefs.edit().putString("server_url", trimmed).apply()
+                        viewModel.setServerUrl(trimmed)
+                        viewModel.checkConnection(trimmed) { success, _ ->
+                            isServerConnected = success
+                        }
+                        showServerDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(if (isTamil) "சேமி & இணை" else "Save & Connect", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showServerDialog = false },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(if (isTamil) "ரத்து" else "Cancel", color = Color.Gray)
+                }
+            }
+        )
     }
 }
