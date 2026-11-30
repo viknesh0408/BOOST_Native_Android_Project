@@ -41,7 +41,6 @@ fun OnlineLobbyScreen(
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
-    val coroutineScope = rememberCoroutineScope()
 
     val prefs = remember { context.getSharedPreferences("boost_online_prefs", Context.MODE_PRIVATE) }
 
@@ -56,18 +55,11 @@ fun OnlineLobbyScreen(
         mutableStateOf(prefs.getString("display_name", "Player 1") ?: "Player 1") 
     }
     var joinCodeInput by remember { mutableStateOf("") }
-    var serverUrlInput by remember { 
-        mutableStateOf(prefs.getString("server_url", "http://192.168.0.172:8085") ?: "http://192.168.0.172:8085") 
-    }
-    var showServerConfig by remember { mutableStateOf(false) }
-    var isCheckingConnection by remember { mutableStateOf(false) }
-    var testResult by remember { mutableStateOf<String?>(null) }
-    var testSuccess by remember { mutableStateOf<Boolean?>(null) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
 
-    // Initialize ViewModel with saved server URL
+    // Always use the dedicated online cloud server
     LaunchedEffect(Unit) {
-        viewModel.setServerUrl(serverUrlInput)
+        viewModel.setServerUrl("https://boost-classic-backend.onrender.com")
     }
 
     val myPlayer = publicState?.players?.find { it.id == myPlayerId }
@@ -80,7 +72,7 @@ fun OnlineLobbyScreen(
             .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        // Top Navigation & Server Switch
+        // Top Navigation Bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -97,192 +89,35 @@ fun OnlineLobbyScreen(
             ) {
                 Text("← " + if (isTamil) "முதன்மைப் பக்கம்" else "HOME", color = WarmBrown, fontWeight = FontWeight.Bold)
             }
-            TextButton(
-                onClick = { showServerConfig = !showServerConfig },
+
+            Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.White)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                Text(
-                    (if (showServerConfig) "▲ " else "🌐 ") + (if (isTamil) "சர்வர் அமைப்பு" else "ONLINE SERVER"),
-                    color = WarmBrown,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        // Online Server Configuration Banner / Card
-        AnimatedVisibility(visible = showServerConfig) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (isTamil) "மல்டிபிளேயர் சர்வர் இணைப்பு" else "Online Multiplayer Server",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = WarmBrown
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(SuccessGreen.copy(alpha = 0.15f))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "4G/5G / Internet",
-                                fontSize = 10.sp,
-                                color = SuccessGreen,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = if (isTamil) 
-                            "வெவ்வேறு இணையம் (4G, 5G, பிற Wi-Fi) வழியாக விளையாட பொது URL-ஐ உள்ளிடவும்." 
-                            else "To play across different networks (4G/5G, mobile data, any Wi-Fi), enter the public server URL.",
-                        fontSize = 11.sp,
-                        color = Color.Gray
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(SuccessGreen)
                     )
-                    Spacer(Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = serverUrlInput,
-                            onValueChange = {
-                                serverUrlInput = it
-                                viewModel.setServerUrl(it)
-                                prefs.edit().putString("server_url", it).apply()
-                                testResult = null
-                                testSuccess = null
-                            },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp),
-                            placeholder = { Text("https://... or URL", fontSize = 11.sp) }
-                        )
-
-                        Button(
-                            onClick = {
-                                val clip = clipboardManager.getText()?.text
-                                if (!clip.isNullOrBlank()) {
-                                    serverUrlInput = clip.trim()
-                                    viewModel.setServerUrl(clip.trim())
-                                    prefs.edit().putString("server_url", clip.trim()).apply()
-                                    testResult = null
-                                    testSuccess = null
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = PaperBeige),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text("📋 Paste", fontSize = 11.sp, color = InkBrown, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    // Connection test button & indicator
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                isCheckingConnection = true
-                                testResult = null
-                                testSuccess = null
-                                viewModel.checkConnection(serverUrlInput) { success, msg ->
-                                    isCheckingConnection = false
-                                    testSuccess = success
-                                    testResult = msg
-                                }
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            modifier = Modifier.height(34.dp)
-                        ) {
-                            Text(
-                                if (isCheckingConnection) "Testing..." else "⚡ Test Connection",
-                                fontSize = 11.sp,
-                                color = WarmBrown,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        if (testResult != null) {
-                            Text(
-                                text = (if (testSuccess == true) "● " else "✕ ") + (testResult ?: ""),
-                                color = if (testSuccess == true) SuccessGreen else ErrorRed,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-                    HorizontalDivider()
-                    Spacer(Modifier.height(8.dp))
-
-                    Text("Presets:", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(
-                            onClick = {
-                                serverUrlInput = "http://192.168.0.172:8085"
-                                viewModel.setServerUrl("http://192.168.0.172:8085")
-                                prefs.edit().putString("server_url", "http://192.168.0.172:8085").apply()
-                                testResult = null
-                                testSuccess = null
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            modifier = Modifier.height(30.dp)
-                        ) {
-                            Text("Local PC (192.168.0.172)", fontSize = 10.sp, color = InkBrown, fontWeight = FontWeight.Bold)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                serverUrlInput = "http://10.0.2.2:8085"
-                                viewModel.setServerUrl("http://10.0.2.2:8085")
-                                prefs.edit().putString("server_url", "http://10.0.2.2:8085").apply()
-                                testResult = null
-                                testSuccess = null
-                            },
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            modifier = Modifier.height(30.dp)
-                        ) {
-                            Text("Emulator (10.0.2.2)", fontSize = 10.sp, color = WarmBrown)
-                        }
-                    }
+                    Text(
+                        text = if (isTamil) "ஆன்லைன் மல்டிபிளேயர்" else "ONLINE MULTIPLAYER",
+                        color = InkBrown,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    )
                 }
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(14.dp))
 
         if (roomCode == null) {
             // Not in room yet -> Create or Join

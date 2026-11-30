@@ -9,7 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 class BoostApiClient(
-    private var baseUrl: String = "http://192.168.0.172:8085" // Your active PC Wi-Fi IP (Yuvas 2)
+    private var baseUrl: String = "https://boost-classic-backend.onrender.com"
 ) {
     private val client = OkHttpClient.Builder().build()
     private val gson = Gson()
