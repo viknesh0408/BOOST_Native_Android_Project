@@ -2,8 +2,7 @@ services:
   - type: web
     name: boost-classic-backend
     env: docker
-    dockerfilePath: backend/Dockerfile
-    dockerContext: backend
+    dockerfilePath: Dockerfile
     plan: free
     region: singapore
     healthCheckPath: /api/health
