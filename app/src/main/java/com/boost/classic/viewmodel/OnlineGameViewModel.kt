@@ -1,0 +1,209 @@
+package com.boost.classic.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.boost.classic.data.network.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class OnlineGameViewModel(
+    private val apiClient: BoostApiClient = BoostApiClient(),
+    private val stompClient: BoostStompClient = BoostStompClient()
+) : ViewModel() {
+
+    private val _publicRoomState = MutableStateFlow<PublicRoomState?>(null)
+    val publicRoomState: StateFlow<PublicRoomState?> = _publicRoomState.asStateFlow()
+
+    private val _privatePlayerState = MutableStateFlow<PrivatePlayerState?>(null)
+    val privatePlayerState: StateFlow<PrivatePlayerState?> = _privatePlayerState.asStateFlow()
+
+    private val _sessionToken = MutableStateFlow<String?>(null)
+    val sessionToken: StateFlow<String?> = _sessionToken.asStateFlow()
+
+    private val _myPlayerId = MutableStateFlow<String?>(null)
+    val myPlayerId: StateFlow<String?> = _myPlayerId.asStateFlow()
+
+    private val _roomCode = MutableStateFlow<String?>(null)
+    val roomCode: StateFlow<String?> = _roomCode.asStateFlow()
+
+    private val _isHost = MutableStateFlow(false)
+    val isHost: StateFlow<Boolean> = _isHost.asStateFlow()
+
+    private val _connectionStatus = MutableStateFlow("Disconnected")
+    val connectionStatus: StateFlow<String> = _connectionStatus.asStateFlow()
+
+    private val _selectedCardId = MutableStateFlow<String?>(null)
+    val selectedCardId: StateFlow<String?> = _selectedCardId.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    init {
+        stompClient.onConnected = {
+            _connectionStatus.value = "Connected"
+            val code = _roomCode.value
+            val pId = _myPlayerId.value
+            if (code != null) {
+                // Subscribe to public room broadcasts
+                stompClient.subscribe("/topic/room/$code/public")
+                // Subscribe to private player secret cards
+                if (pId != null) {
+                    stompClient.subscribe("/topic/room/$code/private/$pId")
+                }
+            }
+        }
+
+        stompClient.onDisconnected = {
+            _connectionStatus.value = "Disconnected"
+        }
+
+        stompClient.onPublicStateReceived = { state ->
+            _publicRoomState.value = state
+        }
+
+        stompClient.onPrivateStateReceived = { state ->
+            _privatePlayerState.value = state
+        }
+
+        stompClient.onError = { error ->
+            _errorMessage.value = error
+        }
+    }
+
+    fun setServerUrl(url: String) {
+        apiClient.setBaseUrl(url)
+    }
+
+    fun getServerUrl(): String = apiClient.getBaseUrl()
+
+    fun checkConnection(url: String, onResult: (Boolean, String) -> Unit) {
+        setServerUrl(url)
+        viewModelScope.launch {
+            val result = apiClient.checkHealth()
+            result.onSuccess {
+                onResult(true, "Server Connected (Online)")
+            }.onFailure { err ->
+                onResult(false, err.message ?: "Could not reach server")
+            }
+        }
+    }
+
+    fun createRoom(displayName: String, customActors: List<String>? = null) {
+        viewModelScope.launch {
+            _errorMessage.value = null
+            _connectionStatus.value = "Creating room..."
+            val result = apiClient.createRoom(displayName, customActors)
+            result.onSuccess { resp ->
+                _roomCode.value = resp.roomCode
+                _sessionToken.value = resp.sessionToken
+                _myPlayerId.value = resp.playerId
+                _isHost.value = true
+
+                // Connect WebSocket
+                connectWebSocket(resp.roomCode)
+                // Fetch initial status
+                fetchRoomStatus(resp.roomCode)
+            }.onFailure { err ->
+                _errorMessage.value = "Failed to create room: ${err.message}"
+                _connectionStatus.value = "Failed"
+            }
+        }
+    }
+
+    fun joinRoom(code: String, displayName: String) {
+        viewModelScope.launch {
+            _errorMessage.value = null
+            _connectionStatus.value = "Joining room..."
+            val result = apiClient.joinRoom(code, displayName)
+            result.onSuccess { resp ->
+                _roomCode.value = resp.roomCode
+                _sessionToken.value = resp.sessionToken
+                _myPlayerId.value = resp.playerId
+                _isHost.value = false
+
+                // Connect WebSocket
+                connectWebSocket(resp.roomCode)
+                // Fetch initial status
+                fetchRoomStatus(resp.roomCode)
+            }.onFailure { err ->
+                _errorMessage.value = "Failed to join room: ${err.message}"
+                _connectionStatus.value = "Failed"
+            }
+        }
+    }
+
+    private fun connectWebSocket(code: String) {
+        val base = apiClient.getBaseUrl()
+        val wsUrl = base.replace("http://", "ws://").replace("https://", "wss://") + "/ws-boost"
+        stompClient.connect(wsUrl)
+    }
+
+    fun fetchRoomStatus(code: String) {
+        viewModelScope.launch {
+            apiClient.getRoomStatus(code).onSuccess { state ->
+                _publicRoomState.value = state
+            }
+        }
+    }
+
+    fun toggleReady(ready: Boolean) {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        viewModelScope.launch {
+            apiClient.toggleReady(code, token, ready)
+        }
+    }
+
+    fun startMatch() {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        viewModelScope.launch {
+            apiClient.startMatch(code, token).onFailure { err ->
+                _errorMessage.value = err.message
+            }
+        }
+    }
+
+    fun selectCard(cardId: String) {
+        _selectedCardId.value = cardId
+    }
+
+    fun passSelectedCard() {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        val cardId = _selectedCardId.value ?: return
+
+        stompClient.sendAction("/app/room/$code/pass-card", token, cardId)
+        _selectedCardId.value = null
+    }
+
+    fun declareBoost() {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        stompClient.sendAction("/app/room/$code/boost", token)
+    }
+
+    fun submitHandStack() {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        stompClient.sendAction("/app/room/$code/stack-hand", token)
+    }
+
+    fun leaveRoom() {
+        stompClient.disconnect()
+        _publicRoomState.value = null
+        _privatePlayerState.value = null
+        _sessionToken.value = null
+        _myPlayerId.value = null
+        _roomCode.value = null
+        _isHost.value = false
+        _connectionStatus.value = "Disconnected"
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stompClient.disconnect()
+    }
+}

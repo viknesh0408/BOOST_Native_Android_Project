@@ -1,0 +1,33 @@
+# Built application files
+*.apk
+*.aar
+*.aab
+
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Local configuration file (sdk.dir, etc)
+local.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+.navigation/
+
+# Log files
+*.log
+
+# Maven & Java build outputs
+target/
+backend/target/
+*.class
+
+# Binaries and local tools
+tools/
+*.exe
+
+# OS generated files
+.DS_Store
+Thumbs.db

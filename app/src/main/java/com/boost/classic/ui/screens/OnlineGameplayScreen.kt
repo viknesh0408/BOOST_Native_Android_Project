@@ -1,0 +1,392 @@
+package com.boost.classic.ui.screens
+
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.boost.classic.core.engine.Card
+import com.boost.classic.data.network.PublicPlayer
+import com.boost.classic.data.network.PublicRoomState
+import com.boost.classic.ui.components.BoostTokenBadge
+import com.boost.classic.ui.components.FoldedCardView
+import com.boost.classic.ui.i18n.BoostStrings
+import com.boost.classic.ui.theme.*
+import com.boost.classic.viewmodel.OnlineGameViewModel
+
+@Composable
+fun OnlineGameplayScreen(
+    viewModel: OnlineGameViewModel,
+    isTamil: Boolean,
+    publicState: PublicRoomState,
+    onExit: () -> Unit
+) {
+    val privateState by viewModel.privatePlayerState.collectAsState()
+    val selectedCardId by viewModel.selectedCardId.collectAsState()
+    val myPlayerId by viewModel.myPlayerId.collectAsState()
+
+    val myPlayer = publicState.players.find { it.id == myPlayerId }
+    val isMyTurn = myPlayer != null && myPlayer.seatPosition == publicState.currentTurnPlayerIndex
+    val tokenHolder = publicState.players.getOrNull(publicState.boostTokenHolderIndex)
+    val nextPlayerIdx = (publicState.currentTurnPlayerIndex + 1) % publicState.totalPlayers
+    val nextPlayer = publicState.players.getOrNull(nextPlayerIdx)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LightCream)
+            .padding(18.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Top Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "🌐 " + BoostStrings.roundLabel(isTamil, publicState.roundNumber),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Black,
+                    color = WarmBrown
+                )
+                Text(
+                    text = if (isTamil) "அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
+            }
+            TextButton(onClick = onExit) {
+                Text(if (isTamil) "வெளியேறு" else "LEAVE", color = WarmBrown, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        LinearProgressIndicator(
+            progress = { publicState.passesCompletedInCurrentRound.toFloat() / publicState.totalPlayers },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color = GoldenYellow,
+            trackColor = PaperBorder.copy(alpha = 0.5f)
+        )
+
+        Spacer(Modifier.height(14.dp))
+
+        // BOOST Token Badge
+        BoostTokenBadge(
+            holderName = tokenHolder?.displayName ?: "Player",
+            roundNumber = publicState.roundNumber,
+            isTamil = isTamil
+        )
+
+        Spacer(Modifier.height(14.dp))
+
+        // Turn status banner
+        val turnPlayer = publicState.players.getOrNull(publicState.currentTurnPlayerIndex)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isMyTurn) GoldenYellow.copy(alpha = 0.25f) else Color.White
+            )
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isMyTurn) "👉 YOUR TURN!" else "⏳ WAITING...",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp,
+                    color = if (isMyTurn) InkBrown else Color.Gray
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = if (isMyTurn) (if (isTamil) "ஒரு சீட்டைத் தேர்வு செய்து அடுத்தவருக்கு அனுப்பவும்." else "Select one card to pass clockwise.") else (if (isTamil) "இப்போது சீட்டு மாற்றுபவர்: ${turnPlayer?.displayName}" else "Current passer: ${turnPlayer?.displayName}"),
+                    fontSize = 12.sp,
+                    color = InkBrown
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // My Secret Cards
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp,
+                    color = InkBrown
+                )
+                Text(
+                    text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும் (சர்வரால் பாதுகாக்கப்படுகிறது)" else "Only you can see these cards (server-authoritative)",
+                    fontSize = 11.sp,
+                    color = Color.Gray
+                )
+                Spacer(Modifier.height(14.dp))
+
+                val secretCards = privateState?.secretCards ?: emptyList()
+                if (secretCards.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(120.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = GoldenYellow)
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        secretCards.forEach { c ->
+                            val cardModel = Card(id = c.id, actorName = c.actorName)
+                            FoldedCardView(
+                                card = cardModel,
+                                isSelected = selectedCardId == c.id,
+                                isSelectable = isMyTurn,
+                                isFolded = false,
+                                onClick = {
+                                    if (isMyTurn) {
+                                        viewModel.selectCard(c.id)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                // Pass Button
+                Button(
+                    onClick = { viewModel.passSelectedCard() },
+                    enabled = isMyTurn && selectedCardId != null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(
+                        text = if (isMyTurn) BoostStrings.passCardButton(isTamil, nextPlayer?.displayName ?: "Next Player") else (if (isTamil) "உங்கள் முறைக்கு காத்திருக்கவும்" else "WAITING FOR YOUR TURN"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                }
+
+                // If holding 3 matching cards -> SHOUT BOOST! (Only starting Round 2+)
+                if (publicState.roundNumber > 1 && privateState?.hasThreeMatchingCards == true) {
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { viewModel.declareBoost() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = BoostStrings.iHaveBoost(isTamil),
+                            color = InkBrown,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 17.sp,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                } else if (publicState.roundNumber <= 1 && privateState?.hasThreeMatchingCards == true) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = if (isTamil) "✨ 3 ஒரே பெயர் கிடைத்துள்ளது! சுற்று 1 முடிந்த பிறகே BOOST கூவ முடியும்." else "✨ 3 Matching cards! You can shout BOOST once Round 1 completes.",
+                        fontSize = 11.sp,
+                        color = GoldenYellow,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Online Hand Stacking and Announcement Screen
+ */
+@Composable
+fun OnlineBoostAndStackingScreen(
+    viewModel: OnlineGameViewModel,
+    isTamil: Boolean,
+    publicState: PublicRoomState,
+    onFinish: () -> Unit
+) {
+    val myPlayerId by viewModel.myPlayerId.collectAsState()
+    val hasStacked = publicState.handStackOrder.contains(myPlayerId)
+    val winner = publicState.players.find { it.id == publicState.winnerPlayerId }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LightCream)
+            .padding(18.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Celebration Banner
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF381F0D), Color(0xFF8B4513), GoldenYellow)
+                    )
+                )
+                .padding(20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = "🏆", fontSize = 48.sp)
+                Text(
+                    text = "BOOST!",
+                    color = GoldenYellow,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 2.sp
+                )
+                Text(
+                    text = winner?.displayName ?: "Winner",
+                    color = LightCream,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = BoostStrings.winnerCollected(isTamil, winner?.displayName ?: "", publicState.winningActorName ?: ""),
+                    color = LightCream.copy(alpha = 0.9f),
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        // Stack button for current player
+        if (!hasStacked && publicState.status != "COMPLETED") {
+            Button(
+                onClick = { viewModel.submitHandStack() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
+                shape = RoundedCornerShape(16.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
+            ) {
+                Text(
+                    text = BoostStrings.stackHandButton(isTamil),
+                    color = InkBrown,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+        }
+
+        // Live Hand Stack Order
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    text = "✋ " + BoostStrings.handStackedOrderTitle(isTamil),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    color = WarmBrown
+                )
+                Spacer(Modifier.height(10.dp))
+
+                publicState.handStackOrder.forEachIndexed { idx, pId ->
+                    val p = publicState.players.find { it.id == pId }
+                    val medal = when (idx) {
+                        0 -> "🥇 1st"
+                        1 -> "🥈 2nd"
+                        2 -> "🥉 3rd"
+                        else -> "🏅 ${idx + 1}th"
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(PaperBeige.copy(alpha = 0.6f))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(text = "✋", fontSize = 18.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = p?.displayName ?: pId,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = InkBrown
+                            )
+                        }
+                        Text(
+                            text = medal,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            color = WarmBrown
+                        )
+                    }
+                }
+            }
+        }
+
+        if (publicState.status == "COMPLETED") {
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = onFinish,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(
+                    text = BoostStrings.returnHome(isTamil),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
+        }
+    }
+}

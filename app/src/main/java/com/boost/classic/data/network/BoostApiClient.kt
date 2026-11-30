@@ -1,0 +1,131 @@
+package com.boost.classic.data.network
+
+import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+
+class BoostApiClient(
+    private var baseUrl: String = "http://192.168.0.172:8085" // Your active PC Wi-Fi IP (Yuvas 2)
+) {
+    private val client = OkHttpClient.Builder().build()
+    private val gson = Gson()
+    private val jsonMedia = "application/json; charset=utf-8".toMediaType()
+
+    fun setBaseUrl(url: String) {
+        var formatted = url.trim().trimEnd('/')
+        if (!formatted.startsWith("http://") && !formatted.startsWith("https://")) {
+            formatted = "https://$formatted"
+        }
+        this.baseUrl = formatted
+    }
+
+    fun getBaseUrl(): String = baseUrl
+
+    suspend fun checkHealth(): Result<Boolean> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/health")
+                .get()
+                .build()
+            try {
+                val response = client.newCall(request).execute()
+                if (response.isSuccessful) {
+                    Result.success(true)
+                } else {
+                    Result.failure(IOException("Server error HTTP ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun createRoom(displayName: String, customActors: List<String>? = null): Result<CreateRoomResponse> =
+        withContext(Dispatchers.IO) {
+            val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors)).toRequestBody(jsonMedia)
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms")
+                .post(reqBody)
+                .build()
+
+            executeRequest(request, CreateRoomResponse::class.java)
+        }
+
+    suspend fun joinRoom(roomCode: String, displayName: String): Result<JoinRoomResponse> =
+        withContext(Dispatchers.IO) {
+            val reqBody = gson.toJson(JoinRoomRequest(roomCode, displayName)).toRequestBody(jsonMedia)
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/join")
+                .post(reqBody)
+                .build()
+
+            executeRequest(request, JoinRoomResponse::class.java)
+        }
+
+    suspend fun getRoomStatus(roomCode: String): Result<PublicRoomState> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode")
+                .get()
+                .build()
+
+            executeRequest(request, PublicRoomState::class.java)
+        }
+
+    suspend fun toggleReady(roomCode: String, sessionToken: String, ready: Boolean): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode/ready?ready=$ready")
+                .header("X-Session-Token", sessionToken)
+                .post("".toRequestBody(null))
+                .build()
+
+            try {
+                val response = client.newCall(request).execute()
+                if (response.isSuccessful) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(IOException("Server error: ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun startMatch(roomCode: String, sessionToken: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode/start")
+                .header("X-Session-Token", sessionToken)
+                .post("[]".toRequestBody(jsonMedia))
+                .build()
+
+            try {
+                val response = client.newCall(request).execute()
+                if (response.isSuccessful) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(IOException("Server error: ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    private fun <T> executeRequest(request: Request, clazz: Class<T>): Result<T> {
+        return try {
+            val response = client.newCall(request).execute()
+            val body = response.body?.string()
+            if (response.isSuccessful && body != null) {
+                Result.success(gson.fromJson(body, clazz))
+            } else {
+                Result.failure(IOException("HTTP ${response.code}: $body"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+}

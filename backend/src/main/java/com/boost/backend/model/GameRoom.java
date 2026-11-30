@@ -1,0 +1,169 @@
+package com.boost.backend.model;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+public class GameRoom {
+    private final String id;
+    private final String roomCode;
+    private String hostPlayerId;
+    private RoomStatus status;
+    private final int maxPlayers = 10;
+    private final int minPlayers = 3;
+    private final List<Player> players = new ArrayList<>();
+    private final Instant createdAt;
+
+    // Active Game State
+    private int roundNumber = 1;
+    private int boostTokenHolderIndex = 0;
+    private int currentTurnPlayerIndex = 0;
+    private int passesCompletedInCurrentRound = 0;
+    private String winnerPlayerId = null;
+    private String winningActorName = null;
+    private final List<String> handStackOrder = new ArrayList<>();
+
+    public GameRoom(String id, String roomCode, String hostPlayerId) {
+        this.id = id;
+        this.roomCode = roomCode;
+        this.hostPlayerId = hostPlayerId;
+        this.status = RoomStatus.WAITING;
+        this.createdAt = Instant.now();
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getRoomCode() {
+        return roomCode;
+    }
+
+    public String getHostPlayerId() {
+        return hostPlayerId;
+    }
+
+    public void setHostPlayerId(String hostPlayerId) {
+        this.hostPlayerId = hostPlayerId;
+    }
+
+    public synchronized RoomStatus getStatus() {
+        return status;
+    }
+
+    public synchronized void setStatus(RoomStatus status) {
+        this.status = status;
+    }
+
+    public int getMaxPlayers() {
+        return maxPlayers;
+    }
+
+    public int getMinPlayers() {
+        return minPlayers;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public synchronized List<Player> getPlayers() {
+        return Collections.unmodifiableList(new ArrayList<>(players));
+    }
+
+    public synchronized boolean addPlayer(Player player) {
+        if (players.size() >= maxPlayers) return false;
+        player.setSeatPosition(players.size());
+        players.add(player);
+        return true;
+    }
+
+    public synchronized boolean removePlayer(String playerId) {
+        boolean removed = players.removeIf(p -> p.getId().equals(playerId));
+        // Re-index seats
+        for (int i = 0; i < players.size(); i++) {
+            players.get(i).setSeatPosition(i);
+        }
+        if (playerId.equals(hostPlayerId) && !players.isEmpty()) {
+            hostPlayerId = players.get(0).getId(); // Safely transfer host
+        }
+        return removed;
+    }
+
+    public synchronized Optional<Player> findBySessionToken(String token) {
+        return players.stream().filter(p -> p.getSessionToken().equals(token)).findFirst();
+    }
+
+    public synchronized Optional<Player> findById(String playerId) {
+        return players.stream().filter(p -> p.getId().equals(playerId)).findFirst();
+    }
+
+    public synchronized int getRoundNumber() {
+        return roundNumber;
+    }
+
+    public synchronized void setRoundNumber(int roundNumber) {
+        this.roundNumber = roundNumber;
+    }
+
+    public synchronized int getBoostTokenHolderIndex() {
+        return boostTokenHolderIndex;
+    }
+
+    public synchronized void setBoostTokenHolderIndex(int boostTokenHolderIndex) {
+        this.boostTokenHolderIndex = boostTokenHolderIndex;
+    }
+
+    public synchronized int getCurrentTurnPlayerIndex() {
+        return currentTurnPlayerIndex;
+    }
+
+    public synchronized void setCurrentTurnPlayerIndex(int currentTurnPlayerIndex) {
+        this.currentTurnPlayerIndex = currentTurnPlayerIndex;
+    }
+
+    public synchronized int getPassesCompletedInCurrentRound() {
+        return passesCompletedInCurrentRound;
+    }
+
+    public synchronized void setPassesCompletedInCurrentRound(int passesCompletedInCurrentRound) {
+        this.passesCompletedInCurrentRound = passesCompletedInCurrentRound;
+    }
+
+    public synchronized String getWinnerPlayerId() {
+        return winnerPlayerId;
+    }
+
+    public synchronized void setWinnerPlayerId(String winnerPlayerId) {
+        this.winnerPlayerId = winnerPlayerId;
+    }
+
+    public synchronized String getWinningActorName() {
+        return winningActorName;
+    }
+
+    public synchronized void setWinningActorName(String winningActorName) {
+        this.winningActorName = winningActorName;
+    }
+
+    public synchronized List<String> getHandStackOrder() {
+        return Collections.unmodifiableList(new ArrayList<>(handStackOrder));
+    }
+
+    public synchronized void addHandStack(String playerId) {
+        if (!handStackOrder.contains(playerId)) {
+            handStackOrder.add(playerId);
+        }
+    }
+
+    public synchronized void clearHandStack() {
+        handStackOrder.clear();
+    }
+
+    public synchronized boolean areAllPlayersReady() {
+        if (players.size() < minPlayers) return false;
+        return players.stream().allMatch(Player::isReady);
+    }
+}

@@ -1,0 +1,168 @@
+package com.boost.backend.engine;
+
+import com.boost.backend.model.Card;
+import com.boost.backend.model.GameRoom;
+import com.boost.backend.model.Player;
+import com.boost.backend.model.RoomStatus;
+import org.springframework.stereotype.Component;
+
+import java.security.SecureRandom;
+import java.util.*;
+
+@Component
+public class AuthoritativeGameEngine {
+
+    private final SecureRandom random = new SecureRandom();
+
+    public static final List<String> DEFAULT_ACTORS = List.of(
+            "Ajith", "Vijay", "Rajinikanth", "Kamal",
+            "Suriya", "Vikram", "Dhanush", "Karthi",
+            "Vijay Sethupathi", "Sivakarthikeyan"
+    );
+
+    /**
+     * Initializes match, creates cards, and distributes 3 secret cards per player.
+     */
+    public synchronized void startMatch(GameRoom room, List<String> customActors) {
+        if (room.getPlayers().size() < room.getMinPlayers()) {
+            throw new IllegalStateException("At least " + room.getMinPlayers() + " players required to start.");
+        }
+        if (room.getPlayers().size() > room.getMaxPlayers()) {
+            throw new IllegalStateException("Exceeds maximum allowed players.");
+        }
+
+        List<String> pool = (customActors != null && customActors.size() >= room.getPlayers().size())
+                ? customActors
+                : DEFAULT_ACTORS;
+
+        List<String> chosenActors = new ArrayList<>(pool);
+        Collections.shuffle(chosenActors, random);
+        chosenActors = chosenActors.subList(0, room.getPlayers().size());
+
+        List<Card> deck = new ArrayList<>();
+        for (int a = 0; a < chosenActors.size(); a++) {
+            String actor = chosenActors.get(a);
+            for (int copy = 0; copy < 3; copy++) {
+                String cardId = "card_" + a + "_" + copy + "_" + UUID.randomUUID().toString().substring(0, 8);
+                deck.add(new Card(cardId, actor));
+            }
+        }
+        Collections.shuffle(deck, random);
+
+        // Distribute 3 cards to each player
+        for (Player p : room.getPlayers()) {
+            List<Card> hand = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                hand.add(deck.remove(0));
+            }
+            p.setCards(hand);
+        }
+
+        room.setRoundNumber(1);
+        room.setBoostTokenHolderIndex(0);
+        room.setCurrentTurnPlayerIndex(0);
+        room.setPassesCompletedInCurrentRound(0);
+        room.setWinnerPlayerId(null);
+        room.setWinningActorName(null);
+        room.clearHandStack();
+        room.setStatus(RoomStatus.PLAYING);
+    }
+
+    /**
+     * Executes sequential card pass with server-authoritative validation.
+     */
+    public synchronized Card passCard(GameRoom room, String playerId, String cardId) {
+        if (room.getStatus() != RoomStatus.PLAYING) {
+            throw new IllegalStateException("Cannot pass card when room status is " + room.getStatus());
+        }
+
+        List<Player> players = room.getPlayers();
+        int totalPlayers = players.size();
+        int curTurnIdx = room.getCurrentTurnPlayerIndex();
+        Player curPlayer = players.get(curTurnIdx);
+
+        if (!curPlayer.getId().equals(playerId)) {
+            throw new SecurityException("Unauthorized: It is not " + playerId + "'s turn. Current turn: " + curPlayer.getDisplayName());
+        }
+
+        Card cardToPass = curPlayer.findCardById(cardId);
+        if (cardToPass == null) {
+            throw new IllegalArgumentException("Card " + cardId + " not found in player's secret hand.");
+        }
+
+        int nextIdx = (curTurnIdx + 1) % totalPlayers;
+        Player receivingPlayer = players.get(nextIdx);
+
+        // Perform authoritative transfer
+        curPlayer.removeCardById(cardId);
+        receivingPlayer.addCard(cardToPass);
+
+        int passes = room.getPassesCompletedInCurrentRound() + 1;
+        if (passes >= totalPlayers) {
+            // Full round completed!
+            int nextTokenHolder = (room.getBoostTokenHolderIndex() + 1) % totalPlayers;
+            room.setBoostTokenHolderIndex(nextTokenHolder);
+            room.setRoundNumber(room.getRoundNumber() + 1);
+            room.setCurrentTurnPlayerIndex(nextTokenHolder);
+            room.setPassesCompletedInCurrentRound(0);
+        } else {
+            room.setCurrentTurnPlayerIndex(nextIdx);
+            room.setPassesCompletedInCurrentRound(passes);
+        }
+
+        return cardToPass;
+    }
+
+    /**
+     * Declares BOOST with server-authoritative validation.
+     */
+    public synchronized void declareBoost(GameRoom room, String playerId) {
+        if (room.getStatus() != RoomStatus.PLAYING) {
+            throw new IllegalStateException("Cannot declare BOOST during status " + room.getStatus());
+        }
+
+        // Traditional rule: BOOST cannot be shouted during Round 1.
+        // Round 1 must complete and the BOOST paper must rotate to the next player first.
+        if (room.getRoundNumber() <= 1) {
+            throw new IllegalStateException("Cannot shout BOOST during Round 1! Round 1 must complete and the BOOST paper must rotate to the next player first.");
+        }
+
+        Player player = room.findById(playerId)
+                .orElseThrow(() -> new IllegalArgumentException("Player not found"));
+
+        if (!player.hasThreeMatchingCards()) {
+            throw new SecurityException("Cheat prevention: Player " + player.getDisplayName() + " does not hold 3 matching cards!");
+        }
+
+        String winningActor = player.getWinningActorName();
+        room.setStatus(RoomStatus.BOOST_DECLARED);
+        room.setWinnerPlayerId(playerId);
+        room.setWinningActorName(winningActor);
+        room.clearHandStack();
+        room.addHandStack(playerId); // Winner placed first
+    }
+
+    /**
+     * Records hand stacking in exact order of arrival.
+     */
+    public synchronized void submitHandStack(GameRoom room, String playerId) {
+        if (room.getStatus() != RoomStatus.BOOST_DECLARED && room.getStatus() != RoomStatus.STACKING) {
+            throw new IllegalStateException("Hand stacking not open in status " + room.getStatus());
+        }
+
+        if (room.getHandStackOrder().contains(playerId)) {
+            throw new IllegalArgumentException("Player has already stacked hand.");
+        }
+
+        if (room.findById(playerId).isEmpty()) {
+            throw new IllegalArgumentException("Player not in room.");
+        }
+
+        room.addHandStack(playerId);
+        if (room.getHandStackOrder().size() >= room.getPlayers().size()) {
+            room.setStatus(RoomStatus.COMPLETED);
+        } else {
+            room.setStatus(RoomStatus.STACKING);
+        }
+    }
+}

@@ -1,0 +1,211 @@
+package com.boost.classic
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import com.boost.classic.core.engine.GamePhase
+import com.boost.classic.ui.screens.*
+import com.boost.classic.ui.theme.BoostTheme
+import com.boost.classic.viewmodel.LocalGameViewModel
+import com.boost.classic.viewmodel.OnlineGameViewModel
+
+class MainActivity : ComponentActivity() {
+
+    private val localGameViewModel: LocalGameViewModel by viewModels()
+    private val onlineGameViewModel: OnlineGameViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            BoostTheme {
+                MainAppNavHost(
+                    localViewModel = localGameViewModel,
+                    onlineViewModel = onlineGameViewModel
+                )
+            }
+        }
+    }
+}
+
+enum class ScreenRoute {
+    SPLASH,
+    MENU,
+    LOCAL_SETUP,
+    LOCAL_GAMEPLAY,
+    ONLINE_LOBBY,
+    ONLINE_GAMEPLAY,
+    HOW_TO_PLAY,
+    SETTINGS
+}
+
+@Composable
+fun MainAppNavHost(
+    localViewModel: LocalGameViewModel,
+    onlineViewModel: OnlineGameViewModel
+) {
+    var currentRoute by remember { mutableStateOf(ScreenRoute.SPLASH) }
+    val isTamil by localViewModel.isTamil.collectAsState()
+    val localGameState by localViewModel.gameState.collectAsState()
+    val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
+
+    // Automatically transition to Online Gameplay when match starts
+    LaunchedEffect(onlinePublicState?.status) {
+        val status = onlinePublicState?.status
+        if (status == "PLAYING" || status == "BOOST_DECLARED" || status == "STACKING" || status == "COMPLETED") {
+            if (currentRoute == ScreenRoute.ONLINE_LOBBY) {
+                currentRoute = ScreenRoute.ONLINE_GAMEPLAY
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (currentRoute) {
+            ScreenRoute.SPLASH -> {
+                SplashScreen(
+                    isTamil = isTamil,
+                    onFinish = { currentRoute = ScreenRoute.MENU }
+                )
+            }
+
+            ScreenRoute.MENU -> {
+                MainMenuScreen(
+                    isTamil = isTamil,
+                    onPlayLocal = { currentRoute = ScreenRoute.LOCAL_SETUP },
+                    onPlayOnline = { currentRoute = ScreenRoute.ONLINE_LOBBY },
+                    onHowToPlay = { currentRoute = ScreenRoute.HOW_TO_PLAY },
+                    onSettings = { currentRoute = ScreenRoute.SETTINGS },
+                    onToggleLanguage = { localViewModel.toggleLanguage() }
+                )
+            }
+
+            ScreenRoute.LOCAL_SETUP -> {
+                LocalSetupScreen(
+                    viewModel = localViewModel,
+                    onStartGame = {
+                        if (localViewModel.gameState.value != null) {
+                            currentRoute = ScreenRoute.LOCAL_GAMEPLAY
+                        }
+                    },
+                    onBack = { currentRoute = ScreenRoute.MENU }
+                )
+            }
+
+            ScreenRoute.LOCAL_GAMEPLAY -> {
+                val state = localGameState
+                if (state == null) {
+                    currentRoute = ScreenRoute.LOCAL_SETUP
+                } else {
+                    when (state.phase) {
+                        GamePhase.HANDOFF_PRIVACY -> {
+                            PrivacyHandoffView(
+                                state = state,
+                                isTamil = isTamil,
+                                onReveal = { localViewModel.confirmHandoff() }
+                            )
+                        }
+
+                        GamePhase.BOOST_DECLARED, GamePhase.STACKING -> {
+                            BoostAnnouncementAndStackingScreen(
+                                viewModel = localViewModel,
+                                state = state,
+                                onViewResults = { /* transitions to FINISHED when all stacked */ }
+                            )
+                        }
+
+                        GamePhase.FINISHED -> {
+                            val tournamentState by localViewModel.tournamentState.collectAsState()
+                            ResultsScreen(
+                                state = state,
+                                tournamentState = tournamentState,
+                                isTamil = isTamil,
+                                onNextMatch = {
+                                    localViewModel.startNextMatch()
+                                },
+                                onPlayAgain = {
+                                    val players = state.players.map { it.name }
+                                    val actors = state.players.flatMap { it.cards.map { c -> c.actorName } }.distinct()
+                                    localViewModel.startTournament(players, actors, tournamentState.totalMatches)
+                                },
+                                onReturnHome = {
+                                    localViewModel.returnToMenu()
+                                    currentRoute = ScreenRoute.MENU
+                                }
+                            )
+                        }
+
+                        else -> {
+                            LocalGameplayScreen(
+                                viewModel = localViewModel,
+                                state = state,
+                                onExit = {
+                                    localViewModel.returnToMenu()
+                                    currentRoute = ScreenRoute.MENU
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            ScreenRoute.ONLINE_LOBBY -> {
+                OnlineLobbyScreen(
+                    viewModel = onlineViewModel,
+                    isTamil = isTamil,
+                    onBack = { currentRoute = ScreenRoute.MENU }
+                )
+            }
+
+            ScreenRoute.ONLINE_GAMEPLAY -> {
+                val pubState = onlinePublicState
+                if (pubState == null) {
+                    currentRoute = ScreenRoute.ONLINE_LOBBY
+                } else {
+                    when (pubState.status) {
+                        "BOOST_DECLARED", "STACKING", "COMPLETED" -> {
+                            OnlineBoostAndStackingScreen(
+                                viewModel = onlineViewModel,
+                                isTamil = isTamil,
+                                publicState = pubState,
+                                onFinish = {
+                                    onlineViewModel.leaveRoom()
+                                    currentRoute = ScreenRoute.MENU
+                                }
+                            )
+                        }
+                        else -> {
+                            OnlineGameplayScreen(
+                                viewModel = onlineViewModel,
+                                isTamil = isTamil,
+                                publicState = pubState,
+                                onExit = {
+                                    onlineViewModel.leaveRoom()
+                                    currentRoute = ScreenRoute.MENU
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            ScreenRoute.HOW_TO_PLAY -> {
+                HowToPlayScreen(
+                    isTamil = isTamil,
+                    onBack = { currentRoute = ScreenRoute.MENU }
+                )
+            }
+
+            ScreenRoute.SETTINGS -> {
+                SettingsScreen(
+                    isTamil = isTamil,
+                    onToggleLanguage = { localViewModel.toggleLanguage() },
+                    onBack = { currentRoute = ScreenRoute.MENU }
+                )
+            }
+        }
+    }
+}
