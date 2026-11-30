@@ -12,6 +12,7 @@ public class PublicRoomStateDto {
     private RoomStatus status;
     private int roundNumber;
     private int boostTokenHolderIndex;
+    private int boostTokenReceivedRound;
     private int currentTurnPlayerIndex;
     private int passesCompletedInCurrentRound;
     private int totalPlayers;
@@ -52,6 +53,7 @@ public class PublicRoomStateDto {
         dto.status = room.getStatus();
         dto.roundNumber = room.getRoundNumber();
         dto.boostTokenHolderIndex = room.getBoostTokenHolderIndex();
+        dto.boostTokenReceivedRound = room.getBoostTokenReceivedRound();
         dto.currentTurnPlayerIndex = room.getCurrentTurnPlayerIndex();
         dto.passesCompletedInCurrentRound = room.getPassesCompletedInCurrentRound();
         dto.totalPlayers = room.getPlayers().size();
@@ -76,6 +78,7 @@ public class PublicRoomStateDto {
     public RoomStatus getStatus() { return status; }
     public int getRoundNumber() { return roundNumber; }
     public int getBoostTokenHolderIndex() { return boostTokenHolderIndex; }
+    public int getBoostTokenReceivedRound() { return boostTokenReceivedRound; }
     public int getCurrentTurnPlayerIndex() { return currentTurnPlayerIndex; }
     public int getPassesCompletedInCurrentRound() { return passesCompletedInCurrentRound; }
     public int getTotalPlayers() { return totalPlayers; }

@@ -94,8 +94,8 @@ public class AuthoritativeGameEngine {
             throw new IllegalArgumentException("Must pass at least a card or the BOOST token.");
         }
 
-        if (passBoostToken && room.getRoundNumber() <= 1) {
-            throw new IllegalArgumentException("The BOOST token is locked during Round 1! It can only be passed starting from Round 2.");
+        if (passBoostToken && room.isBoostTokenLocked()) {
+            throw new IllegalArgumentException("The BOOST token is locked for your 1st round holding it! You can pass it starting from your next round.");
         }
 
         int nextIdx = (curTurnIdx + 1) % totalPlayers;
@@ -111,15 +111,19 @@ public class AuthoritativeGameEngine {
             receivingPlayer.addCard(cardToPass);
         }
 
+        int passes = room.getPassesCompletedInCurrentRound() + 1;
+        boolean roundFinished = passes >= totalPlayers;
+        int nextRound = room.getRoundNumber() + 1;
+
         // BOOST token only moves if holder actively chooses to pass it
         if (passBoostToken && room.getBoostTokenHolderIndex() == curTurnIdx) {
             room.setBoostTokenHolderIndex(nextIdx);
+            room.setBoostTokenReceivedRound(roundFinished ? nextRound : room.getRoundNumber());
         }
 
-        int passes = room.getPassesCompletedInCurrentRound() + 1;
-        if (passes >= totalPlayers) {
+        if (roundFinished) {
             // Full round completed! Round increments, but BOOST token stays with holder unless passed
-            room.setRoundNumber(room.getRoundNumber() + 1);
+            room.setRoundNumber(nextRound);
             room.setCurrentTurnPlayerIndex(nextIdx);
             room.setPassesCompletedInCurrentRound(0);
         } else {

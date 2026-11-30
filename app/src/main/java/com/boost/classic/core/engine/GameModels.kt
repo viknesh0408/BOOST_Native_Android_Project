@@ -61,6 +61,7 @@ data class GameState(
     val players: List<Player> = emptyList(),
     val roundNumber: Int = 1,
     val boostTokenHolderIndex: Int = 0,
+    val boostTokenReceivedRound: Int = 1,
     val currentTurnPlayerIndex: Int = 0,
     val startingPlayerIndexForRound: Int = 0,
     val passesCompletedInCurrentRound: Int = 0,
@@ -78,6 +79,12 @@ data class GameState(
     fun getCurrentPlayer(): Player = players[currentTurnPlayerIndex]
 
     fun getBoostTokenHolder(): Player = players[boostTokenHolderIndex]
+
+    /**
+     * The BOOST token is locked for any player's first round holding it.
+     * It unlocks starting from their subsequent round.
+     */
+    fun isBoostTokenLocked(): Boolean = roundNumber <= boostTokenReceivedRound
 
     fun getWinner(): Player? = winnerPlayerId?.let { id -> players.find { it.id == id } }
 

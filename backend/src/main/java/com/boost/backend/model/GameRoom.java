@@ -19,6 +19,7 @@ public class GameRoom {
     // Active Game State
     private int roundNumber = 1;
     private int boostTokenHolderIndex = 0;
+    private int boostTokenReceivedRound = 1;
     private int currentTurnPlayerIndex = 0;
     private int passesCompletedInCurrentRound = 0;
     private String winnerPlayerId = null;
@@ -114,6 +115,18 @@ public class GameRoom {
 
     public synchronized void setBoostTokenHolderIndex(int boostTokenHolderIndex) {
         this.boostTokenHolderIndex = boostTokenHolderIndex;
+    }
+
+    public synchronized int getBoostTokenReceivedRound() {
+        return boostTokenReceivedRound;
+    }
+
+    public synchronized void setBoostTokenReceivedRound(int boostTokenReceivedRound) {
+        this.boostTokenReceivedRound = boostTokenReceivedRound;
+    }
+
+    public synchronized boolean isBoostTokenLocked() {
+        return roundNumber <= boostTokenReceivedRound;
     }
 
     public synchronized int getCurrentTurnPlayerIndex() {

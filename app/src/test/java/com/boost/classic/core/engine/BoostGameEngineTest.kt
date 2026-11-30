@@ -186,7 +186,7 @@ class BoostGameEngineTest {
             engine.passCard(state, state.players[0].id, p0Card.id, passBoostToken = true)
             fail("Should reject passing BOOST token during Round 1")
         } catch (e: IllegalArgumentException) {
-            assertTrue(e.message?.contains("locked during Round 1") == true)
+            assertTrue(e.message?.contains("locked for your 1st round") == true)
         }
 
         // Passing regular actor card in Round 1 succeeds with token locked with Player 0
@@ -209,6 +209,39 @@ class BoostGameEngineTest {
         val p0CardRound2 = state.players[0].cards.first()
         state = engine.passCard(state, state.players[0].id, p0CardRound2.id, passBoostToken = true)
         assertEquals(1, state.boostTokenHolderIndex)
+        state = engine.confirmHandoff(state)
+
+        // For Player 1, Round 2 is their 1st round holding the token -> Attempting to pass must be rejected!
+        assertTrue(state.isBoostTokenLocked())
+        val p1Card = state.players[1].cards.first()
+        try {
+            engine.passCard(state, state.players[1].id, p1Card.id, passBoostToken = true)
+            fail("Player 1 should not be able to pass BOOST token on their 1st round holding it")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message?.contains("locked for your 1st round") == true)
+        }
+
+        // Player 1 passes normal card with token locked
+        state = engine.passCard(state, state.players[1].id, p1Card.id, passBoostToken = false)
+        assertEquals(1, state.boostTokenHolderIndex)
+
+        // Finish Round 2
+        for (i in 2..3) {
+            state = engine.confirmHandoff(state)
+            val cur = state.getCurrentPlayer()
+            state = engine.passCard(state, cur.id, cur.cards.first().id)
+        }
+
+        // Round 3 reached: Player 1's token is now UNLOCKED!
+        assertEquals(3, state.roundNumber)
+        state = engine.confirmHandoff(state) // Turn is at Player 0 in Round 3
+        state = engine.passCard(state, state.players[0].id, state.players[0].cards.first().id)
+        state = engine.confirmHandoff(state) // Turn is at Player 1 in Round 3
+
+        assertFalse(state.isBoostTokenLocked())
+        val p1CardRound3 = state.players[1].cards.first()
+        state = engine.passCard(state, state.players[1].id, p1CardRound3.id, passBoostToken = true)
+        assertEquals(2, state.boostTokenHolderIndex) // Successfully passed to Player 2!
     }
 
     @Test

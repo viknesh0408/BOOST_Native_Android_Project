@@ -113,6 +113,10 @@ class AuthoritativeGameEngineTest {
         String c1Round2 = p1.getCards().get(0).getId();
         engine.passCard(room, "p1", c1Round2, true);
         assertEquals(1, room.getBoostTokenHolderIndex());
+
+        // P2 received token in Round 2; on P2's first turn in Round 2, attempting to pass token is rejected (locked for 1st round)
+        String c2Round2 = p2.getCards().get(0).getId();
+        assertThrows(IllegalArgumentException.class, () -> engine.passCard(room, "p2", c2Round2, true));
     }
 
     @Test

@@ -33,6 +33,7 @@ data class PublicRoomState(
     @SerializedName("status") val status: String,
     @SerializedName("roundNumber") val roundNumber: Int,
     @SerializedName("boostTokenHolderIndex") val boostTokenHolderIndex: Int,
+    @SerializedName("boostTokenReceivedRound") val boostTokenReceivedRound: Int = 1,
     @SerializedName("currentTurnPlayerIndex") val currentTurnPlayerIndex: Int,
     @SerializedName("passesCompletedInCurrentRound") val passesCompletedInCurrentRound: Int,
     @SerializedName("totalPlayers") val totalPlayers: Int,
@@ -40,7 +41,9 @@ data class PublicRoomState(
     @SerializedName("winningActorName") val winningActorName: String?,
     @SerializedName("handStackOrder") val handStackOrder: List<String>,
     @SerializedName("players") val players: List<PublicPlayer>
-)
+) {
+    fun isBoostTokenLocked(): Boolean = roundNumber <= boostTokenReceivedRound
+}
 
 data class PublicPlayer(
     @SerializedName("id") val id: String,

@@ -163,6 +163,7 @@ fun BoostTokenBadge(
     holderName: String,
     roundNumber: Int = 1,
     isTamil: Boolean = false,
+    isLocked: Boolean = roundNumber <= 1,
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "tokenSpin")
@@ -236,7 +237,6 @@ fun BoostTokenBadge(
                 .background(Color.White.copy(alpha = 0.15f))
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
-            val isLocked = roundNumber <= 1
             Text(
                 text = if (isLocked) {
                     if (isTamil) "🔒 பூட்டப்பட்டுள்ளது" else "🔒 LOCKED"
@@ -262,6 +262,7 @@ fun BoostTokenInHandCard(
     isSelected: Boolean = false,
     isTamil: Boolean = false,
     isSelectable: Boolean = true,
+    isLocked: Boolean = roundNumber <= 1,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -276,7 +277,6 @@ fun BoostTokenInHandCard(
         label = "tokenPulse"
     )
 
-    val isLocked = roundNumber <= 1
     val effectivelySelectable = isSelectable && !isLocked
 
     val elevation by animateDpAsState(
@@ -380,7 +380,7 @@ fun BoostTokenInHandCard(
                         Spacer(Modifier.width(6.dp))
                         if (isLocked) {
                             Text(
-                                text = if (isTamil) "(சுற்று 1: பூட்டப்பட்டது)" else "(ROUND 1: LOCKED)",
+                                text = if (isTamil) "(முதல் சுற்றில் பூட்டப்பட்டது)" else "(1st ROUND: LOCKED)",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.Gray
@@ -397,8 +397,8 @@ fun BoostTokenInHandCard(
                     Text(
                         text = when {
                             isLocked ->
-                                if (isTamil) "🔒 சுற்று 1-ல் பூட்டப்பட்டுள்ளது • சுற்று 2-லிருந்து அனுப்பலாம்"
-                                else "🔒 Locked for Round 1 • Can be passed in Round 2"
+                                if (isTamil) "🔒 உங்கள் முதல் சுற்றில் பூட்டப்பட்டுள்ளது • அடுத்த சுற்றில் அனுப்பலாம்"
+                                else "🔒 Locked for your 1st round with token • Can be passed next round"
                             isSelected ->
                                 if (isTamil) "✓ அடுத்தவருக்கு அனுப்பப்படும்"
                                 else "✓ Will be passed to next player"

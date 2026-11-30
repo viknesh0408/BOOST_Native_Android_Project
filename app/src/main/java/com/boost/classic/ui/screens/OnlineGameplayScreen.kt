@@ -104,7 +104,8 @@ fun OnlineGameplayScreen(
         BoostTokenBadge(
             holderName = tokenHolder?.displayName ?: "Player",
             roundNumber = publicState.roundNumber,
-            isTamil = isTamil
+            isTamil = isTamil,
+            isLocked = publicState.isBoostTokenLocked()
         )
 
         Spacer(Modifier.height(14.dp))
@@ -167,7 +168,7 @@ fun OnlineGameplayScreen(
                     }
 
                     if (isBoostTokenHolder) {
-                        val isLocked = publicState.roundNumber <= 1
+                        val isLocked = publicState.isBoostTokenLocked()
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
@@ -192,9 +193,10 @@ fun OnlineGameplayScreen(
                         roundNumber = publicState.roundNumber,
                         isSelected = isBoostTokenSelected,
                         isTamil = isTamil,
-                        isSelectable = isMyTurn && publicState.roundNumber > 1,
+                        isSelectable = isMyTurn && !publicState.isBoostTokenLocked(),
+                        isLocked = publicState.isBoostTokenLocked(),
                         onClick = {
-                            if (isMyTurn && publicState.roundNumber > 1) {
+                            if (isMyTurn && !publicState.isBoostTokenLocked()) {
                                 viewModel.toggleBoostTokenSelection()
                             }
                         }

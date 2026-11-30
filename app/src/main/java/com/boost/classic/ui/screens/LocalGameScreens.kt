@@ -494,7 +494,8 @@ fun LocalGameplayScreen(
         BoostTokenBadge(
             holderName = boostTokenHolder.name,
             roundNumber = state.roundNumber,
-            isTamil = isTamil
+            isTamil = isTamil,
+            isLocked = state.isBoostTokenLocked()
         )
 
         Spacer(Modifier.height(14.dp))
@@ -527,7 +528,7 @@ fun LocalGameplayScreen(
                     }
 
                     if (isBoostTokenHolder) {
-                        val isLocked = state.roundNumber <= 1
+                        val isLocked = state.isBoostTokenLocked()
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
@@ -552,7 +553,8 @@ fun LocalGameplayScreen(
                         roundNumber = state.roundNumber,
                         isSelected = isBoostTokenSelected,
                         isTamil = isTamil,
-                        isSelectable = state.roundNumber > 1,
+                        isSelectable = !state.isBoostTokenLocked(),
+                        isLocked = state.isBoostTokenLocked(),
                         onClick = {
                             viewModel.toggleBoostTokenSelection()
                         }

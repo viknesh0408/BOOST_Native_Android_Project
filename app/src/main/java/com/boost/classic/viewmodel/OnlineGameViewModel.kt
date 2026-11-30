@@ -171,7 +171,7 @@ class OnlineGameViewModel(
 
     fun toggleBoostTokenSelection() {
         val pubState = _publicRoomState.value ?: return
-        if (pubState.roundNumber <= 1) return // Locked during Round 1
+        if (pubState.isBoostTokenLocked()) return // Locked for 1st round
         _isBoostTokenSelected.value = !_isBoostTokenSelected.value
     }
 

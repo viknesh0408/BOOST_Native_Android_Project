@@ -110,8 +110,8 @@ class BoostGameEngine(
         if (passBoostToken && currentState.boostTokenHolderIndex != currentIdx) {
             throw IllegalArgumentException("Only the player holding the BOOST token can pass it.")
         }
-        if (passBoostToken && currentState.roundNumber <= 1) {
-            throw IllegalArgumentException("The BOOST token is locked during Round 1! It can only be passed starting from Round 2.")
+        if (passBoostToken && currentState.isBoostTokenLocked()) {
+            throw IllegalArgumentException("The BOOST token is locked for your 1st round holding it! You can pass it starting from your next round.")
         }
 
         val numPlayers = currentState.totalPlayers
@@ -141,7 +141,8 @@ class BoostGameEngine(
         }
 
         // BOOST token only transfers if explicitly passed by holder; otherwise retained in hand
-        val newBoostHolder = if (passBoostToken && currentState.boostTokenHolderIndex == currentIdx) {
+        val isTransferringToken = passBoostToken && currentState.boostTokenHolderIndex == currentIdx
+        val newBoostHolder = if (isTransferringToken) {
             nextIdx
         } else {
             currentState.boostTokenHolderIndex
@@ -149,6 +150,13 @@ class BoostGameEngine(
 
         val newPassCount = currentState.passesCompletedInCurrentRound + 1
         val roundFinished = newPassCount >= numPlayers
+        val nextRound = currentState.roundNumber + 1
+
+        val newBoostTokenReceivedRound = if (isTransferringToken) {
+            if (roundFinished) nextRound else currentState.roundNumber
+        } else {
+            currentState.boostTokenReceivedRound
+        }
 
         val statusMsg = when {
             cardToPass != null && passBoostToken ->
@@ -160,11 +168,11 @@ class BoostGameEngine(
         }
 
         return if (roundFinished) {
-            val nextRound = currentState.roundNumber + 1
             currentState.copy(
                 players = updatedPlayers,
                 roundNumber = nextRound,
                 boostTokenHolderIndex = newBoostHolder,
+                boostTokenReceivedRound = newBoostTokenReceivedRound,
                 currentTurnPlayerIndex = nextIdx,
                 startingPlayerIndexForRound = nextIdx,
                 passesCompletedInCurrentRound = 0,
@@ -177,6 +185,7 @@ class BoostGameEngine(
                 players = updatedPlayers,
                 currentTurnPlayerIndex = nextIdx,
                 boostTokenHolderIndex = newBoostHolder,
+                boostTokenReceivedRound = newBoostTokenReceivedRound,
                 passesCompletedInCurrentRound = newPassCount,
                 pendingTransferCard = cardToPass,
                 phase = GamePhase.HANDOFF_PRIVACY,
