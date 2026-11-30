@@ -69,9 +69,14 @@ public class AuthoritativeGameEngine {
     }
 
     /**
-     * Executes sequential card pass with server-authoritative validation.
+     * Executes sequential card and/or BOOST token pass with server-authoritative validation.
+     * The BOOST token only moves if passBoostToken is true; otherwise it stays in the player's hand.
      */
     public synchronized Card passCard(GameRoom room, String playerId, String cardId) {
+        return passCard(room, playerId, cardId, false);
+    }
+
+    public synchronized Card passCard(GameRoom room, String playerId, String cardId, boolean passBoostToken) {
         if (room.getStatus() != RoomStatus.PLAYING) {
             throw new IllegalStateException("Cannot pass card when room status is " + room.getStatus());
         }
@@ -85,25 +90,33 @@ public class AuthoritativeGameEngine {
             throw new SecurityException("Unauthorized: It is not " + playerId + "'s turn. Current turn: " + curPlayer.getDisplayName());
         }
 
-        Card cardToPass = curPlayer.findCardById(cardId);
-        if (cardToPass == null) {
-            throw new IllegalArgumentException("Card " + cardId + " not found in player's secret hand.");
+        if (cardId == null && !passBoostToken) {
+            throw new IllegalArgumentException("Must pass at least a card or the BOOST token.");
         }
 
         int nextIdx = (curTurnIdx + 1) % totalPlayers;
         Player receivingPlayer = players.get(nextIdx);
+        Card cardToPass = null;
 
-        // Perform authoritative transfer
-        curPlayer.removeCardById(cardId);
-        receivingPlayer.addCard(cardToPass);
+        if (cardId != null) {
+            cardToPass = curPlayer.findCardById(cardId);
+            if (cardToPass == null) {
+                throw new IllegalArgumentException("Card " + cardId + " not found in player's secret hand.");
+            }
+            curPlayer.removeCardById(cardId);
+            receivingPlayer.addCard(cardToPass);
+        }
+
+        // BOOST token only moves if holder actively chooses to pass it
+        if (passBoostToken && room.getBoostTokenHolderIndex() == curTurnIdx) {
+            room.setBoostTokenHolderIndex(nextIdx);
+        }
 
         int passes = room.getPassesCompletedInCurrentRound() + 1;
         if (passes >= totalPlayers) {
-            // Full round completed!
-            int nextTokenHolder = (room.getBoostTokenHolderIndex() + 1) % totalPlayers;
-            room.setBoostTokenHolderIndex(nextTokenHolder);
+            // Full round completed! Round increments, but BOOST token stays with holder unless passed
             room.setRoundNumber(room.getRoundNumber() + 1);
-            room.setCurrentTurnPlayerIndex(nextTokenHolder);
+            room.setCurrentTurnPlayerIndex(nextIdx);
             room.setPassesCompletedInCurrentRound(0);
         } else {
             room.setCurrentTurnPlayerIndex(nextIdx);

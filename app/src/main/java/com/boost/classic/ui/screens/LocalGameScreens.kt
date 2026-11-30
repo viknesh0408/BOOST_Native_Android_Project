@@ -421,6 +421,7 @@ fun LocalGameplayScreen(
 ) {
     val isTamil by viewModel.isTamil.collectAsState()
     val selectedCardId by viewModel.selectedCardId.collectAsState()
+    val isBoostTokenSelected by viewModel.isBoostTokenSelected.collectAsState()
     val tournamentState by viewModel.tournamentState.collectAsState()
     val currentPlayer = state.getCurrentPlayer()
     val boostTokenHolder = state.getBoostTokenHolder()
@@ -547,7 +548,12 @@ fun LocalGameplayScreen(
                     Spacer(Modifier.height(10.dp))
                     BoostTokenInHandCard(
                         roundNumber = state.roundNumber,
-                        isTamil = isTamil
+                        isSelected = isBoostTokenSelected,
+                        isTamil = isTamil,
+                        isSelectable = true,
+                        onClick = {
+                            viewModel.toggleBoostTokenSelection()
+                        }
                     )
                 }
 
@@ -576,20 +582,43 @@ fun LocalGameplayScreen(
 
                 Spacer(Modifier.height(18.dp))
 
-                // Pass Card Clockwise Button
+                // Pass Card / Token Clockwise Button
+                val isHoldingToken = isBoostTokenHolder
+                val isPassEnabled = selectedCardId != null || (isHoldingToken && isBoostTokenSelected)
+
+                val passButtonText = when {
+                    selectedCardId != null && isHoldingToken && isBoostTokenSelected ->
+                        if (isTamil) "📤 சீட்டு + ☕ BOOST டோக்கனை ${nextPlayer.name}-க்கு அனுப்பு"
+                        else "📤 Pass Card + ☕ BOOST Token to ${nextPlayer.name}"
+
+                    isHoldingToken && isBoostTokenSelected ->
+                        if (isTamil) "☕ BOOST டோக்கனை ${nextPlayer.name}-க்கு அனுப்பு"
+                        else "☕ Pass BOOST Token to ${nextPlayer.name}"
+
+                    selectedCardId != null && isHoldingToken ->
+                        if (isTamil) "சீட்டை ${nextPlayer.name}-க்கு அனுப்பு (☕ BOOST டோக்கன் கைவசம்)"
+                        else "Pass Card to ${nextPlayer.name} (Keep ☕ BOOST in hand)"
+
+                    else ->
+                        BoostStrings.passCardButton(isTamil, nextPlayer.name)
+                }
+
                 Button(
                     onClick = { viewModel.passSelectedCard() },
-                    enabled = selectedCardId != null,
+                    enabled = isPassEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
+                        .height(54.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isHoldingToken && isBoostTokenSelected) GoldenYellow else WarmBrown
+                    ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = BoostStrings.passCardButton(isTamil, nextPlayer.name),
+                        text = passButtonText,
+                        color = if (isHoldingToken && isBoostTokenSelected) InkBrown else Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp
                     )
                 }
 

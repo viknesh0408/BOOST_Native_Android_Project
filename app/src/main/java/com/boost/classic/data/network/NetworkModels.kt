@@ -65,5 +65,6 @@ data class NetworkCard(
 
 data class WebSocketActionMessage(
     @SerializedName("sessionToken") val sessionToken: String,
-    @SerializedName("cardId") val cardId: String? = null
+    @SerializedName("cardId") val cardId: String? = null,
+    @SerializedName("passBoostToken") val passBoostToken: Boolean = false
 )

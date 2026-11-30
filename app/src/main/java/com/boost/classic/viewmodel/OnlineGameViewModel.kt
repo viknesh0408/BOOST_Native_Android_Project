@@ -37,6 +37,9 @@ class OnlineGameViewModel(
     private val _selectedCardId = MutableStateFlow<String?>(null)
     val selectedCardId: StateFlow<String?> = _selectedCardId.asStateFlow()
 
+    private val _isBoostTokenSelected = MutableStateFlow(false)
+    val isBoostTokenSelected: StateFlow<Boolean> = _isBoostTokenSelected.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -166,17 +169,34 @@ class OnlineGameViewModel(
         }
     }
 
+    fun toggleBoostTokenSelection() {
+        _isBoostTokenSelected.value = !_isBoostTokenSelected.value
+    }
+
     fun selectCard(cardId: String) {
-        _selectedCardId.value = cardId
+        if (_selectedCardId.value == cardId) {
+            _selectedCardId.value = null
+        } else {
+            _selectedCardId.value = cardId
+        }
     }
 
     fun passSelectedCard() {
         val code = _roomCode.value ?: return
         val token = _sessionToken.value ?: return
-        val cardId = _selectedCardId.value ?: return
+        val cardId = _selectedCardId.value
+        val passToken = _isBoostTokenSelected.value
 
-        stompClient.sendAction("/app/room/$code/pass-card", token, cardId)
+        if (cardId == null && !passToken) return
+
+        stompClient.sendAction(
+            destination = "/app/room/$code/pass-card",
+            sessionToken = token,
+            cardId = cardId,
+            passBoostToken = passToken
+        )
         _selectedCardId.value = null
+        _isBoostTokenSelected.value = false
     }
 
     fun declareBoost() {

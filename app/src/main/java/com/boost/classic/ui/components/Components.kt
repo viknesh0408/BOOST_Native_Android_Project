@@ -249,43 +249,64 @@ fun BoostTokenBadge(
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  BOOST Token Folded Card In Hand (Shown inside the folded cards section)
+//  Selectable by the holder to pass to the next player or keep in hand!
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun BoostTokenInHandCard(
     roundNumber: Int = 1,
+    isSelected: Boolean = false,
     isTamil: Boolean = false,
+    isSelectable: Boolean = true,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "handTokenPulse")
     val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.95f,
-        targetValue = 1.05f,
+        initialValue = if (isSelected) 1.02f else 0.95f,
+        targetValue = if (isSelected) 1.09f else 1.04f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = FastOutSlowInEasing),
+            animation = tween(1000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "tokenPulse"
     )
 
+    val elevation by animateDpAsState(
+        targetValue = if (isSelected) 8.dp else 2.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "tokenElevation"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) BrightGold else GoldenYellow.copy(alpha = 0.8f),
+        animationSpec = tween(200),
+        label = "tokenBorder"
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(elevation, RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.horizontalGradient(
-                    listOf(
+                    if (isSelected) listOf(
+                        Color(0xFFFFF9E6),
+                        Color(0xFFFFEEBA),
+                        Color(0xFFFFD54F)
+                    ) else listOf(
                         Color(0xFFFFF6DF),
                         Color(0xFFFFECB3),
-                        Color(0xFFFFD54F)
+                        Color(0xFFFFE082)
                     )
                 )
             )
             .border(
-                width = 1.5.dp,
-                color = GoldenYellow,
+                width = if (isSelected) 2.5.dp else 1.5.dp,
+                color = borderColor,
                 shape = RoundedCornerShape(14.dp)
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clickable(enabled = isSelectable) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
         // Horizontal fold crease line simulating authentic paper slip
         Box(
@@ -307,52 +328,78 @@ fun BoostTokenInHandCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
                 // Coffee Cup glowing badge
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(38.dp)
                         .scale(pulseScale)
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
-                                listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
+                                if (isSelected)
+                                    listOf(Color(0xFFFFD54F), Color(0xFFFF8F00), Color(0xFF8B4513))
+                                else
+                                    listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
                             )
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("☕", fontSize = 18.sp)
+                    Text("☕", fontSize = 19.sp)
                 }
 
                 Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (isTamil) "☕ BOOST டோக்கன்" else "☕ BOOST TOKEN",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.5.sp,
+                            color = InkBrown
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        if (isSelected) {
+                            Text(
+                                text = if (isTamil) "✓ அனுப்ப தேர்வு!" else "✓ SELECTED TO PASS",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = WarmBrown
+                            )
+                        }
+                    }
                     Text(
-                        text = if (isTamil) "☕ BOOST டோக்கன் உங்கள் கையில் உள்ளது" else "☕ BOOST TOKEN IN YOUR HAND",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.5.sp,
-                        color = InkBrown
-                    )
-                    Text(
-                        text = if (isTamil) "சுற்று $roundNumber டோக்கன் • இதை அனுப்ப முடியாது (தானாக மாறும்)" else "Round $roundNumber Token • Cannot be passed (rotates next round)",
+                        text = if (isSelected) {
+                            if (isTamil) "அடுத்தவருக்கு அனுப்பப்படும்" else "Will be passed to next player"
+                        } else {
+                            if (isTamil) "தட்டினால் அடுத்தவருக்கு அனுப்பலாம் (கைவசம் வைக்கலாம்)"
+                            else "Tap to select & pass to next player (or keep in hand)"
+                        },
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = WarmBrown.copy(alpha = 0.85f)
+                        color = if (isSelected) InkBrown else WarmBrown.copy(alpha = 0.85f)
                     )
                 }
             }
 
+            // Selection toggle pill
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(InkBrown.copy(alpha = 0.12f))
-                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isSelected) BrightGold else Color.White.copy(alpha = 0.7f))
+                    .border(1.dp, if (isSelected) WarmBrown else GoldenYellow, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "🔒 " + if (isTamil) "மாறாது" else "LOCKED",
-                    fontSize = 9.sp,
+                    text = if (isSelected) {
+                        "✓ " + if (isTamil) "அனுப்பு" else "PASS"
+                    } else {
+                        "✋ " + if (isTamil) "கைவசம்" else "HOLD"
+                    },
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Black,
-                    color = InkBrown
+                    color = if (isSelected) InkBrown else WarmBrown
                 )
             }
         }

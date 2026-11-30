@@ -120,11 +120,15 @@ public class RoomManagerService {
     }
 
     public synchronized void passCard(String roomCode, String sessionToken, String cardId) {
+        passCard(roomCode, sessionToken, cardId, false);
+    }
+
+    public synchronized void passCard(String roomCode, String sessionToken, String cardId, boolean passBoostToken) {
         GameRoom room = getRoom(roomCode);
         Player player = room.findBySessionToken(sessionToken)
                 .orElseThrow(() -> new SecurityException("Invalid session token"));
 
-        gameEngine.passCard(room, player.getId(), cardId);
+        gameEngine.passCard(room, player.getId(), cardId, passBoostToken);
 
         broadcastPublicState(room);
 

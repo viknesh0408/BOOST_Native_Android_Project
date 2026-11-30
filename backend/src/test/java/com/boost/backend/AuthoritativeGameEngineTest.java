@@ -72,13 +72,14 @@ class AuthoritativeGameEngineTest {
     void testSequentialPassingAndTokenRotation() {
         engine.startMatch(room, null);
 
-        // Turn 1: P1 passes to P2
+        // Turn 1: P1 passes card + BOOST token to P2
         Player p1 = room.getPlayers().get(0);
         String c1 = p1.getCards().get(0).getId();
-        engine.passCard(room, "p1", c1);
+        engine.passCard(room, "p1", c1, true);
 
         assertEquals(1, room.getCurrentTurnPlayerIndex());
         assertEquals(1, room.getPassesCompletedInCurrentRound());
+        assertEquals(1, room.getBoostTokenHolderIndex());
 
         // Turn 2: P2 passes to P3
         Player p2 = room.getPlayers().get(1);
@@ -99,10 +100,10 @@ class AuthoritativeGameEngineTest {
         String c4 = p4.getCards().get(0).getId();
         engine.passCard(room, "p4", c4);
 
-        // Round should now be 2, token rotated to Player 1 (index 1)
+        // Round should now be 2; token stays with P2 (index 1), turn proceeds to P1 (index 0)
         assertEquals(2, room.getRoundNumber());
         assertEquals(1, room.getBoostTokenHolderIndex());
-        assertEquals(1, room.getCurrentTurnPlayerIndex());
+        assertEquals(0, room.getCurrentTurnPlayerIndex());
         assertEquals(0, room.getPassesCompletedInCurrentRound());
     }
 

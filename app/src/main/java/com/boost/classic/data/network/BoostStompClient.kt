@@ -85,8 +85,13 @@ class BoostStompClient(
         webSocket?.send(frame)
     }
 
-    fun sendAction(destination: String, sessionToken: String, cardId: String? = null) {
-        val payload = gson.toJson(WebSocketActionMessage(sessionToken = sessionToken, cardId = cardId))
+    fun sendAction(
+        destination: String,
+        sessionToken: String,
+        cardId: String? = null,
+        passBoostToken: Boolean = false
+    ) {
+        val payload = gson.toJson(WebSocketActionMessage(sessionToken = sessionToken, cardId = cardId, passBoostToken = passBoostToken))
         val frame = "SEND\ndestination:$destination\ncontent-type:application/json\n\n$payload\u0000"
         webSocket?.send(frame)
     }

@@ -29,7 +29,7 @@ object BoostStrings {
     fun revealHandButton(isTamil: Boolean, name: String) = if (isTamil) "நான் தான் $name – சீட்டுகளைக் காட்டு" else "I am $name – Reveal My Cards"
     fun selectCardToPass(isTamil: Boolean) = if (isTamil) "அடுத்தவருக்கு அனுப்ப ஒரு சீட்டைத் தேர்ந்தெடுக்கவும்" else "Select one card to pass clockwise"
     fun passCardButton(isTamil: Boolean, receiver: String) = if (isTamil) "$receiver-க்கு சீட்டை அனுப்பு" else "Pass Selected Card to $receiver"
-    fun boostTokenDescription(isTamil: Boolean) = if (isTamil) "BOOST டோக்கன் ஒவ்வொரு சுற்றிலும் அடுத்தவருக்குச் செல்லும். இதை சாதாரண சீட்டாக அனுப்ப முடியாது!" else "The BOOST token rotates every round. It cannot be passed as a normal actor card!"
+    fun boostTokenDescription(isTamil: Boolean) = if (isTamil) "☕ BOOST டோக்கனை வைத்திருப்பவர் அதை அடுத்தவருக்கு அனுப்பலாம் அல்லது மறந்தால் கைவசமே வைத்திருக்கலாம்!" else "The player holding the ☕ BOOST token can choose to pass it to the next player, or keep it in hand (forgotten)!"
     fun round1BoostNotice(isTamil: Boolean) = if (isTamil) "🔒 சுற்று 1-ல் BOOST கூவ முடியாது. BOOST டோக்கன் அடுத்தவருக்குச் சென்ற பிறகே (சுற்று 2) கூவ முடியும்!" else "🔒 BOOST cannot be shouted in Round 1. The BOOST paper must transfer to the next player first!"
     fun iHaveBoost(isTamil: Boolean) = if (isTamil) "💥 BOOST! (மூன்றும் கிடைத்துவிட்டது)" else "💥 SHOUT BOOST! (Match 3)"
 

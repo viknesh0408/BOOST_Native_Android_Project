@@ -27,6 +27,9 @@ class LocalGameViewModel(
     private val _selectedCardId = MutableStateFlow<String?>(null)
     val selectedCardId: StateFlow<String?> = _selectedCardId.asStateFlow()
 
+    private val _isBoostTokenSelected = MutableStateFlow(false)
+    val isBoostTokenSelected: StateFlow<Boolean> = _isBoostTokenSelected.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -74,6 +77,8 @@ class LocalGameViewModel(
                 scores = initialScores,
                 isTournamentFinished = false
             )
+            _selectedCardId.value = null
+            _isBoostTokenSelected.value = false
         } catch (e: Exception) {
             _errorMessage.value = e.message
         }
@@ -83,19 +88,37 @@ class LocalGameViewModel(
         startTournament(playerNames, actorNames, 1)
     }
 
+    fun toggleBoostTokenSelection() {
+        _isBoostTokenSelected.value = !_isBoostTokenSelected.value
+    }
+
     fun selectCard(cardId: String) {
-        _selectedCardId.value = cardId
+        if (_selectedCardId.value == cardId) {
+            _selectedCardId.value = null
+        } else {
+            _selectedCardId.value = cardId
+        }
     }
 
     fun passSelectedCard() {
         val currentState = _gameState.value ?: return
-        val cardId = _selectedCardId.value ?: return
+        val cardId = _selectedCardId.value
         val currentPlayer = currentState.getCurrentPlayer()
+        val isHolder = currentState.boostTokenHolderIndex == currentState.currentTurnPlayerIndex
+        val passToken = isHolder && _isBoostTokenSelected.value
+
+        if (cardId == null && !passToken) return
 
         try {
-            val updated = engine.passCard(currentState, currentPlayer.id, cardId)
+            val updated = engine.passCard(
+                currentState = currentState,
+                passingPlayerId = currentPlayer.id,
+                cardId = cardId,
+                passBoostToken = passToken
+            )
             _gameState.value = updated
             _selectedCardId.value = null
+            _isBoostTokenSelected.value = false
             _errorMessage.value = null
         } catch (e: Exception) {
             _errorMessage.value = e.message
@@ -106,6 +129,7 @@ class LocalGameViewModel(
         val currentState = _gameState.value ?: return
         _gameState.value = engine.confirmHandoff(currentState)
         _selectedCardId.value = null
+        _isBoostTokenSelected.value = false
     }
 
     fun declareBoost(playerId: String) {

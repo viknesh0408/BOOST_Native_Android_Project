@@ -18,7 +18,7 @@ public class GameWebSocketController {
 
     @MessageMapping("/room/{code}/pass-card")
     public void handlePassCard(@DestinationVariable String code, @Payload PlayerActionRequest request) {
-        roomManager.passCard(code, request.getSessionToken(), request.getCardId());
+        roomManager.passCard(code, request.getSessionToken(), request.getCardId(), request.isPassBoostToken());
     }
 
     @MessageMapping("/room/{code}/boost")

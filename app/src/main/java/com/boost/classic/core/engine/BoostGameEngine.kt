@@ -85,30 +85,49 @@ class BoostGameEngine(
     }
 
     /**
-     * Executes sequential card passing.
-     * Player at currentTurnPlayerIndex secretly passes cardId to the next clockwise player.
+     * Executes sequential card and/or BOOST token passing.
+     * Player at currentTurnPlayerIndex can pass a card, the BOOST token, or both to the next clockwise player.
+     * The BOOST token does NOT automatically rotate; it only transfers when the holder explicitly passes it.
      */
     fun passCard(
         currentState: GameState,
         passingPlayerId: String,
-        cardId: String
+        cardId: String?,
+        passBoostToken: Boolean = false
     ): GameState {
-        val validation = RulesValidator.validateCardPass(currentState, passingPlayerId, cardId)
-        if (validation is RulesValidator.ValidationResult.Invalid) {
-            throw IllegalArgumentException(validation.reason)
+        val currentIdx = currentState.currentTurnPlayerIndex
+        val passingPlayer = currentState.players[currentIdx]
+
+        if (currentState.phase != GamePhase.TURN_ACTIVE) {
+            throw IllegalArgumentException("Cannot pass when game phase is ${currentState.phase}")
+        }
+        if (passingPlayer.id != passingPlayerId) {
+            throw IllegalArgumentException("It is not ${passingPlayerId}'s turn (current is ${passingPlayer.name}).")
+        }
+        if (cardId == null && !passBoostToken) {
+            throw IllegalArgumentException("Must select at least an actor card or the BOOST token to pass.")
+        }
+        if (passBoostToken && currentState.boostTokenHolderIndex != currentIdx) {
+            throw IllegalArgumentException("Only the player holding the BOOST token can pass it.")
         }
 
         val numPlayers = currentState.totalPlayers
-        val currentIdx = currentState.currentTurnPlayerIndex
-        val passingPlayer = currentState.players[currentIdx]
         val nextIdx = (currentIdx + 1) % numPlayers
         val receivingPlayer = currentState.players[nextIdx]
 
-        val cardToPass = passingPlayer.cards.first { it.id == cardId }
+        var cardToPass: Card? = null
+        var updatedPassingCards = passingPlayer.cards
+        var updatedReceivingCards = receivingPlayer.cards
 
-        // Transfer card from current to next
-        val updatedPassingCards = passingPlayer.cards.filter { it.id != cardId }
-        val updatedReceivingCards = receivingPlayer.cards + cardToPass
+        if (cardId != null) {
+            val validation = RulesValidator.validateCardPass(currentState, passingPlayerId, cardId)
+            if (validation is RulesValidator.ValidationResult.Invalid) {
+                throw IllegalArgumentException(validation.reason)
+            }
+            cardToPass = passingPlayer.cards.first { it.id == cardId }
+            updatedPassingCards = passingPlayer.cards.filter { it.id != cardId }
+            updatedReceivingCards = receivingPlayer.cards + cardToPass
+        }
 
         val updatedPlayers = currentState.players.mapIndexed { idx, player ->
             when (idx) {
@@ -118,36 +137,47 @@ class BoostGameEngine(
             }
         }
 
+        // BOOST token only transfers if explicitly passed by holder; otherwise retained in hand
+        val newBoostHolder = if (passBoostToken && currentState.boostTokenHolderIndex == currentIdx) {
+            nextIdx
+        } else {
+            currentState.boostTokenHolderIndex
+        }
+
         val newPassCount = currentState.passesCompletedInCurrentRound + 1
         val roundFinished = newPassCount >= numPlayers
 
-        return if (roundFinished) {
-            // All players in this round have passed a card sequentially!
-            // Rotate the BOOST token to the next player
-            val nextBoostHolder = (currentState.boostTokenHolderIndex + 1) % numPlayers
-            val nextRound = currentState.roundNumber + 1
-            val nextRoundStarter = nextBoostHolder // Next round starts at the new token holder
+        val statusMsg = when {
+            cardToPass != null && passBoostToken ->
+                "${passingPlayer.name} passed a card and the ☕ BOOST token to ${receivingPlayer.name}."
+            passBoostToken ->
+                "${passingPlayer.name} passed the ☕ BOOST token to ${receivingPlayer.name}."
+            else ->
+                "${passingPlayer.name} passed a secret card to ${receivingPlayer.name}."
+        }
 
+        return if (roundFinished) {
+            val nextRound = currentState.roundNumber + 1
             currentState.copy(
                 players = updatedPlayers,
                 roundNumber = nextRound,
-                boostTokenHolderIndex = nextBoostHolder,
-                currentTurnPlayerIndex = nextRoundStarter,
-                startingPlayerIndexForRound = nextRoundStarter,
+                boostTokenHolderIndex = newBoostHolder,
+                currentTurnPlayerIndex = nextIdx,
+                startingPlayerIndexForRound = nextIdx,
                 passesCompletedInCurrentRound = 0,
                 pendingTransferCard = cardToPass,
                 phase = GamePhase.HANDOFF_PRIVACY,
-                statusMessage = "Round ${currentState.roundNumber} complete! BOOST token passed to ${updatedPlayers[nextBoostHolder].name}."
+                statusMessage = "Round ${currentState.roundNumber} complete! $statusMsg"
             )
         } else {
-            // Next player in sequence takes their turn
             currentState.copy(
                 players = updatedPlayers,
                 currentTurnPlayerIndex = nextIdx,
+                boostTokenHolderIndex = newBoostHolder,
                 passesCompletedInCurrentRound = newPassCount,
                 pendingTransferCard = cardToPass,
                 phase = GamePhase.HANDOFF_PRIVACY,
-                statusMessage = "${passingPlayer.name} passed a secret card to ${receivingPlayer.name}."
+                statusMessage = statusMsg
             )
         }
     }

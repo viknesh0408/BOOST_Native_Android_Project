@@ -39,6 +39,7 @@ fun OnlineGameplayScreen(
 ) {
     val privateState by viewModel.privatePlayerState.collectAsState()
     val selectedCardId by viewModel.selectedCardId.collectAsState()
+    val isBoostTokenSelected by viewModel.isBoostTokenSelected.collectAsState()
     val myPlayerId by viewModel.myPlayerId.collectAsState()
 
     val myPlayer = publicState.players.find { it.id == myPlayerId }
@@ -187,7 +188,14 @@ fun OnlineGameplayScreen(
                     Spacer(Modifier.height(10.dp))
                     BoostTokenInHandCard(
                         roundNumber = publicState.roundNumber,
-                        isTamil = isTamil
+                        isSelected = isBoostTokenSelected,
+                        isTamil = isTamil,
+                        isSelectable = isMyTurn,
+                        onClick = {
+                            if (isMyTurn) {
+                                viewModel.toggleBoostTokenSelection()
+                            }
+                        }
                     )
                 }
 
@@ -231,19 +239,45 @@ fun OnlineGameplayScreen(
                 Spacer(Modifier.height(16.dp))
 
                 // Pass Button
+                val isHoldingToken = isBoostTokenHolder
+                val isPassEnabled = isMyTurn && (selectedCardId != null || (isHoldingToken && isBoostTokenSelected))
+
+                val passButtonText = when {
+                    !isMyTurn ->
+                        if (isTamil) "உங்கள் முறைக்கு காத்திருக்கவும்" else "WAITING FOR YOUR TURN"
+
+                    selectedCardId != null && isHoldingToken && isBoostTokenSelected ->
+                        if (isTamil) "📤 சீட்டு + ☕ BOOST டோக்கனை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு"
+                        else "📤 Pass Card + ☕ BOOST Token to ${nextPlayer?.displayName ?: "Next"}"
+
+                    isHoldingToken && isBoostTokenSelected ->
+                        if (isTamil) "☕ BOOST டோக்கனை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு"
+                        else "☕ Pass BOOST Token to ${nextPlayer?.displayName ?: "Next"}"
+
+                    selectedCardId != null && isHoldingToken ->
+                        if (isTamil) "சீட்டை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு (☕ BOOST டோக்கன் கைவசம்)"
+                        else "Pass Card to ${nextPlayer?.displayName ?: "Next"} (Keep ☕ BOOST in hand)"
+
+                    else ->
+                        BoostStrings.passCardButton(isTamil, nextPlayer?.displayName ?: "Next Player")
+                }
+
                 Button(
                     onClick = { viewModel.passSelectedCard() },
-                    enabled = isMyTurn && selectedCardId != null,
+                    enabled = isPassEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
+                        .height(54.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) GoldenYellow else WarmBrown
+                    ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = if (isMyTurn) BoostStrings.passCardButton(isTamil, nextPlayer?.displayName ?: "Next Player") else (if (isTamil) "உங்கள் முறைக்கு காத்திருக்கவும்" else "WAITING FOR YOUR TURN"),
+                        text = passButtonText,
+                        color = if (isHoldingToken && isBoostTokenSelected && isMyTurn) InkBrown else Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp
                     )
                 }
 
