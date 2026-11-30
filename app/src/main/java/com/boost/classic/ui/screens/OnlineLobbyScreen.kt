@@ -54,9 +54,15 @@ fun OnlineLobbyScreen(
     var displayName by remember { 
         mutableStateOf(prefs.getString("display_name", "Player 1") ?: "Player 1") 
     }
-    val defaultUrl = "http://192.168.0.172:8085"
+    val defaultUrl = "https://boost-native-android-project.onrender.com"
     var serverUrlInput by remember { 
-        mutableStateOf(prefs.getString("server_url", defaultUrl) ?: defaultUrl) 
+        val raw = prefs.getString("server_url", null)
+        val validUrl = if (raw.isNullOrBlank() || raw.contains("192.168.") || raw.contains("boost-classic-backend")) {
+            defaultUrl
+        } else {
+            raw
+        }
+        mutableStateOf(validUrl) 
     }
     var isServerConnected by remember { mutableStateOf<Boolean?>(null) }
     var showServerDialog by remember { mutableStateOf(false) }
@@ -66,12 +72,18 @@ fun OnlineLobbyScreen(
     var joinCodeInput by remember { mutableStateOf("") }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
 
-    // Initialize with saved server URL and check health
+    // Initialize with live cloud server URL and check health
     LaunchedEffect(Unit) {
-        val saved = prefs.getString("server_url", defaultUrl) ?: defaultUrl
-        serverUrlInput = saved
-        viewModel.setServerUrl(saved)
-        viewModel.checkConnection(saved) { success, _ ->
+        val raw = prefs.getString("server_url", null)
+        val targetUrl = if (raw.isNullOrBlank() || raw.contains("192.168.") || raw.contains("boost-classic-backend")) {
+            prefs.edit().putString("server_url", defaultUrl).apply()
+            defaultUrl
+        } else {
+            raw
+        }
+        serverUrlInput = targetUrl
+        viewModel.setServerUrl(targetUrl)
+        viewModel.checkConnection(targetUrl) { success, _ ->
             isServerConnected = success
         }
     }
@@ -480,7 +492,7 @@ fun OnlineLobbyScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        placeholder = { Text("e.g. http://192.168.0.172:8085") },
+                        placeholder = { Text("e.g. https://boost-native-android-project.onrender.com") },
                         shape = RoundedCornerShape(10.dp)
                     )
 
@@ -556,7 +568,7 @@ fun OnlineLobbyScreen(
 
                         OutlinedButton(
                             onClick = {
-                                serverUrlInput = "https://boost-classic-backend.onrender.com"
+                                serverUrlInput = "https://boost-native-android-project.onrender.com"
                                 testStatusMessage = null
                                 testSuccess = null
                             },

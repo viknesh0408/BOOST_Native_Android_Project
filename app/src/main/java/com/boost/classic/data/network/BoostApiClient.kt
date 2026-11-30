@@ -9,7 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 class BoostApiClient(
-    private var baseUrl: String = "http://192.168.0.172:8085"
+    private var baseUrl: String = "https://boost-native-android-project.onrender.com"
 ) {
     private val client = OkHttpClient.Builder().build()
     private val gson = Gson()

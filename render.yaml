@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: boost-classic-backend
+    name: boost-native-android-project
     env: docker
     dockerfilePath: Dockerfile
     plan: free
