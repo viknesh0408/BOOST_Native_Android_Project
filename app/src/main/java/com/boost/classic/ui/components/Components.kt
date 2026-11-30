@@ -1,34 +1,36 @@
 package com.boost.classic.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.core.engine.Card
+import com.boost.classic.core.engine.Player
 import com.boost.classic.ui.theme.*
 
-/**
- * Traditional folded paper card component replicating the authentic
- * Tamil children's folded paper slips.
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  Folded Paper Card  (the authentic Tamil slip)
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun FoldedCardView(
     card: Card,
@@ -37,47 +39,59 @@ fun FoldedCardView(
     isFolded: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    val targetElevation = if (isSelected) 8.dp else 2.dp
-    val elevation by animateDpAsState(targetValue = targetElevation, animationSpec = tween(200), label = "cardElevation")
-
+    // Animated elevation
+    val elevation by animateDpAsState(
+        targetValue = if (isSelected) 12.dp else 3.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "cardElevation"
+    )
+    // Animated scale (subtle lift when selected)
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.06f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "cardScale"
+    )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) GoldenYellow else PaperBorder,
+        targetValue = if (isSelected) BrightGold else PaperBorder,
         animationSpec = tween(200),
         label = "cardBorder"
     )
-
-    val backgroundBrush = if (isSelected) {
-        Brush.verticalGradient(
-            colors = listOf(Color(0xFFFFF7E6), Color(0xFFFFECC4))
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(PaperBeige, Color(0xFFF7DE9E))
-        )
-    }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier = Modifier
-            .width(105.dp)
-            .height(140.dp)
-            .shadow(elevation, RoundedCornerShape(10.dp))
-            .clip(RoundedCornerShape(10.dp))
-            .background(brush = backgroundBrush)
-            .border(
-                width = if (isSelected) 3.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(10.dp)
+            .width(100.dp)
+            .height(136.dp)
+            .scale(scale)
+            .shadow(elevation, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                brush = if (isSelected)
+                    Brush.verticalGradient(listOf(Color(0xFFFFFBF0), PaperBeige))
+                else
+                    Brush.verticalGradient(listOf(PaperLight, Color(0xFFFFDF88)))
             )
-            .clickable(enabled = isSelectable) { onClick() }
+            .border(
+                width = if (isSelected) 2.5.dp else 1.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(
+                enabled = isSelectable
+            ) { onClick() }
             .padding(8.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle crease fold line in the center of the paper
+        // Horizontal fold crease line
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(CardFold)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, CardFold, Color.Transparent)
+                    )
+                )
                 .align(Alignment.Center)
         )
 
@@ -86,117 +100,232 @@ fun FoldedCardView(
             verticalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxSize()
         ) {
-            // Top paper flap header
+            // Top mini label
             Text(
                 text = "BOOST",
-                fontSize = 9.sp,
+                fontSize = 8.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp,
-                color = WarmBrown.copy(alpha = 0.6f)
+                letterSpacing = 1.5.sp,
+                color = WarmBrown.copy(alpha = 0.5f)
             )
 
-            // Secret Actor Name or Folded indicator
+            // Middle content
             if (isFolded) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "✉", fontSize = 28.sp)
+                    Text("🤫", fontSize = 20.sp)
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "FOLDED",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = WarmBrown.copy(alpha = 0.7f)
+                        text = "SECRET",
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp,
+                        color = WarmBrown.copy(alpha = 0.4f)
                     )
                 }
             } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                ) {
-                    Text(
-                        text = card.actorName,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = InkBrown,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 18.sp
-                    )
-                }
+                Text(
+                    text = card.actorName,
+                    fontSize = when {
+                        card.actorName.length > 10 -> 11.sp
+                        card.actorName.length > 7  -> 13.sp
+                        else                       -> 15.sp
+                    },
+                    fontWeight = FontWeight.ExtraBold,
+                    color = InkBrown,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 18.sp
+                )
             }
 
-            // Selection indicator badge
+            // Bottom mini label
             Text(
-                text = if (isSelected) "✓ SELECTED" else "SLIP",
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isSelected) InkBrown else WarmBrown.copy(alpha = 0.5f)
+                text = "★",
+                fontSize = 10.sp,
+                color = GoldenYellow.copy(alpha = 0.7f)
             )
         }
     }
 }
 
-/**
- * Visual badge for the rotating BOOST paper/token.
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  BOOST Token Badge  (rotating golden star token)
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun BoostTokenBadge(
     holderName: String,
-    roundNumber: Int,
-    isTamil: Boolean,
+    roundNumber: Int = 1,
+    isTamil: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    val infiniteTransition = rememberInfiniteTransition(label = "tokenSpin")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = -8f,
+        targetValue  = 8f,
+        animationSpec = infiniteRepeatable(
+            animation  = tween(1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tokenRotation"
+    )
+    val glow by infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue  = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation  = tween(900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tokenGlow"
+    )
+
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .background(
-                Brush.horizontalGradient(
-                    colors = listOf(Color(0xFF381F0D), Color(0xFF5E3618), Color(0xFFB57723))
-                )
+                Brush.horizontalGradient(listOf(Color(0xFF381F0D), Color(0xFF6E3E18), GoldenYellow))
             )
-            .padding(14.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .scale(glow)
+                    .rotate(rotation)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(listOf(BrightGold, GoldenYellow))
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("⭐", fontSize = 16.sp)
+            }
             Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "⚡ BOOST TOKEN",
-                        color = GoldenYellow,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 12.sp,
-                        letterSpacing = 1.5.sp
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(GoldenYellow.copy(alpha = 0.25f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = if (isTamil) "சுற்று $roundNumber" else "Round $roundNumber",
-                            color = LightCream,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (isTamil) "இப்போது வைத்துள்ளவர்: $holderName" else "Held by: $holderName",
-                    color = LightCream,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    text = if (isTamil) "BOOST டோக்கன் (சுற்று $roundNumber)" else "BOOST TOKEN (ROUND $roundNumber)",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.sp,
+                    color = GoldenYellow
+                )
+                Text(
+                    text = holderName,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
                 )
             }
+        }
 
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.White.copy(alpha = 0.15f))
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        ) {
             Text(
-                text = "📜",
-                fontSize = 32.sp
+                text = if (isTamil) "மாறாது" else "LOCKED",
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.5.sp,
+                color = GoldenYellow
             )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Hand-Stack Pile View (Overload with players + handStackOrder)
+// ─────────────────────────────────────────────────────────────────────────────
+@Composable
+fun HandStackPileView(
+    players: List<Player>,
+    handStackOrder: List<String>,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.material3.Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.White),
+        elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "✋ HAND STACK PILE",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.sp,
+                color = WarmBrown
+            )
+            Spacer(Modifier.height(8.dp))
+
+            if (handStackOrder.isEmpty()) {
+                Text(
+                    text = "No hands placed yet.",
+                    color = Color.Gray,
+                    fontSize = 13.sp
+                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    handStackOrder.forEachIndexed { index, playerId ->
+                        val player = players.find { it.id == playerId }
+                        val medal = when (index) {
+                            0 -> "🥇 1st (BOOST Winner)"
+                            1 -> "🥈 2nd Place"
+                            2 -> "🥉 3rd Place"
+                            else -> "🏅 ${index + 1}th Place"
+                        }
+                        val bgColor = when (index) {
+                            0 -> GoldenYellow.copy(alpha = 0.25f)
+                            1 -> Color(0xFFE0E0E0).copy(alpha = 0.35f)
+                            2 -> Color(0xFFCD7F32).copy(alpha = 0.2f)
+                            else -> PaperBeige.copy(alpha = 0.4f)
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(bgColor)
+                                .border(1.dp, PaperBorder, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "✋",
+                                    fontSize = 20.sp
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = player?.name ?: playerId,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.sp,
+                                    color = InkBrown
+                                )
+                            }
+                            Text(
+                                text = medal,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = WarmBrown
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

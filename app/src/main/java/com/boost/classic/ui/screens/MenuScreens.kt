@@ -1,11 +1,14 @@
 package com.boost.classic.ui.screens
 
+import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -13,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -23,28 +27,48 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
+import kotlinx.coroutines.delay
 
-/**
- * Screen 1: Splash Screen
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  SPLASH SCREEN
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun SplashScreen(
     isTamil: Boolean,
     onFinish: () -> Unit
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 0.95f,
-        targetValue = 1.05f,
+    // Entrance zoom
+    var visible by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.4f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness    = Spring.StiffnessLow
+        ),
+        label = "splashScale"
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(500),
+        label = "splashAlpha"
+    )
+
+    // Infinite glow pulse
+    val infiniteTransition = rememberInfiniteTransition(label = "splash")
+    val glowPulse by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue  = 1.07f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = FastOutSlowInEasing),
+            animation  = tween(950, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "scale"
+        label = "glow"
     )
 
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(1800)
+        delay(100)
+        visible = true
+        delay(2000)
         onFinish()
     }
 
@@ -52,71 +76,109 @@ fun SplashScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF29190F), Color(0xFF4A2A14), Color(0xFF24150B))
-                )
+                Brush.verticalGradient(listOf(Color(0xFF0D0603), DeepBrown, Color(0xFF3B1E0A)))
             ),
         contentAlignment = Alignment.Center
     ) {
+        // Decorative background rings
+        Box(
+            modifier = Modifier
+                .size(340.dp)
+                .scale(glowPulse * 0.98f)
+                .clip(CircleShape)
+                .background(GoldenYellow.copy(alpha = 0.05f))
+        )
+        Box(
+            modifier = Modifier
+                .size(240.dp)
+                .scale(glowPulse)
+                .clip(CircleShape)
+                .background(GoldenYellow.copy(alpha = 0.08f))
+        )
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(32.dp)
         ) {
+            // Main logo
             Box(
                 modifier = Modifier
-                    .scale(scale)
-                    .clip(RoundedCornerShape(24.dp))
+                    .scale(scale * glowPulse)
+                    .shadow(24.dp, RoundedCornerShape(28.dp))
+                    .clip(RoundedCornerShape(28.dp))
                     .background(
                         Brush.linearGradient(
-                            listOf(Color(0xFF5A351A), Color(0xFF9E5C23), GoldenYellow)
+                            listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold)
                         )
                     )
-                    .padding(horizontal = 36.dp, vertical = 20.dp),
+                    .padding(horizontal = 44.dp, vertical = 22.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "BOOST!",
                     color = Color.White,
-                    fontSize = 54.sp,
+                    fontSize = 56.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 4.sp
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
 
             Text(
                 text = BoostStrings.subtitle(isTamil),
                 color = GoldenYellow,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.scale(scale)
             )
-
-            Spacer(Modifier.height(8.dp))
-
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = BoostStrings.tagline(isTamil),
-                color = LightCream.copy(alpha = 0.85f),
+                color = LightCream.copy(alpha = 0.65f),
                 fontSize = 13.sp,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.scale(alpha)
             )
 
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(44.dp))
 
-            CircularProgressIndicator(
-                color = GoldenYellow,
-                strokeWidth = 3.dp,
-                modifier = Modifier.size(36.dp)
-            )
+            // Loading dots
+            AnimatedVisibility(
+                visible = visible,
+                enter   = fadeIn(tween(600))
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0, 200, 400).forEach { delayMs ->
+                        val dotTrans = rememberInfiniteTransition(label = "dot$delayMs")
+                        val dotScale by dotTrans.animateFloat(
+                            initialValue = 0.6f,
+                            targetValue  = 1.2f,
+                            animationSpec = infiniteRepeatable(
+                                animation  = tween(500, delayMillis = delayMs),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "dotScale$delayMs"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .scale(dotScale)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(GoldenYellow)
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/**
- * Screen 2: Main Menu Screen
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  MAIN MENU SCREEN
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun MainMenuScreen(
     isTamil: Boolean,
@@ -126,139 +188,204 @@ fun MainMenuScreen(
     onSettings: () -> Unit,
     onToggleLanguage: () -> Unit
 ) {
+    val infiniteTransition = rememberInfiniteTransition(label = "menuGlow")
+    val heroPulse by infiniteTransition.animateFloat(
+        initialValue = 0.98f,
+        targetValue  = 1.02f,
+        animationSpec = infiniteRepeatable(
+            animation  = tween(1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "heroPulse"
+    )
+
+    var itemsVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(100)
+        itemsVisible = true
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
-            .padding(18.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Header with Language switcher
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "BOOST",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 3.sp,
-                color = WarmBrown
-            )
-            TextButton(
-                onClick = onToggleLanguage,
-                colors = ButtonDefaults.textButtonColors(contentColor = WarmBrown)
-            ) {
-                Text(
-                    text = "🌐 " + BoostStrings.languageToggle(isTamil),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 13.sp
-                )
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        // Hero Card
+        // ── Hero Header ──────────────────────────────────────────────────────
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(6.dp, RoundedCornerShape(22.dp))
-                .clip(RoundedCornerShape(22.dp))
                 .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF381F0D), Color(0xFF6E3E18), GoldenYellow)
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF0D0603), DeepBrown, Color(0xFF4A2010))
                     )
                 )
-                .padding(22.dp)
+                .padding(top = 48.dp, bottom = 36.dp, start = 20.dp, end = 20.dp),
+            contentAlignment = Alignment.TopEnd
         ) {
+            // Language toggle
+            TextButton(
+                onClick = onToggleLanguage,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(alpha = 0.1f))
+                    .padding(0.dp)
+            ) {
+                Text(
+                    text = "🌐 " + BoostStrings.languageToggle(isTamil),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = GoldenYellow
+                )
+            }
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                // Logo box
+                Box(
+                    modifier = Modifier
+                        .scale(heroPulse)
+                        .shadow(16.dp, RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold))
+                        )
+                        .padding(horizontal = 40.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "BOOST!",
+                        color = Color.White,
+                        fontSize = 50.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 3.sp
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+
                 Text(
                     text = BoostStrings.subtitle(isTamil),
-                    color = LightCream.copy(alpha = 0.85f),
-                    fontSize = 12.sp,
+                    color = GoldenYellow,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                     letterSpacing = 1.sp
                 )
-                Text(
-                    text = "BOOST!",
-                    color = Color.White,
-                    fontSize = 46.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.sp
-                )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = BoostStrings.tagline(isTamil),
-                    color = LightCream,
-                    fontSize = 13.sp,
+                    color = LightCream.copy(alpha = 0.65f),
+                    fontSize = 12.sp,
                     textAlign = TextAlign.Center
                 )
             }
         }
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(24.dp))
 
-        // Menu Options
-        MenuCardButton(
-            title = BoostStrings.playLocal(isTamil),
-            subtitle = if (isTamil) "3-10 வீரர்கள் • போனை மாற்றி விளையாடுங்கள்" else "3–10 players • Pass the phone around",
-            icon = "📱",
-            badge = if (isTamil) "செயலில் உள்ளது" else "READY TO PLAY",
-            onClick = onPlayLocal
+        // ── Menu Buttons ─────────────────────────────────────────────────────
+        val menuItems = listOf(
+            MenuItemData(
+                title    = BoostStrings.playLocal(isTamil),
+                subtitle = if (isTamil) "3-10 வீரர்கள் • போனை மாற்றி விளையாடு" else "3–10 players • Pass the phone around",
+                icon     = "📱",
+                badge    = if (isTamil) "ஆட்டம் தயார்" else "READY",
+                badgeColor = SuccessGreen,
+                onClick  = onPlayLocal
+            ),
+            MenuItemData(
+                title    = BoostStrings.playOnline(isTamil),
+                subtitle = if (isTamil) "4G/5G வழியாகவும் விளையாடலாம்" else "Play over 4G, 5G or any Wi-Fi",
+                icon     = "🌐",
+                badge    = if (isTamil) "மல்டிபிளேயர்" else "ONLINE",
+                badgeColor = Color(0xFF1565C0),
+                onClick  = onPlayOnline
+            ),
+            MenuItemData(
+                title    = BoostStrings.howToPlay(isTamil),
+                subtitle = if (isTamil) "விதிகள் மற்றும் BOOST தாள் முறை" else "Rules, token rotation & hand stacking",
+                icon     = "📖",
+                badge    = null,
+                badgeColor = Color.Transparent,
+                onClick  = onHowToPlay
+            ),
+            MenuItemData(
+                title    = BoostStrings.settings(isTamil),
+                subtitle = if (isTamil) "மொழி, ஒலி மற்றும் அதிர்வு" else "Language, audio & haptics",
+                icon     = "⚙️",
+                badge    = null,
+                badgeColor = Color.Transparent,
+                onClick  = onSettings
+            )
         )
 
-        Spacer(Modifier.height(14.dp))
+        menuItems.forEachIndexed { idx, item ->
+            AnimatedVisibility(
+                visible = itemsVisible,
+                enter   = slideInVertically(
+                    initialOffsetY  = { 60 },
+                    animationSpec   = tween(400, delayMillis = idx * 80)
+                ) + fadeIn(tween(400, delayMillis = idx * 80))
+            ) {
+                MenuCardButton(item = item, modifier = Modifier.padding(horizontal = 18.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+        }
 
-        MenuCardButton(
-            title = BoostStrings.playOnline(isTamil),
-            subtitle = if (isTamil) "அறை குறியீட்டுடன் தனி போன்களில் இணையுங்கள்" else "Create or join room with 6-char code",
-            icon = "🌐",
-            badge = if (isTamil) "மல்டிபிளேயர்" else "ROOM MULTIPLAYER",
-            onClick = onPlayOnline
+        Spacer(Modifier.height(32.dp))
+
+        // Footer
+        Text(
+            text = "Tamil Classic · v1.0",
+            fontSize = 11.sp,
+            color = WarmBrown.copy(alpha = 0.4f),
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
         )
-
-        Spacer(Modifier.height(14.dp))
-
-        MenuCardButton(
-            title = BoostStrings.howToPlay(isTamil),
-            subtitle = if (isTamil) "விதிகள், சீட்டு சுற்று மற்றும் கைகள் அடுக்குதல்" else "Traditional rules, token rotation & hand stacking",
-            icon = "📖",
-            badge = null,
-            onClick = onHowToPlay
-        )
-
-        Spacer(Modifier.height(14.dp))
-
-        MenuCardButton(
-            title = BoostStrings.settings(isTamil),
-            subtitle = if (isTamil) "மொழி, ஒலி மற்றும் அனிமேஷன் விருப்பங்கள்" else "Audio, language, haptics & preferences",
-            icon = "⚙️",
-            badge = null,
-            onClick = onSettings
-        )
+        Spacer(Modifier.height(16.dp))
     }
 }
 
+data class MenuItemData(
+    val title: String,
+    val subtitle: String,
+    val icon: String,
+    val badge: String?,
+    val badgeColor: Color,
+    val onClick: () -> Unit
+)
+
 @Composable
 fun MenuCardButton(
-    title: String,
-    subtitle: String,
-    icon: String,
-    badge: String?,
-    onClick: () -> Unit
+    item: MenuItemData,
+    modifier: Modifier = Modifier
 ) {
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue  = if (pressed) 0.97f else 1f,
+        animationSpec = tween(80),
+        label        = "menuBtnScale"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+            .scale(scale)
+            .shadow(4.dp, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .clickable {
+                pressed = true
+                item.onClick()
+            },
+        shape  = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -266,61 +393,79 @@ fun MenuCardButton(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Icon box
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PaperBeige),
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.linearGradient(listOf(PaperBeige, Color(0xFFFFEDA0)))
+                    )
+                    .border(1.dp, PaperBorder, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = icon, fontSize = 24.sp)
+                Text(text = item.icon, fontSize = 26.sp)
             }
+
             Spacer(Modifier.width(14.dp))
+
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = title,
+                        text = item.title,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp,
-                        color = InkBrown
+                        fontSize   = 16.sp,
+                        color      = InkBrown
                     )
-                    if (badge != null) {
-                        Spacer(Modifier.width(6.dp))
+                    if (item.badge != null) {
+                        Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(GoldenYellow.copy(alpha = 0.25f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(item.badgeColor)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = badge,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = WarmBrown
+                                text       = item.badge,
+                                fontSize   = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                color      = Color.White,
+                                letterSpacing = 0.5.sp
                             )
                         }
                     }
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = subtitle,
+                    text     = item.subtitle,
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color    = Color.Gray,
+                    lineHeight = 16.sp
                 )
             }
-            Text(
-                text = "➔",
-                fontSize = 18.sp,
-                color = WarmBrown,
-                fontWeight = FontWeight.Bold
-            )
+
+            // Arrow chevron
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(LightCream),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text       = "›",
+                    fontSize   = 22.sp,
+                    color      = WarmBrown,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
 
-/**
- * How to Play Screen
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  HOW TO PLAY SCREEN
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun HowToPlayScreen(
     isTamil: Boolean,
@@ -332,179 +477,301 @@ fun HowToPlayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
-            .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        // Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(listOf(DeepBrown, Color(0xFF4A2010)))
+                )
+                .padding(top = 20.dp, bottom = 24.dp, start = 20.dp, end = 20.dp)
         ) {
-            TextButton(onClick = onBack) {
-                Text("← " + if (isTamil) "பின்னால்" else "BACK", color = WarmBrown, fontWeight = FontWeight.Bold)
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+            ) {
+                Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = BoostStrings.howToPlay(isTamil),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
-                color = WarmBrown
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = BoostStrings.rulesIntro(isTamil),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = InkBrown
+                    text = "📖",
+                    fontSize = 32.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text       = BoostStrings.howToPlay(isTamil),
+                    fontSize   = 22.sp,
+                    fontWeight = FontWeight.Black,
+                    color      = Color.White,
+                    letterSpacing = 1.sp
                 )
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
 
-        rules.forEachIndexed { index, rule ->
-            Card(
+        // Intro card
+        Card(
+            modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape     = RoundedCornerShape(16.dp),
+            colors    = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(3.dp)
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    .background(
+                        Brush.horizontalGradient(listOf(PaperBeige, PaperLight))
+                    )
+                    .padding(16.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.Top
+                Text("ℹ️", fontSize = 20.sp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text       = BoostStrings.rulesIntro(isTamil),
+                    fontSize   = 13.sp,
+                    lineHeight = 20.sp,
+                    color      = InkBrown
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        rules.forEachIndexed { index, rule ->
+            var visible by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(index.toLong() * 60)
+                visible = true
+            }
+            AnimatedVisibility(
+                visible = visible,
+                enter   = slideInHorizontally(initialOffsetX = { 50 }, animationSpec = tween(300)) +
+                          fadeIn(tween(300))
+            ) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    shape     = RoundedCornerShape(14.dp),
+                    colors    = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(2.dp)
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(GoldenYellow),
-                        contentAlignment = Alignment.Center
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    Brush.linearGradient(listOf(GoldenYellow, BrightGold))
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text       = "${index + 1}",
+                                fontWeight = FontWeight.Black,
+                                fontSize   = 14.sp,
+                                color      = InkBrown
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
                         Text(
-                            text = "${index + 1}",
-                            fontWeight = FontWeight.Black,
-                            fontSize = 14.sp,
-                            color = InkBrown
+                            text       = rule,
+                            fontSize   = 13.sp,
+                            color      = InkBrown,
+                            lineHeight = 20.sp,
+                            modifier   = Modifier.weight(1f)
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = rule,
-                        fontSize = 13.sp,
-                        color = InkBrown,
-                        lineHeight = 19.sp,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }
+
+        Spacer(Modifier.height(32.dp))
     }
 }
 
-/**
- * Screen 10: Settings Screen
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  SETTINGS SCREEN
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun SettingsScreen(
     isTamil: Boolean,
     onToggleLanguage: () -> Unit,
     onBack: () -> Unit
 ) {
-    var soundEnabled by remember { mutableStateOf(true) }
-    var musicEnabled by remember { mutableStateOf(true) }
+    var soundEnabled   by remember { mutableStateOf(true) }
     var hapticsEnabled by remember { mutableStateOf(true) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
-            .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        // Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(DeepBrown, Color(0xFF4A2010))))
+                .padding(top = 20.dp, bottom = 24.dp, start = 20.dp, end = 20.dp)
         ) {
-            TextButton(onClick = onBack) {
-                Text("← " + if (isTamil) "பின்னால்" else "BACK", color = WarmBrown, fontWeight = FontWeight.Bold)
+            TextButton(
+                onClick  = onBack,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+            ) {
+                Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = BoostStrings.settings(isTamil),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
-                color = WarmBrown
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(4.dp))
+                Text("⚙️", fontSize = 32.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text       = BoostStrings.settings(isTamil),
+                    fontSize   = 22.sp,
+                    fontWeight = FontWeight.Black,
+                    color      = Color.White
+                )
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        // Settings card
+        Card(
+            modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape     = RoundedCornerShape(18.dp),
+            colors    = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(3.dp)
+        ) {
+            Column(Modifier.padding(4.dp)) {
+                SettingsRow(
+                    icon     = "🌐",
+                    title    = if (isTamil) "மொழி / Language" else "Language",
+                    subtitle = if (isTamil) "தற்போது: தமிழ்" else "Current: English"
+                ) {
+                    Button(
+                        onClick = onToggleLanguage,
+                        shape  = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = WarmBrown)
+                    ) {
+                        Text(BoostStrings.languageToggle(isTamil), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                SettingsRow(
+                    icon     = "🔊",
+                    title    = if (isTamil) "ஒலி விளைவுகள்" else "Sound Effects",
+                    subtitle = if (isTamil) "BOOST கூவல் & சீட்டு சத்தம்" else "Card deal & BOOST shout sounds"
+                ) {
+                    Switch(
+                        checked         = soundEnabled,
+                        onCheckedChange = { soundEnabled = it },
+                        colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                SettingsRow(
+                    icon     = "📳",
+                    title    = if (isTamil) "அதிர்வு (Haptics)" else "Haptic Feedback",
+                    subtitle = if (isTamil) "கைகள் அடுக்கும் போது அதிர்வு" else "Vibration on hand stack & BOOST"
+                ) {
+                    Switch(
+                        checked         = hapticsEnabled,
+                        onCheckedChange = { hapticsEnabled = it },
+                        colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(16.dp))
 
+        // Version info card
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape     = RoundedCornerShape(14.dp),
+            colors    = CardDefaults.cardColors(containerColor = PaperLight),
+            elevation = CardDefaults.cardElevation(0.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
-                // Language
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(if (isTamil) "மொழி" else "Language", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = InkBrown)
-                        Text(if (isTamil) "தற்போதைய மொழி: தமிழ்" else "Current language: English", fontSize = 12.sp, color = Color.Gray)
-                    }
-                    Button(
-                        onClick = onToggleLanguage,
-                        colors = ButtonDefaults.buttonColors(containerColor = WarmBrown)
-                    ) {
-                        Text(BoostStrings.languageToggle(isTamil))
-                    }
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                // Sound
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(if (isTamil) "ஒலி விளைவுகள்" else "Sound Effects", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = InkBrown)
-                        Text(if (isTamil) "BOOST கூவல் மற்றும் சீட்டு சத்தம்" else "Card deal & BOOST shout effects", fontSize = 12.sp, color = Color.Gray)
-                    }
-                    Switch(checked = soundEnabled, onCheckedChange = { soundEnabled = it })
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                // Haptics
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(if (isTamil) "அதிர்வு (Haptic Feedback)" else "Haptic Feedback", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = InkBrown)
-                        Text(if (isTamil) "கைகள் அடுக்கும் போது அதிர்வு" else "Vibration on hand stack & boost", fontSize = 12.sp, color = Color.Gray)
-                    }
-                    Switch(checked = hapticsEnabled, onCheckedChange = { hapticsEnabled = it })
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("ℹ️", fontSize = 20.sp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("BOOST Classic v1.0", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
+                    Text(
+                        text = if (isTamil) "90'கள் தமிழ் குழந்தைகளின் ஆட்டம்" else "Tamil Children's Classic Game from the '90s",
+                        fontSize = 11.sp,
+                        color    = Color.Gray
+                    )
                 }
             }
         }
+
+        Spacer(Modifier.height(32.dp))
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: String,
+    title: String,
+    subtitle: String,
+    control: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment     = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f).padding(end = 12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(PaperBeige),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(icon, fontSize = 18.sp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = InkBrown)
+                Text(subtitle, fontSize = 11.sp, color = Color.Gray)
+            }
+        }
+        control()
     }
 }

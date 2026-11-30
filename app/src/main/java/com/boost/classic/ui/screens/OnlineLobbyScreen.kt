@@ -3,8 +3,10 @@ package com.boost.classic.ui.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -81,13 +86,23 @@ fun OnlineLobbyScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = {
-                viewModel.leaveRoom()
-                onBack()
-            }) {
+            TextButton(
+                onClick = {
+                    viewModel.leaveRoom()
+                    onBack()
+                },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White)
+            ) {
                 Text("← " + if (isTamil) "முதன்மைப் பக்கம்" else "HOME", color = WarmBrown, fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = { showServerConfig = !showServerConfig }) {
+            TextButton(
+                onClick = { showServerConfig = !showServerConfig },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White)
+            ) {
                 Text(
                     (if (showServerConfig) "▲ " else "🌐 ") + (if (isTamil) "சர்வர் அமைப்பு" else "ONLINE SERVER"),
                     color = WarmBrown,
@@ -97,17 +112,19 @@ fun OnlineLobbyScreen(
             }
         }
 
+        Spacer(Modifier.height(10.dp))
+
         // Online Server Configuration Banner / Card
         AnimatedVisibility(visible = showServerConfig) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,15 +133,22 @@ fun OnlineLobbyScreen(
                         Text(
                             text = if (isTamil) "மல்டிபிளேயர் சர்வர் இணைப்பு" else "Online Multiplayer Server",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             color = WarmBrown
                         )
-                        Text(
-                            text = "4G/5G / Internet",
-                            fontSize = 10.sp,
-                            color = SuccessGreen,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(SuccessGreen.copy(alpha = 0.15f))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "4G/5G / Internet",
+                                fontSize = 10.sp,
+                                color = SuccessGreen,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -134,7 +158,7 @@ fun OnlineLobbyScreen(
                         fontSize = 11.sp,
                         color = Color.Gray
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -152,7 +176,8 @@ fun OnlineLobbyScreen(
                             },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            placeholder = { Text("https://...trycloudflare.com or URL", fontSize = 11.sp) }
+                            shape = RoundedCornerShape(10.dp),
+                            placeholder = { Text("https://... or URL", fontSize = 11.sp) }
                         )
 
                         Button(
@@ -167,14 +192,14 @@ fun OnlineLobbyScreen(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = PaperBeige),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text("📋 Paste", fontSize = 11.sp, color = InkBrown, fontWeight = FontWeight.Bold)
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     // Connection test button & indicator
                     Row(
@@ -193,9 +218,9 @@ fun OnlineLobbyScreen(
                                     testResult = msg
                                 }
                             },
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.height(32.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.height(34.dp)
                         ) {
                             Text(
                                 if (isCheckingConnection) "Testing..." else "⚡ Test Connection",
@@ -220,7 +245,7 @@ fun OnlineLobbyScreen(
                     Spacer(Modifier.height(8.dp))
 
                     Text("Presets:", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(
                             onClick = {
@@ -257,17 +282,17 @@ fun OnlineLobbyScreen(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
 
         if (roomCode == null) {
             // Not in room yet -> Create or Join
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column(Modifier.padding(18.dp)) {
+                Column(Modifier.padding(20.dp)) {
                     Text(
                         text = if (isTamil) "உங்கள் பெயர்" else "Your Display Name",
                         fontWeight = FontWeight.Bold,
@@ -282,27 +307,29 @@ fun OnlineLobbyScreen(
                             prefs.edit().putString("display_name", it).apply()
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
 
                     Button(
                         onClick = { viewModel.createRoom(displayName) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp),
+                            .height(52.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
                             text = if (isTamil) "புதிய அறை உருவாக்கு (CREATE ROOM)" else "Create Online Room",
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
                         )
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
                     HorizontalDivider()
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
 
                     Text(
                         text = if (isTamil) "அல்லது அறை குறியீட்டுடன் இணையவும்" else "Or Join Existing Room",
@@ -316,21 +343,23 @@ fun OnlineLobbyScreen(
                         onValueChange = { if (it.length <= 6) joinCodeInput = it.uppercase() },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("e.g. B7X2K9") },
-                        singleLine = true
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     OutlinedButton(
                         onClick = { viewModel.joinRoom(joinCodeInput, displayName) },
                         enabled = joinCodeInput.length == 6,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp),
-                        shape = RoundedCornerShape(12.dp)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
                             text = if (isTamil) "அறையில் இணை (JOIN ROOM)" else "Join Room",
                             fontWeight = FontWeight.Bold,
-                            color = WarmBrown
+                            color = WarmBrown,
+                            fontSize = 15.sp
                         )
                     }
                 }
@@ -339,12 +368,12 @@ fun OnlineLobbyScreen(
             // In room -> Lobby
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
-                    Modifier.padding(18.dp),
+                    Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -357,7 +386,7 @@ fun OnlineLobbyScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = roomCode ?: "",
-                        fontSize = 38.sp,
+                        fontSize = 40.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 4.sp,
                         color = GoldenYellow
@@ -369,7 +398,7 @@ fun OnlineLobbyScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     // Share Room Code buttons
                     Row(
@@ -383,10 +412,10 @@ fun OnlineLobbyScreen(
                                 copiedNotice = "Code Copied!"
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = PaperBeige),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Text("📋 Copy Code", fontSize = 11.sp, color = InkBrown, fontWeight = FontWeight.Bold)
+                            Text("📋 Copy Code", fontSize = 12.sp, color = InkBrown, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
@@ -400,16 +429,16 @@ fun OnlineLobbyScreen(
                                 context.startActivity(Intent.createChooser(shareIntent, "Share Room Code"))
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Text("📤 Share Invite", fontSize = 11.sp, color = InkBrown, fontWeight = FontWeight.Bold)
+                            Text("📤 Share Invite", fontSize = 12.sp, color = InkBrown, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     if (copiedNotice != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(copiedNotice ?: "", color = SuccessGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        Text(copiedNotice ?: "", color = SuccessGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -420,7 +449,7 @@ fun OnlineLobbyScreen(
             val players = publicState?.players ?: emptyList()
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -451,7 +480,7 @@ fun OnlineLobbyScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(if (isMe) GoldenYellow.copy(alpha = 0.2f) else PaperBeige.copy(alpha = 0.4f))
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -485,15 +514,16 @@ fun OnlineLobbyScreen(
                     onClick = { viewModel.toggleReady(!isReady) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp),
+                        .height(52.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isReady) SuccessGreen else WarmBrown
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
                         text = if (isReady) (if (isTamil) "தயார் ✓" else "READY ✓") else (if (isTamil) "தயாராகுங்கள்" else "SET READY"),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
                     )
                 }
 
@@ -503,14 +533,15 @@ fun OnlineLobbyScreen(
                         enabled = players.size >= 3,
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp),
+                            .height(52.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
                             text = if (isTamil) "தொடங்கு (${players.size}/3+)" else "START MATCH",
                             color = InkBrown,
-                            fontWeight = FontWeight.Black
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp
                         )
                     }
                 }

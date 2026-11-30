@@ -1,10 +1,12 @@
 package com.boost.classic.ui.screens
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -48,7 +50,7 @@ fun OnlineGameplayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
-            .padding(18.dp)
+            .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
         // Top Header
@@ -70,10 +72,17 @@ fun OnlineGameplayScreen(
                     color = Color.Gray
                 )
             }
-            TextButton(onClick = onExit) {
+            TextButton(
+                onClick = onExit,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White)
+            ) {
                 Text(if (isTamil) "வெளியேறு" else "LEAVE", color = WarmBrown, fontWeight = FontWeight.Bold)
             }
         }
+
+        Spacer(Modifier.height(8.dp))
 
         LinearProgressIndicator(
             progress = { publicState.passesCompletedInCurrentRound.toFloat() / publicState.totalPlayers },
@@ -82,7 +91,7 @@ fun OnlineGameplayScreen(
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
             color = GoldenYellow,
-            trackColor = PaperBorder.copy(alpha = 0.5f)
+            trackColor = PaperBorder.copy(alpha = 0.3f)
         )
 
         Spacer(Modifier.height(14.dp))
@@ -129,7 +138,7 @@ fun OnlineGameplayScreen(
         // My Secret Cards
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
@@ -137,7 +146,7 @@ fun OnlineGameplayScreen(
                 Text(
                     text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
                     fontWeight = FontWeight.Black,
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     color = InkBrown
                 )
                 Text(

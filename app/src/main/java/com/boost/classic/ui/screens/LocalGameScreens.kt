@@ -1,8 +1,10 @@
 package com.boost.classic.ui.screens
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -13,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -30,9 +33,9 @@ import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.LocalGameViewModel
 
-/**
- * Screen 3: Local Game Setup
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  Screen 3: Local Game Setup
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun LocalSetupScreen(
     viewModel: LocalGameViewModel,
@@ -58,22 +61,33 @@ fun LocalSetupScreen(
             .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {
+        // Top Bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack) {
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White)
+            ) {
                 Text("← " + if (isTamil) "பின்னால்" else "BACK", color = WarmBrown, fontWeight = FontWeight.Bold)
             }
             Text(
                 text = BoostStrings.setupTitle(isTamil),
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Black,
                 color = InkBrown
             )
-            TextButton(onClick = { viewModel.toggleLanguage() }) {
-                Text(BoostStrings.languageToggle(isTamil), color = WarmBrown, fontWeight = FontWeight.Bold)
+            TextButton(
+                onClick = { viewModel.toggleLanguage() },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White)
+            ) {
+                Text(BoostStrings.languageToggle(isTamil), color = WarmBrown, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
 
@@ -82,33 +96,49 @@ fun LocalSetupScreen(
         // Player count selector
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text(
-                    text = BoostStrings.playerCount(isTamil, playerCount),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                    color = InkBrown
-                )
-                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = BoostStrings.playerCount(isTamil, playerCount),
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        color = InkBrown
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(PaperBeige)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "$playerCount PLAYERS",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = WarmBrown
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Slider(
                     value = playerCount.toFloat(),
                     onValueChange = {
                         val newCount = it.toInt()
                         if (newCount != playerCount) {
                             playerCount = newCount
-                            
-                            // Adjust player names to match count
                             val currentPlayers = playerNamesText.lines().map { l -> l.trim() }.filter { l -> l.isNotEmpty() }
                             val newPlayerLines = (1..playerCount).map { i ->
                                 currentPlayers.getOrNull(i - 1) ?: "Player $i"
                             }
                             playerNamesText = newPlayerLines.joinToString("\n")
 
-                            // Adjust actor names to match count exactly
                             val currentActors = actorNamesText.lines().map { l -> l.trim() }.filter { l -> l.isNotEmpty() }
                             val newActorLines = (0 until playerCount).map { i ->
                                 currentActors.getOrNull(i) ?: viewModel.defaultTamilActors.getOrElse(i) { "Actor ${i + 1}" }
@@ -124,18 +154,18 @@ fun LocalSetupScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("3 Players", color = WarmBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("10 Players", color = WarmBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("3 Min", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("10 Max", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Match Count selector (Tournament / Series)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
@@ -148,14 +178,14 @@ fun LocalSetupScreen(
                     Text(
                         text = BoostStrings.matchCountLabel(isTamil, matchCount),
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         color = InkBrown
                     )
                     Text(
                         text = if (matchCount == 1) "Single Match" else "$matchCount Matches Series",
                         color = GoldenYellow,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
+                        fontSize = 11.sp
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -169,17 +199,17 @@ fun LocalSetupScreen(
                             onClick = { matchCount = count },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(40.dp),
+                                .height(44.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isSelected) WarmBrown else PaperBeige
+                                containerColor = if (isSelected) WarmBrown else PaperLight
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(0.dp)
                         ) {
                             Text(
                                 text = "$count",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 15.sp,
                                 color = if (isSelected) Color.White else InkBrown
                             )
                         }
@@ -188,12 +218,12 @@ fun LocalSetupScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Player Names Input
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
@@ -210,36 +240,31 @@ fun LocalSetupScreen(
                     onValueChange = { playerNamesText = it },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
-                    maxLines = 6
+                    maxLines = 6,
+                    shape = RoundedCornerShape(12.dp)
                 )
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Actor Names Input & Preset
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = BoostStrings.actorNamesLabel(isTamil),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = WarmBrown
-                    )
-                }
+                Text(
+                    text = BoostStrings.actorNamesLabel(isTamil),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = WarmBrown
+                )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (isTamil) "தேவையான நடிகர்கள்: குறைந்தது $playerCount பெயர்கள்" else "Required: At least $playerCount names (3 identical slips per actor)",
+                    text = if (isTamil) "தேவையான நடிகர்கள்: குறைந்தது $playerCount பெயர்கள் (3 சீட்டுகள்/நடிகர்)" else "Required: At least $playerCount names (3 identical folded slips each)",
                     fontSize = 11.sp,
                     color = Color.Gray
                 )
@@ -248,8 +273,9 @@ fun LocalSetupScreen(
                     value = actorNamesText,
                     onValueChange = { actorNamesText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 4,
-                    maxLines = 8
+                    minLines = 3,
+                    maxLines = 6,
+                    shape = RoundedCornerShape(12.dp)
                 )
                 Spacer(Modifier.height(6.dp))
                 TextButton(
@@ -265,7 +291,7 @@ fun LocalSetupScreen(
             Text(
                 text = errorMessage ?: "",
                 color = ErrorRed,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -281,9 +307,9 @@ fun LocalSetupScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(56.dp),
             colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp)
         ) {
             Text(
                 text = BoostStrings.startGame(isTamil),
@@ -292,13 +318,14 @@ fun LocalSetupScreen(
                 letterSpacing = 1.sp
             )
         }
+
+        Spacer(Modifier.height(16.dp))
     }
 }
 
-/**
- * Screen 5: Privacy Handoff Shield
- * Ensures secret cards remain hidden between players in pass-the-phone mode.
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  Screen 5: Privacy Handoff Shield
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun PrivacyHandoffView(
     state: GameState,
@@ -307,12 +334,23 @@ fun PrivacyHandoffView(
 ) {
     val currentPlayer = state.getCurrentPlayer()
 
+    val infiniteTransition = rememberInfiniteTransition(label = "shieldPulse")
+    val lockScale by infiniteTransition.animateFloat(
+        initialValue = 0.95f,
+        targetValue  = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation  = tween(1000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "lockScale"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF24150B), Color(0xFF452410), Color(0xFF1B0F07))
+                    listOf(Color(0xFF0D0603), DeepBrown, Color(0xFF24150B))
                 )
             )
             .padding(24.dp),
@@ -322,8 +360,17 @@ fun PrivacyHandoffView(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(text = "🔒", fontSize = 64.sp)
-            Spacer(Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .scale(lockScale)
+                    .size(90.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "🔒", fontSize = 52.sp)
+            }
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = BoostStrings.passPhoneTo(isTamil, currentPlayer.name),
                 fontSize = 24.sp,
@@ -334,10 +381,11 @@ fun PrivacyHandoffView(
             Spacer(Modifier.height(12.dp))
             Text(
                 text = BoostStrings.privacyWarning(isTamil),
-                fontSize = 14.sp,
-                color = LightCream.copy(alpha = 0.8f),
+                fontSize = 13.sp,
+                color = LightCream.copy(alpha = 0.75f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp),
+                lineHeight = 19.sp
             )
             Spacer(Modifier.height(36.dp))
             Button(
@@ -359,9 +407,9 @@ fun PrivacyHandoffView(
     }
 }
 
-/**
- * Screen 6: Active Local Gameplay
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  Screen 6: Active Local Gameplay
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun LocalGameplayScreen(
     viewModel: LocalGameViewModel,
@@ -381,7 +429,7 @@ fun LocalGameplayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
-            .padding(18.dp)
+            .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
         // Top Header
@@ -394,7 +442,7 @@ fun LocalGameplayScreen(
                 if (tournamentState.totalMatches > 1) {
                     Text(
                         text = "🏆 " + BoostStrings.matchProgress(isTamil, tournamentState.currentMatchNumber, tournamentState.totalMatches),
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = GoldenYellow
                     )
@@ -411,11 +459,19 @@ fun LocalGameplayScreen(
                     color = Color.Gray
                 )
             }
-            TextButton(onClick = onExit) {
+            TextButton(
+                onClick = onExit,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White)
+            ) {
                 Text(if (isTamil) "வெளியேறு" else "EXIT", color = WarmBrown, fontWeight = FontWeight.Bold)
             }
         }
 
+        Spacer(Modifier.height(8.dp))
+
+        // Round pass progress bar
         LinearProgressIndicator(
             progress = { state.passesCompletedInCurrentRound.toFloat() / state.totalPlayers },
             modifier = Modifier
@@ -423,7 +479,7 @@ fun LocalGameplayScreen(
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
             color = GoldenYellow,
-            trackColor = PaperBorder.copy(alpha = 0.5f)
+            trackColor = PaperBorder.copy(alpha = 0.3f)
         )
 
         Spacer(Modifier.height(14.dp))
@@ -435,28 +491,37 @@ fun LocalGameplayScreen(
             isTamil = isTamil
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
         // Player's Secret Cards Section
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text(
-                    text = BoostStrings.privateCardsTitle(isTamil, currentPlayer.name),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 18.sp,
-                    color = InkBrown
-                )
-                Text(
-                    text = BoostStrings.selectCardToPass(isTamil),
-                    fontSize = 12.sp,
-                    color = Color.Gray
-                )
-                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = BoostStrings.privateCardsTitle(isTamil, currentPlayer.name),
+                            fontWeight = FontWeight.Black,
+                            fontSize = 17.sp,
+                            color = InkBrown
+                        )
+                        Text(
+                            text = BoostStrings.selectCardToPass(isTamil),
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
 
                 // Cards Row
                 Row(
@@ -476,7 +541,7 @@ fun LocalGameplayScreen(
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
 
                 // Pass Card Clockwise Button
                 Button(
@@ -562,9 +627,9 @@ fun LocalGameplayScreen(
     }
 }
 
-/**
- * Screen 7 & 8: BOOST Announcement & Interactive Hand Stacking
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  Screen 7 & 8: BOOST Announcement & Interactive Hand Stacking
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun BoostAnnouncementAndStackingScreen(
     viewModel: LocalGameViewModel,
@@ -687,9 +752,9 @@ fun BoostAnnouncementAndStackingScreen(
     }
 }
 
-/**
- * Screen 9: Results & Multi-Match Tournament Scoreboard
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  Screen 9: Results & Multi-Match Tournament Scoreboard
+// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun ResultsScreen(
     state: GameState,
@@ -962,5 +1027,7 @@ fun ResultsScreen(
                 fontSize = 16.sp
             )
         }
+
+        Spacer(Modifier.height(16.dp))
     }
 }
