@@ -142,7 +142,7 @@ class LocalGameViewModel(
 
         rankedPlayers.forEachIndexed { index, player ->
             val rank = index + 1
-            val pointsEarned = TournamentState.calculatePointsForRank(rank)
+            val pointsEarned = TournamentState.calculatePointsForRank(rank, state.totalPlayers)
             val currentScore = updatedScores[player.id] ?: PlayerScore(player.id, player.name)
 
             updatedScores[player.id] = currentScore.copy(

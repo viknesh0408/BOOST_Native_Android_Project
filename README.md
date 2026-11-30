@@ -57,6 +57,25 @@ BOOST_Native_Android_Project/
 
 ---
 
+## 🏆 Authentic Scoring & Tournament System
+
+BOOST Classic follows the traditional scoring model where the top score scales directly with the number of players ($N$):
+
+$$\text{Points}(\text{rank}, N) = \max(100, (N - \text{rank} + 1) \times 100)$$
+
+| Player Count ($N$) | 1st (BOOST Shouter) | 2nd (First to Stack) | 3rd Hand | 4th Hand | 5th Hand (Top/Last) |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **3 Players** | **300 PTS** 🥇 | **200 PTS** 🥈 | **100 PTS** 🥉 | — | — |
+| **4 Players** | **400 PTS** 🥇 | **300 PTS** 🥈 | **200 PTS** 🥉 | **100 PTS** 🏅 | — |
+| **5 Players** | **500 PTS** 🥇 | **400 PTS** 🥈 | **300 PTS** 🥉 | **200 PTS** 🏅 | **100 PTS** 🏅 |
+| **10 Players** | **1,000 PTS** 🥇 | **900 PTS** 🥈 | **800 PTS** 🥉 | ... | **100 PTS** 🏅 |
+
+- **BOOST Shouter (1st Place)**: Claims the maximum reward ($N \times 100$ pts) for completing three matching actor cards.
+- **Hand Stack Race**: Players rapidly place hands over the center pile; earlier hand stacks receive higher descending points in 100-point decrements.
+- **Last Hand (Over the Top)**: Receives the floor of **100 points**.
+
+---
+
 ## 🌐 Fully Online Multiplayer (No Same Wi-Fi Required!)
 
 Play with friends anywhere in the world across 4G, 5G, mobile data, or separate Wi-Fi networks!

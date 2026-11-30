@@ -116,12 +116,17 @@ data class TournamentState(
     }
 
     companion object {
-        fun calculatePointsForRank(rank: Int): Int = when (rank) {
-            1 -> 10
-            2 -> 6
-            3 -> 4
-            4 -> 2
-            else -> 1
+        /**
+         * Calculates points based on authentic BOOST game scoring:
+         * Highest score is N * 100 for N players (e.g. 400 for 4 players, 500 for 5 players).
+         * - 1st place (BOOST shouter): N * 100
+         * - 2nd place (first to stack): (N - 1) * 100
+         * - 3rd place: (N - 2) * 100
+         * - Last place (placed hand on top): 100 points
+         */
+        fun calculatePointsForRank(rank: Int, totalPlayers: Int = 4): Int {
+            val pts = (totalPlayers - rank + 1) * 100
+            return if (pts >= 100) pts else 100
         }
     }
 }

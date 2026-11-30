@@ -347,6 +347,7 @@ fun OnlineBoostAndStackingScreen(
 
                 publicState.handStackOrder.forEachIndexed { idx, pId ->
                     val p = publicState.players.find { it.id == pId }
+                    val pts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(idx + 1, publicState.players.size)
                     val medal = when (idx) {
                         0 -> "🥇 1st"
                         1 -> "🥈 2nd"
@@ -375,7 +376,7 @@ fun OnlineBoostAndStackingScreen(
                             )
                         }
                         Text(
-                            text = medal,
+                            text = "$pts PTS • $medal",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp,
                             color = WarmBrown

@@ -829,7 +829,7 @@ fun ResultsScreen(
                         2 -> "🥉"
                         else -> "🏅"
                     }
-                    val pts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(index + 1)
+                    val pts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(index + 1, state.totalPlayers)
 
                     Row(
                         modifier = Modifier

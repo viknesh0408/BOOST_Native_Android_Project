@@ -307,4 +307,30 @@ class BoostGameEngineTest {
             // Expected
         }
     }
+
+    @Test
+    fun testAuthenticScoringCalculation() {
+        // 4 Players: Max 400 (Rank 1: 400, Rank 2: 300, Rank 3: 200, Rank 4: 100)
+        assertEquals(400, TournamentState.calculatePointsForRank(1, 4))
+        assertEquals(300, TournamentState.calculatePointsForRank(2, 4))
+        assertEquals(200, TournamentState.calculatePointsForRank(3, 4))
+        assertEquals(100, TournamentState.calculatePointsForRank(4, 4))
+
+        // 5 Players: Max 500 (Rank 1: 500, Rank 2: 400, Rank 3: 300, Rank 4: 200, Rank 5: 100)
+        assertEquals(500, TournamentState.calculatePointsForRank(1, 5))
+        assertEquals(400, TournamentState.calculatePointsForRank(2, 5))
+        assertEquals(300, TournamentState.calculatePointsForRank(3, 5))
+        assertEquals(200, TournamentState.calculatePointsForRank(4, 5))
+        assertEquals(100, TournamentState.calculatePointsForRank(5, 5))
+
+        // 3 Players: Max 300 (Rank 1: 300, Rank 2: 200, Rank 3: 100)
+        assertEquals(300, TournamentState.calculatePointsForRank(1, 3))
+        assertEquals(200, TournamentState.calculatePointsForRank(2, 3))
+        assertEquals(100, TournamentState.calculatePointsForRank(3, 3))
+
+        // 10 Players: Max 1000
+        assertEquals(1000, TournamentState.calculatePointsForRank(1, 10))
+        assertEquals(900, TournamentState.calculatePointsForRank(2, 10))
+        assertEquals(100, TournamentState.calculatePointsForRank(10, 10))
+    }
 }

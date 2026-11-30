@@ -63,13 +63,15 @@ object BoostStrings {
         "சுற்று 1-ல் BOOST டோக்கன் முதல் வீரரிடம் இருக்கும். இது சாதாரண சீட்டு அல்ல.",
         "ஒவ்வொரு வீரரும் ஒரு சீட்டைத் தேர்ந்தெடுத்து கடிகார திசையில் அடுத்தவருக்கு அனுப்ப வேண்டும்.",
         "ஒருவருக்கு ஒரே நடிகரின் 3 சீட்டுகள் சேர்ந்தவுடன், அவர் உடனே 'BOOST' என்று கூவி தன் கையை நடுவில் வைக்க வேண்டும்.",
-        "மற்ற வீரர்கள் வரிசையாக தங்கள் கைகளை ஒன்றன் மேல் ஒன்றாக அடுக்க வேண்டும். கையை வைக்கும் வேகமே தரவரிசையைத் தீர்மானிக்கும்!"
+        "மற்ற வீரர்கள் வரிசையாக தங்கள் கைகளை ஒன்றன் மேல் ஒன்றாக அடுக்க வேண்டும். கையை வைக்கும் வேகமே தரவரிசையைத் தீர்மானிக்கும்!",
+        "மதிப்பெண் முறை (Scoring): N வீரர்கள் விளையாடினால் அதிகபட்சம் N × 100 புள்ளிகள்! BOOST கூவியவர் = N × 100 (எ.கா. 4 வீரர்களுக்கு 400, 5 வீரர்களுக்கு 500). 2வது கை = (N-1) × 100 (300/400). 3வது கை = (N-2) × 100. மேலே கடைசியாக கையை வைப்பவருக்கு = 100 புள்ளிகள்."
     ) else listOf(
         "Every chosen actor has exactly 3 identical folded paper cards.",
         "3 to 10 players receive exactly 3 secret cards each.",
         "The special BOOST token begins with Player 1 and rotates clockwise each round.",
         "Cards are passed sequentially clockwise from one player to the next.",
         "The moment a player holds 3 matching actor cards, they shout BOOST and place their hand down!",
-        "All other players immediately race to stack their hands on top to decide 2nd, 3rd, and subsequent ranks."
+        "All other players immediately race to stack their hands on top to decide 2nd, 3rd, and subsequent ranks.",
+        "Scoring System: For N players, top score is N × 100 pts! BOOST shouter = N × 100 (e.g. 400 for 4 players, 500 for 5 players). 2nd hand = (N-1) × 100 (300/400). 3rd hand = (N-2) × 100. The player who stacks last on top gets 100 pts."
     )
 }
