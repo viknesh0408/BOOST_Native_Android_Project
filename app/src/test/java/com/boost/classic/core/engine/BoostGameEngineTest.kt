@@ -237,17 +237,20 @@ class BoostGameEngineTest {
         assertEquals(1, state.boostTokenHolderIndex)
         assertEquals(2, state.players[1].cards.size) // 2 actor cards + 1 BOOST token = 3 papers in hand!
 
-        // Finish Round 2
-        for (i in 2..3) {
-            state = engine.confirmHandoff(state)
-            val cur = state.getCurrentPlayer()
-            state = engine.passCard(state, cur.id, cur.cards.first().id)
-        }
+        // Finish Player 1's full-circle round: P2 -> P3 -> P0 -> back to P1
+        // After P3 -> P0, Round 2 is NOT over yet!
+        state = engine.confirmHandoff(state) // P2
+        state = engine.passCard(state, state.players[2].id, state.players[2].cards.first().id)
+        state = engine.confirmHandoff(state) // P3
+        state = engine.passCard(state, state.players[3].id, state.players[3].cards.first().id)
+        assertEquals(2, state.roundNumber) // Still Round 2 at P0!
+        assertTrue(state.isBoostTokenLocked())
 
-        // Round 3 reached: Player 1's token is now UNLOCKED!
-        assertEquals(3, state.roundNumber)
-        state = engine.confirmHandoff(state) // Turn is at Player 0 in Round 3
+        // P0 passes to P1 -> completes full circle back to P1 -> Round 3 & UNLOCKED!
+        state = engine.confirmHandoff(state) // P0
         state = engine.passCard(state, state.players[0].id, state.players[0].cards.first().id)
+        assertEquals(3, state.roundNumber)
+        assertEquals(1, state.currentTurnPlayerIndex)
         state = engine.confirmHandoff(state) // Turn is at Player 1 in Round 3
 
         assertFalse(state.isBoostTokenLocked())
@@ -255,6 +258,67 @@ class BoostGameEngineTest {
         assertEquals(2, state.boostTokenHolderIndex) // Successfully passed to Player 2!
         assertEquals(3, state.players[1].cards.size) // Back to 3 papers
         assertEquals(3, state.players[2].cards.size) // 3 actor cards + 1 BOOST token = 4 papers
+    }
+
+    @Test
+    fun testSevenPlayerCircle_UnlocksOnlyWhenReturningToTokenHolder() {
+        val sevenPlayers = (1..7).map { "Player $it" }
+        var state = engine.startNewGame(sevenPlayers, standardActors)
+
+        // Complete Round 1 (P1..P7 -> P1)
+        for (i in 0 until 7) {
+            val cur = state.getCurrentPlayer()
+            state = engine.passCard(state, cur.id, cur.cards.first().id)
+            state = engine.confirmHandoff(state)
+        }
+        assertEquals(2, state.roundNumber)
+        assertFalse(state.isBoostTokenLocked())
+
+        // P1 passes BOOST token to P2, P2 keeps/plays? Let's pass token from P1 -> P2
+        state = engine.passCard(state, state.players[0].id, cardId = null, passBoostToken = true)
+        state = engine.confirmHandoff(state)
+        assertEquals(1, state.boostTokenHolderIndex) // P2
+        assertTrue(state.isBoostTokenLocked())
+
+        // Complete P2's full circle -> unlocks at P2 (Round 3)
+        for (i in 0 until 7) {
+            val cur = state.getCurrentPlayer()
+            state = engine.passCard(state, cur.id, cur.cards.first().id)
+            state = engine.confirmHandoff(state)
+        }
+        assertEquals(3, state.roundNumber)
+        assertFalse(state.isBoostTokenLocked())
+
+        // P2 passes BOOST token to P3 (index 2)
+        state = engine.passCard(state, state.players[1].id, cardId = null, passBoostToken = true)
+        state = engine.confirmHandoff(state)
+        assertEquals(2, state.boostTokenHolderIndex) // P3
+        assertEquals(2, state.currentTurnPlayerIndex) // P3's turn
+        assertTrue(state.isBoostTokenLocked())
+
+        // P3 -> P4 -> P5 -> P6 -> P7 -> P1 (5 passes): MUST STILL BE ROUND 3 & LOCKED!
+        for (i in 0 until 5) {
+            val cur = state.getCurrentPlayer()
+            state = engine.passCard(state, cur.id, cur.cards.first().id)
+            state = engine.confirmHandoff(state)
+        }
+        assertEquals(0, state.currentTurnPlayerIndex) // Now at P1
+        assertEquals(3, state.roundNumber) // Still Round 3!
+        assertTrue(state.isBoostTokenLocked()) // Still locked!
+
+        // P1 -> P2 (6th pass): STILL LOCKED!
+        state = engine.passCard(state, state.players[0].id, state.players[0].cards.first().id)
+        state = engine.confirmHandoff(state)
+        assertEquals(1, state.currentTurnPlayerIndex) // Now at P2
+        assertEquals(3, state.roundNumber)
+        assertTrue(state.isBoostTokenLocked())
+
+        // P2 -> P3 (7th pass, returns to P3): NOW ROUND 4 & UNLOCKED!
+        state = engine.passCard(state, state.players[1].id, state.players[1].cards.first().id)
+        state = engine.confirmHandoff(state)
+        assertEquals(2, state.currentTurnPlayerIndex) // Back at P3!
+        assertEquals(4, state.roundNumber)
+        assertFalse(state.isBoostTokenLocked())
     }
 
     @Test

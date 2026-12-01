@@ -151,12 +151,14 @@ class BoostGameEngine(
             currentState.boostTokenHolderIndex
         }
 
-        val newPassCount = currentState.passesCompletedInCurrentRound + 1
-        val roundFinished = newPassCount >= numPlayers
+        // When the BOOST token transfers to a new player, a fresh full-circle round starts from that new holder (0/N).
+        // The token only unlocks once play goes all the way around and returns to that holder (N passes).
+        val newPassCount = if (isTransferringToken) 0 else currentState.passesCompletedInCurrentRound + 1
+        val roundFinished = !isTransferringToken && newPassCount >= numPlayers
         val nextRound = currentState.roundNumber + 1
 
         val newBoostTokenReceivedRound = if (isTransferringToken) {
-            if (roundFinished) nextRound else currentState.roundNumber
+            currentState.roundNumber
         } else {
             currentState.boostTokenReceivedRound
         }

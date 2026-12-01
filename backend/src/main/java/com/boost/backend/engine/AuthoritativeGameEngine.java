@@ -114,24 +114,25 @@ public class AuthoritativeGameEngine {
             receivingPlayer.addCard(cardToPass);
         }
 
-        int passes = room.getPassesCompletedInCurrentRound() + 1;
-        boolean roundFinished = passes >= totalPlayers;
-        int nextRound = room.getRoundNumber() + 1;
+        boolean isTransferringToken = passBoostToken && room.getBoostTokenHolderIndex() == curTurnIdx;
 
-        // BOOST token only moves if holder actively chooses to pass it
-        if (passBoostToken && room.getBoostTokenHolderIndex() == curTurnIdx) {
+        if (isTransferringToken) {
+            // New holder starts their 1st full-circle round with the token (0/N passes, locked until play returns to them)
             room.setBoostTokenHolderIndex(nextIdx);
-            room.setBoostTokenReceivedRound(roundFinished ? nextRound : room.getRoundNumber());
-        }
-
-        if (roundFinished) {
-            // Full round completed! Round increments, but BOOST token stays with holder unless passed
-            room.setRoundNumber(nextRound);
+            room.setBoostTokenReceivedRound(room.getRoundNumber());
             room.setCurrentTurnPlayerIndex(nextIdx);
             room.setPassesCompletedInCurrentRound(0);
         } else {
-            room.setCurrentTurnPlayerIndex(nextIdx);
-            room.setPassesCompletedInCurrentRound(passes);
+            int passes = room.getPassesCompletedInCurrentRound() + 1;
+            boolean roundFinished = passes >= totalPlayers;
+            if (roundFinished) {
+                room.setRoundNumber(room.getRoundNumber() + 1);
+                room.setCurrentTurnPlayerIndex(nextIdx);
+                room.setPassesCompletedInCurrentRound(0);
+            } else {
+                room.setCurrentTurnPlayerIndex(nextIdx);
+                room.setPassesCompletedInCurrentRound(passes);
+            }
         }
 
         return cardToPass;
