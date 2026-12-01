@@ -33,6 +33,9 @@ import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.HandStackPileView
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
+import com.boost.classic.ui.components.SoundEffects
+import com.boost.classic.ui.components.triggerBoostShoutVibration
+import com.boost.classic.ui.components.triggerStackTapVibration
 import com.boost.classic.ui.components.triggerTurnVibration
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
@@ -47,6 +50,7 @@ fun LocalSetupScreen(
     onStartGame: () -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val isTamil by viewModel.isTamil.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
 
@@ -349,6 +353,7 @@ fun PrivacyHandoffView(
 
     LaunchedEffect(state.currentTurnPlayerIndex, state.roundNumber) {
         triggerTurnVibration(context)
+        SoundEffects.playTurnAlert(context)
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "shieldPulse")
@@ -435,6 +440,7 @@ fun LocalGameplayScreen(
     state: GameState,
     onExit: () -> Unit
 ) {
+    val context = LocalContext.current
     val isTamil by viewModel.isTamil.collectAsState()
     val selectedCardId by viewModel.selectedCardId.collectAsState()
     val isBoostTokenSelected by viewModel.isBoostTokenSelected.collectAsState()
@@ -588,6 +594,7 @@ fun LocalGameplayScreen(
                         isSelectable = !state.isBoostTokenLocked(),
                         isLocked = state.isBoostTokenLocked(),
                         onClick = {
+                            SoundEffects.playCardSelect(context)
                             viewModel.toggleBoostTokenSelection()
                         }
                     )
@@ -610,6 +617,7 @@ fun LocalGameplayScreen(
                             isSelectable = true,
                             isFolded = false,
                             onClick = {
+                                SoundEffects.playCardSelect(context)
                                 viewModel.selectCard(card.id)
                             }
                         )
@@ -636,7 +644,10 @@ fun LocalGameplayScreen(
                 }
 
                 Button(
-                    onClick = { viewModel.passSelectedCard() },
+                    onClick = {
+                        SoundEffects.playPassCard(context)
+                        viewModel.passSelectedCard()
+                    },
                     enabled = isPassEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -730,9 +741,16 @@ fun BoostAnnouncementAndStackingScreen(
     state: GameState,
     onViewResults: () -> Unit
 ) {
+    val context = LocalContext.current
     val isTamil by viewModel.isTamil.collectAsState()
     val winner = state.getWinner()
     val remainingPlayers = state.players.filter { it.id !in state.handStackOrder }
+
+    // Vibrate & play celebration fanfare when a player shouts BOOST!
+    LaunchedEffect(state.winnerPlayerId) {
+        triggerBoostShoutVibration(context)
+        SoundEffects.playBoostShout(context)
+    }
 
     Column(
         modifier = Modifier
@@ -810,7 +828,11 @@ fun BoostAnnouncementAndStackingScreen(
 
                     remainingPlayers.forEach { player ->
                         Button(
-                            onClick = { viewModel.submitHandStack(player.id) },
+                            onClick = {
+                                triggerStackTapVibration(context)
+                                SoundEffects.playHandStack(context)
+                                viewModel.submitHandStack(player.id)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)

@@ -29,6 +29,9 @@ import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
+import com.boost.classic.ui.components.SoundEffects
+import com.boost.classic.ui.components.triggerBoostShoutVibration
+import com.boost.classic.ui.components.triggerStackTapVibration
 import com.boost.classic.ui.components.triggerTurnVibration
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
@@ -54,10 +57,11 @@ fun OnlineGameplayScreen(
     val nextPlayer = publicState.players.getOrNull(nextPlayerIdx)
     val isBoostTokenHolder = tokenHolder?.id == myPlayerId
 
-    // Vibrate whenever it becomes this player's turn
+    // Vibrate & chime whenever it becomes this player's turn
     LaunchedEffect(isMyTurn) {
         if (isMyTurn) {
             triggerTurnVibration(context)
+            SoundEffects.playTurnAlert(context)
         }
     }
 
@@ -230,6 +234,7 @@ fun OnlineGameplayScreen(
                         isLocked = publicState.isBoostTokenLocked(),
                         onClick = {
                             if (isMyTurn && !publicState.isBoostTokenLocked()) {
+                                SoundEffects.playCardSelect(context)
                                 viewModel.toggleBoostTokenSelection()
                             }
                         }
@@ -265,6 +270,7 @@ fun OnlineGameplayScreen(
                                 isFolded = false,
                                 onClick = {
                                     if (isMyTurn) {
+                                        SoundEffects.playCardSelect(context)
                                         viewModel.selectCard(c.id)
                                     }
                                 }
@@ -296,7 +302,10 @@ fun OnlineGameplayScreen(
                 }
 
                 Button(
-                    onClick = { viewModel.passSelectedCard() },
+                    onClick = {
+                        SoundEffects.playPassCard(context)
+                        viewModel.passSelectedCard()
+                    },
                     enabled = isPassEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -358,9 +367,16 @@ fun OnlineBoostAndStackingScreen(
     publicState: PublicRoomState,
     onFinish: () -> Unit
 ) {
+    val context = LocalContext.current
     val myPlayerId by viewModel.myPlayerId.collectAsState()
     val hasStacked = publicState.handStackOrder.contains(myPlayerId)
     val winner = publicState.players.find { it.id == publicState.winnerPlayerId }
+
+    // Vibrate & play celebration fanfare when a player shouts BOOST!
+    LaunchedEffect(publicState.winnerPlayerId) {
+        triggerBoostShoutVibration(context)
+        SoundEffects.playBoostShout(context)
+    }
 
     Column(
         modifier = Modifier
@@ -414,7 +430,11 @@ fun OnlineBoostAndStackingScreen(
         // Stack button for current player
         if (!hasStacked && publicState.status != "COMPLETED") {
             Button(
-                onClick = { viewModel.submitHandStack() },
+                onClick = {
+                    triggerStackTapVibration(context)
+                    SoundEffects.playHandStack(context)
+                    viewModel.submitHandStack()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp),

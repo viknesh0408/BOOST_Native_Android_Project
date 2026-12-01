@@ -10,6 +10,39 @@ import android.os.VibratorManager
  * Triggers a crisp, tactile double-pulse vibration when a player's turn arrives.
  */
 fun triggerTurnVibration(context: Context) {
+    if (!SettingsPrefs.isHapticsEnabled(context)) return
+    vibrateWaveform(
+        context = context,
+        timings = longArrayOf(0, 70, 60, 90),
+        amplitudes = intArrayOf(0, 180, 0, 230)
+    )
+}
+
+/**
+ * Triggers an energetic celebratory vibration burst when a player shouts BOOST!
+ */
+fun triggerBoostShoutVibration(context: Context) {
+    if (!SettingsPrefs.isHapticsEnabled(context)) return
+    vibrateWaveform(
+        context = context,
+        timings = longArrayOf(0, 120, 50, 150, 50, 220),
+        amplitudes = intArrayOf(0, 230, 0, 255, 0, 255)
+    )
+}
+
+/**
+ * Triggers a short, punchy vibration when stacking a hand.
+ */
+fun triggerStackTapVibration(context: Context) {
+    if (!SettingsPrefs.isHapticsEnabled(context)) return
+    vibrateWaveform(
+        context = context,
+        timings = longArrayOf(0, 55),
+        amplitudes = intArrayOf(0, 200)
+    )
+}
+
+private fun vibrateWaveform(context: Context, timings: LongArray, amplitudes: IntArray) {
     try {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -22,12 +55,10 @@ fun triggerTurnVibration(context: Context) {
         if (vibrator == null || !vibrator.hasVibrator()) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val timings = longArrayOf(0, 70, 60, 90)
-            val amplitudes = intArrayOf(0, 180, 0, 230)
             vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
         } else {
             @Suppress("DEPRECATION")
-            vibrator.vibrate(longArrayOf(0, 70, 60, 90), -1)
+            vibrator.vibrate(timings, -1)
         }
     } catch (_: Exception) {
         // Ignore if device lacks vibrator hardware or permission

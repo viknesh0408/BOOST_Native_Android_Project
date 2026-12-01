@@ -21,10 +21,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.boost.classic.notifications.BoostNotificationScheduler
+import com.boost.classic.ui.components.SettingsPrefs
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
 import kotlinx.coroutines.delay
@@ -629,8 +632,10 @@ fun SettingsScreen(
     onToggleLanguage: () -> Unit,
     onBack: () -> Unit
 ) {
-    var soundEnabled   by remember { mutableStateOf(true) }
-    var hapticsEnabled by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
+    var hapticsEnabled by remember { mutableStateOf(SettingsPrefs.isHapticsEnabled(context)) }
+    var notificationsEnabled by remember { mutableStateOf(SettingsPrefs.isNotificationsEnabled(context)) }
 
     Column(
         modifier = Modifier
@@ -701,11 +706,14 @@ fun SettingsScreen(
                 SettingsRow(
                     icon     = "🔊",
                     title    = if (isTamil) "ஒலி விளைவுகள்" else "Sound Effects",
-                    subtitle = if (isTamil) "BOOST கூவல் & சீட்டு சத்தம்" else "Card deal & BOOST shout sounds"
+                    subtitle = if (isTamil) "BOOST கூவல் & சீட்டு சத்தம்" else "Card pass & BOOST shout sounds"
                 ) {
                     Switch(
                         checked         = soundEnabled,
-                        onCheckedChange = { soundEnabled = it },
+                        onCheckedChange = {
+                            soundEnabled = it
+                            SettingsPrefs.setSoundEnabled(context, it)
+                        },
                         colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
                     )
                 }
@@ -715,11 +723,36 @@ fun SettingsScreen(
                 SettingsRow(
                     icon     = "📳",
                     title    = if (isTamil) "அதிர்வு (Haptics)" else "Haptic Feedback",
-                    subtitle = if (isTamil) "கைகள் அடுக்கும் போது அதிர்வு" else "Vibration on hand stack & BOOST"
+                    subtitle = if (isTamil) "முறை & BOOST கூவல் அதிர்வு" else "Vibration on turns, stacking & BOOST!"
                 ) {
                     Switch(
                         checked         = hapticsEnabled,
-                        onCheckedChange = { hapticsEnabled = it },
+                        onCheckedChange = {
+                            hapticsEnabled = it
+                            SettingsPrefs.setHapticsEnabled(context, it)
+                        },
+                        colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                SettingsRow(
+                    icon     = "🔔",
+                    title    = if (isTamil) "தினசரி நினைவூட்டல்கள்" else "Daily Reminders (4/day)",
+                    subtitle = if (isTamil) "தினமும் 4 முறை விளையாட்டு அழைப்பு" else "4 friendly reminders per day"
+                ) {
+                    Switch(
+                        checked         = notificationsEnabled,
+                        onCheckedChange = {
+                            notificationsEnabled = it
+                            SettingsPrefs.setNotificationsEnabled(context, it)
+                            if (it) {
+                                BoostNotificationScheduler.scheduleDailyNotifications(context)
+                            } else {
+                                BoostNotificationScheduler.cancelDailyNotifications(context)
+                            }
+                        },
                         colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
                     )
                 }
