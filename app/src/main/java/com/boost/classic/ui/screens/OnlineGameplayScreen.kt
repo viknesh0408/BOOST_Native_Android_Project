@@ -66,6 +66,7 @@ fun OnlineGameplayScreen(
             .fillMaxSize()
             .background(LightCream)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -367,6 +368,7 @@ fun OnlineBoostAndStackingScreen(
             .fillMaxSize()
             .background(LightCream)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally

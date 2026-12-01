@@ -209,6 +209,7 @@ fun MainMenuScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -489,6 +490,7 @@ fun HowToPlayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
         // Header
@@ -635,6 +637,7 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
         // Header

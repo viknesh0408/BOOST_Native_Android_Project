@@ -64,6 +64,7 @@ fun LocalSetupScreen(
             .fillMaxSize()
             .background(LightCream)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -365,6 +366,7 @@ fun PrivacyHandoffView(
                 )
             )
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -444,6 +446,7 @@ fun LocalGameplayScreen(
             .fillMaxSize()
             .background(LightCream)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -732,6 +735,7 @@ fun BoostAnnouncementAndStackingScreen(
             .fillMaxSize()
             .background(LightCream)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -862,6 +866,7 @@ fun ResultsScreen(
             .fillMaxSize()
             .background(LightCream)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally

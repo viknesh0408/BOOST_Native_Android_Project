@@ -78,6 +78,7 @@ fun OnlineLobbyScreen(
             .fillMaxSize()
             .background(LightCream)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {

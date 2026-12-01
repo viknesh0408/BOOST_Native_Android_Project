@@ -58,18 +58,21 @@ fun MainAppNavHost(
     val localGameState by localViewModel.gameState.collectAsState()
     val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
 
-    // Dynamically adjust status bar icon color (dark icons on light screens, white icons on dark headers)
+    // Dynamically adjust status bar & navigation bar icon colors for every screen
     val view = LocalView.current
-    val isDarkHeaderScreen = currentRoute == ScreenRoute.SPLASH ||
+    val isFullDarkScreen = currentRoute == ScreenRoute.SPLASH ||
+        (currentRoute == ScreenRoute.LOCAL_GAMEPLAY && localGameState?.phase == GamePhase.HANDOFF_PRIVACY)
+    val isDarkHeaderScreen = isFullDarkScreen ||
         currentRoute == ScreenRoute.MENU ||
         currentRoute == ScreenRoute.HOW_TO_PLAY ||
-        currentRoute == ScreenRoute.SETTINGS ||
-        (currentRoute == ScreenRoute.LOCAL_GAMEPLAY && localGameState?.phase == GamePhase.HANDOFF_PRIVACY)
+        currentRoute == ScreenRoute.SETTINGS
 
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDarkHeaderScreen
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !isDarkHeaderScreen
+            controller.isAppearanceLightNavigationBars = !isFullDarkScreen
         }
     }
 
