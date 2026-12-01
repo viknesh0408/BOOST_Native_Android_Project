@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,9 @@ import com.boost.classic.data.network.PublicRoomState
 import com.boost.classic.ui.components.BoostTokenBadge
 import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.FoldedCardView
+import com.boost.classic.ui.components.PlayerTurnInfo
+import com.boost.classic.ui.components.PlayerTurnStrip
+import com.boost.classic.ui.components.triggerTurnVibration
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.OnlineGameViewModel
@@ -42,12 +46,20 @@ fun OnlineGameplayScreen(
     val isBoostTokenSelected by viewModel.isBoostTokenSelected.collectAsState()
     val myPlayerId by viewModel.myPlayerId.collectAsState()
 
+    val context = LocalContext.current
     val myPlayer = publicState.players.find { it.id == myPlayerId }
     val isMyTurn = myPlayer != null && myPlayer.seatPosition == publicState.currentTurnPlayerIndex
     val tokenHolder = publicState.players.getOrNull(publicState.boostTokenHolderIndex)
     val nextPlayerIdx = (publicState.currentTurnPlayerIndex + 1) % publicState.totalPlayers
     val nextPlayer = publicState.players.getOrNull(nextPlayerIdx)
     val isBoostTokenHolder = tokenHolder?.id == myPlayerId
+
+    // Vibrate whenever it becomes this player's turn
+    LaunchedEffect(isMyTurn) {
+        if (isMyTurn) {
+            triggerTurnVibration(context)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -108,15 +120,36 @@ fun OnlineGameplayScreen(
             isLocked = publicState.isBoostTokenLocked()
         )
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+
+        // Active Players Turn Strip
+        PlayerTurnStrip(
+            players = publicState.players.map { p ->
+                PlayerTurnInfo(
+                    id = p.id,
+                    name = p.displayName,
+                    isMe = p.id == myPlayerId
+                )
+            },
+            currentTurnIndex = publicState.currentTurnPlayerIndex,
+            boostTokenHolderIndex = publicState.boostTokenHolderIndex,
+            isTamil = isTamil
+        )
+
+        Spacer(Modifier.height(12.dp))
 
         // Turn status banner
         val turnPlayer = publicState.players.getOrNull(publicState.currentTurnPlayerIndex)
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (isMyTurn) Modifier.border(2.dp, BrightGold, RoundedCornerShape(14.dp))
+                    else Modifier
+                ),
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(
-                containerColor = if (isMyTurn) GoldenYellow.copy(alpha = 0.25f) else Color.White
+                containerColor = if (isMyTurn) GoldenYellow.copy(alpha = 0.28f) else Color.White
             )
         ) {
             Row(

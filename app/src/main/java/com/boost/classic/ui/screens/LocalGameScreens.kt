@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,9 @@ import com.boost.classic.ui.components.BoostTokenBadge
 import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.HandStackPileView
+import com.boost.classic.ui.components.PlayerTurnInfo
+import com.boost.classic.ui.components.PlayerTurnStrip
+import com.boost.classic.ui.components.triggerTurnVibration
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.LocalGameViewModel
@@ -334,7 +338,12 @@ fun PrivacyHandoffView(
     isTamil: Boolean,
     onReveal: () -> Unit
 ) {
+    val context = LocalContext.current
     val currentPlayer = state.getCurrentPlayer()
+
+    LaunchedEffect(state.currentTurnPlayerIndex, state.roundNumber) {
+        triggerTurnVibration(context)
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "shieldPulse")
     val lockScale by infiniteTransition.animateFloat(
@@ -496,6 +505,22 @@ fun LocalGameplayScreen(
             roundNumber = state.roundNumber,
             isTamil = isTamil,
             isLocked = state.isBoostTokenLocked()
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        // Active Players Turn Strip
+        PlayerTurnStrip(
+            players = state.players.mapIndexed { idx, p ->
+                PlayerTurnInfo(
+                    id = p.id,
+                    name = p.name,
+                    isMe = idx == state.currentTurnPlayerIndex
+                )
+            },
+            currentTurnIndex = state.currentTurnPlayerIndex,
+            boostTokenHolderIndex = state.boostTokenHolderIndex,
+            isTamil = isTamil
         )
 
         Spacer(Modifier.height(14.dp))

@@ -1,5 +1,6 @@
 package com.boost.classic.ui.components
 
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -7,6 +8,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -21,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -177,21 +182,41 @@ fun BoostTokenBadge(
         label = "tokenRotation"
     )
     val glow by infiniteTransition.animateFloat(
-        initialValue = 0.94f,
-        targetValue  = 1.06f,
+        initialValue = if (isLocked) 0.96f else 0.94f,
+        targetValue  = if (isLocked) 1.02f else 1.12f,
         animationSpec = infiniteRepeatable(
-            animation  = tween(900),
+            animation  = tween(if (isLocked) 1200 else 750),
             repeatMode = RepeatMode.Reverse
         ),
         label = "tokenGlow"
+    )
+    val unlockedBorderColor by infiniteTransition.animateColor(
+        initialValue = BrightGold,
+        targetValue = Color(0xFF00E676),
+        animationSpec = infiniteRepeatable(
+            animation = tween(850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "unlockedBadgeBorder"
     )
 
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(if (isLocked) 2.dp else 8.dp, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .background(
-                Brush.horizontalGradient(listOf(Color(0xFF381F0D), Color(0xFF6E3E18), GoldenYellow))
+                Brush.horizontalGradient(
+                    if (isLocked) {
+                        listOf(Color(0xFF381F0D), Color(0xFF5A3416), Color(0xFF8C6239))
+                    } else {
+                        listOf(Color(0xFF4A250B), Color(0xFF9E5A14), BrightGold)
+                    }
+                )
+            )
+            .then(
+                if (!isLocked) Modifier.border(2.dp, unlockedBorderColor, RoundedCornerShape(16.dp))
+                else Modifier
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +259,15 @@ fun BoostTokenBadge(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = 0.15f))
+                .background(
+                    if (isLocked) Color.White.copy(alpha = 0.15f)
+                    else Color(0xFF00E676).copy(alpha = 0.25f)
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (isLocked) Color.Transparent else Color(0xFF69F0AE),
+                    shape = RoundedCornerShape(8.dp)
+                )
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
             Text(
@@ -279,8 +312,22 @@ fun BoostTokenInHandCard(
 
     val effectivelySelectable = isSelectable && !isLocked
 
+    val unlockedGlowColor by infiniteTransition.animateColor(
+        initialValue = BrightGold,
+        targetValue = Color(0xFFFF6F00),
+        animationSpec = infiniteRepeatable(
+            animation = tween(750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "unlockedHandGlow"
+    )
+
     val elevation by animateDpAsState(
-        targetValue = if (isSelected && !isLocked) 8.dp else 2.dp,
+        targetValue = when {
+            isLocked -> 2.dp
+            isSelected -> 10.dp
+            else -> 6.dp
+        },
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "tokenElevation"
     )
@@ -288,7 +335,7 @@ fun BoostTokenInHandCard(
         targetValue = when {
             isLocked -> Color.Gray.copy(alpha = 0.5f)
             isSelected -> BrightGold
-            else -> GoldenYellow.copy(alpha = 0.8f)
+            else -> unlockedGlowColor
         },
         animationSpec = tween(200),
         label = "tokenBorder"
@@ -306,18 +353,18 @@ fun BoostTokenInHandCard(
                         Color(0xFFEFE8D8),
                         Color(0xFFE6DDC8)
                     ) else if (isSelected) listOf(
-                        Color(0xFFFFF9E6),
-                        Color(0xFFFFEEBA),
-                        Color(0xFFFFD54F)
+                        Color(0xFFFFFDE7),
+                        Color(0xFFFFE082),
+                        Color(0xFFFFCA28)
                     ) else listOf(
-                        Color(0xFFFFF6DF),
-                        Color(0xFFFFECB3),
-                        Color(0xFFFFE082)
+                        Color(0xFFFFF8E1),
+                        Color(0xFFFFE082),
+                        Color(0xFFFFD54F)
                     )
                 )
             )
             .border(
-                width = if (isSelected && !isLocked) 2.5.dp else 1.5.dp,
+                width = if (!isLocked) 2.5.dp else 1.5.dp,
                 color = borderColor,
                 shape = RoundedCornerShape(14.dp)
             )
@@ -530,6 +577,136 @@ fun HandStackPileView(
                                 color = WarmBrown
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Active Player Turn Strip (Highlights who is currently playing)
+// ─────────────────────────────────────────────────────────────────────────────
+data class PlayerTurnInfo(
+    val id: String,
+    val name: String,
+    val isMe: Boolean = false
+)
+
+@Composable
+fun PlayerTurnStrip(
+    players: List<PlayerTurnInfo>,
+    currentTurnIndex: Int,
+    boostTokenHolderIndex: Int,
+    isTamil: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    if (players.isEmpty()) return
+
+    val listState = rememberLazyListState()
+    LaunchedEffect(currentTurnIndex) {
+        if (currentTurnIndex in players.indices) {
+            listState.animateScrollToItem(currentTurnIndex)
+        }
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "activePlayerPulse")
+    val activeScale by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "activePlayerScale"
+    )
+    val activeBorderColor by infiniteTransition.animateColor(
+        initialValue = BrightGold,
+        targetValue = Color(0xFFFF6F00),
+        animationSpec = infiniteRepeatable(
+            animation = tween(750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "activePlayerBorder"
+    )
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = if (isTamil) "ஆட்டக்காரர்கள் வரிசை" else "PLAYERS TURN ORDER",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.sp,
+            color = WarmBrown.copy(alpha = 0.7f),
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+        LazyRow(
+            state = listState,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            itemsIndexed(players) { index, player ->
+                val isPlaying = index == currentTurnIndex
+                val hasToken = index == boostTokenHolderIndex
+
+                Row(
+                    modifier = Modifier
+                        .then(if (isPlaying) Modifier.scale(activeScale) else Modifier)
+                        .shadow(if (isPlaying) 6.dp else 1.dp, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (isPlaying) {
+                                Brush.horizontalGradient(listOf(Color(0xFFFFF8E1), Color(0xFFFFD54F)))
+                            } else {
+                                Brush.horizontalGradient(listOf(Color.White, Color(0xFFFAF6EE)))
+                            }
+                        )
+                        .border(
+                            width = if (isPlaying) 2.5.dp else 1.dp,
+                            color = if (isPlaying) activeBorderColor else PaperBorder.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (isPlaying) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(SuccessGreen)
+                        )
+                    }
+                    Text(
+                        text = if (isPlaying) {
+                            "▶ ${player.name}"
+                        } else {
+                            player.name
+                        },
+                        fontSize = if (isPlaying) 13.sp else 12.sp,
+                        fontWeight = if (isPlaying) FontWeight.Black else FontWeight.SemiBold,
+                        color = if (isPlaying) InkBrown else Color.DarkGray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (player.isMe) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isPlaying) WarmBrown else PaperBeige)
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (isTamil) "நீங்கள்" else "YOU",
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Black,
+                                color = if (isPlaying) Color.White else WarmBrown
+                            )
+                        }
+                    }
+                    if (hasToken) {
+                        Text("☕", fontSize = 13.sp)
                     }
                 }
             }
