@@ -21,7 +21,7 @@ class LocalGameViewModel(
     private val _tournamentState = MutableStateFlow(TournamentState())
     val tournamentState: StateFlow<TournamentState> = _tournamentState.asStateFlow()
 
-    private val _isTamil = MutableStateFlow(true) // Default to Tamil as requested for cultural immersion
+    private val _isTamil = MutableStateFlow(false) // Default to English; user can toggle to Tamil anytime
     val isTamil: StateFlow<Boolean> = _isTamil.asStateFlow()
 
     private val _selectedCardId = MutableStateFlow<String?>(null)

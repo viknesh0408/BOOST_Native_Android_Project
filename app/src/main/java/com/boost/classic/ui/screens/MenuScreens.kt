@@ -344,7 +344,7 @@ fun MainMenuScreen(
 
         // Footer
         Text(
-            text = "Tamil Classic · v1.0",
+            text = "Boost Classic · v1.0",
             fontSize = 11.sp,
             color = WarmBrown.copy(alpha = 0.4f),
             fontWeight = FontWeight.Bold,
@@ -363,6 +363,7 @@ data class MenuItemData(
     val onClick: () -> Unit
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MenuCardButton(
     item: MenuItemData,
@@ -412,16 +413,23 @@ fun MenuCardButton(
 
             Spacer(Modifier.width(14.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 10.dp)
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = item.title,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize   = 16.sp,
+                        fontSize   = 15.sp,
+                        lineHeight = 20.sp,
                         color      = InkBrown
                     )
                     if (item.badge != null) {
-                        Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
@@ -433,12 +441,13 @@ fun MenuCardButton(
                                 fontSize   = 9.sp,
                                 fontWeight = FontWeight.Black,
                                 color      = Color.White,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.5.sp,
+                                maxLines   = 1
                             )
                         }
                     }
                 }
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text     = item.subtitle,
                     fontSize = 12.sp,
