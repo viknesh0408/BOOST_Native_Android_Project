@@ -77,6 +77,7 @@ fun OnlineLobbyScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
+            .statusBarsPadding()
             .padding(18.dp)
             .verticalScroll(rememberScrollState())
     ) {

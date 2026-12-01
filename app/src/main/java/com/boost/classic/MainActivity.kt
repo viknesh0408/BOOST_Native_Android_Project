@@ -1,13 +1,17 @@
 package com.boost.classic
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.boost.classic.core.engine.GamePhase
 import com.boost.classic.ui.screens.*
 import com.boost.classic.ui.theme.BoostTheme
@@ -21,6 +25,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
             BoostTheme {
                 MainAppNavHost(
@@ -52,6 +57,21 @@ fun MainAppNavHost(
     val isTamil by localViewModel.isTamil.collectAsState()
     val localGameState by localViewModel.gameState.collectAsState()
     val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
+
+    // Dynamically adjust status bar icon color (dark icons on light screens, white icons on dark headers)
+    val view = LocalView.current
+    val isDarkHeaderScreen = currentRoute == ScreenRoute.SPLASH ||
+        currentRoute == ScreenRoute.MENU ||
+        currentRoute == ScreenRoute.HOW_TO_PLAY ||
+        currentRoute == ScreenRoute.SETTINGS ||
+        (currentRoute == ScreenRoute.LOCAL_GAMEPLAY && localGameState?.phase == GamePhase.HANDOFF_PRIVACY)
+
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDarkHeaderScreen
+        }
+    }
 
     // Automatically transition to Online Gameplay when match starts
     LaunchedEffect(onlinePublicState?.status) {
