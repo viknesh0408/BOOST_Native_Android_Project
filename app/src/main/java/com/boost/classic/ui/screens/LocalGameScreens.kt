@@ -436,8 +436,8 @@ fun LocalGameplayScreen(
     val boostTokenHolder = state.getBoostTokenHolder()
     val isBoostTokenHolder = boostTokenHolder.id == currentPlayer.id
     val nextPlayer = state.players[(state.currentTurnPlayerIndex + 1) % state.totalPlayers]
-    val canShoutBoost = state.roundNumber > 1 && currentPlayer.hasThreeMatchingCards()
-    val hasMatchInRound1 = state.roundNumber <= 1 && currentPlayer.hasThreeMatchingCards()
+    val canShoutBoost = !state.isBoostTokenLocked() && currentPlayer.hasThreeMatchingCards()
+    val hasMatchWhileTokenLocked = state.isBoostTokenLocked() && currentPlayer.hasThreeMatchingCards()
 
     Column(
         modifier = Modifier
@@ -666,7 +666,7 @@ fun LocalGameplayScreen(
                             letterSpacing = 1.sp
                         )
                     }
-                } else if (hasMatchInRound1) {
+                } else if (hasMatchWhileTokenLocked) {
                     Spacer(Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
@@ -677,7 +677,7 @@ fun LocalGameplayScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (isTamil) "✨ 3 ஒரே சீட்டுகள் கிடைத்துள்ளன! சுற்று 1 முடிந்து BOOST டோக்கன் அடுத்தவருக்குச் சென்றவுடன் BOOST கூவலாம்!" else "✨ 3 Matching cards! You can shout BOOST once Round 1 completes and the BOOST paper rotates!",
+                            text = if (isTamil) "✨ 3 ஒரே சீட்டுகள் கிடைத்துள்ளன! BOOST டோக்கன் இந்த சுற்று முடிந்து திறக்கப்பட்ட பிறகே BOOST கூவலாம்!" else "✨ 3 Matching cards! You can shout BOOST once the BOOST token's current round completes & unlocks!",
                             color = InkBrown,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,

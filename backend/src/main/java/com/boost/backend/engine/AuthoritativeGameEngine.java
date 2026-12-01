@@ -145,10 +145,10 @@ public class AuthoritativeGameEngine {
             throw new IllegalStateException("Cannot declare BOOST during status " + room.getStatus());
         }
 
-        // Traditional rule: BOOST cannot be shouted during Round 1.
-        // Round 1 must complete and the BOOST paper must rotate to the next player first.
-        if (room.getRoundNumber() <= 1) {
-            throw new IllegalStateException("Cannot shout BOOST during Round 1! Round 1 must complete and the BOOST paper must rotate to the next player first.");
+        // Traditional rule: BOOST cannot be shouted while the BOOST token is locked for a player's 1st round.
+        // The current round must complete and unlock the BOOST token first.
+        if (room.isBoostTokenLocked()) {
+            throw new IllegalStateException("Cannot shout BOOST while the BOOST token is locked! Complete this round to unlock the token first.");
         }
 
         Player player = room.findById(playerId)
