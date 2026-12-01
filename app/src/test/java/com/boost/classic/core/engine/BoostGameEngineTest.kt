@@ -183,7 +183,7 @@ class BoostGameEngineTest {
         // Attempting to pass BOOST token during Round 1 must be rejected
         val p0Card = state.players[0].cards.first()
         try {
-            engine.passCard(state, state.players[0].id, p0Card.id, passBoostToken = true)
+            engine.passCard(state, state.players[0].id, cardId = null, passBoostToken = true)
             fail("Should reject passing BOOST token during Round 1")
         } catch (e: IllegalArgumentException) {
             assertTrue(e.message?.contains("locked for your 1st round") == true)
@@ -205,25 +205,37 @@ class BoostGameEngineTest {
         assertEquals(0, state.boostTokenHolderIndex)
         state = engine.confirmHandoff(state)
 
-        // In Round 2, Player 0 passes BOOST token successfully to Player 1
+        // In Round 2, Player 0 passes ONLY the BOOST token (1 paper per turn) to Player 1
+        // Attempting to pass BOTH card + BOOST token at once must be rejected
         val p0CardRound2 = state.players[0].cards.first()
-        state = engine.passCard(state, state.players[0].id, p0CardRound2.id, passBoostToken = true)
+        try {
+            engine.passCard(state, state.players[0].id, p0CardRound2.id, passBoostToken = true)
+            fail("Should reject passing both actor card and BOOST token in the same turn")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message?.contains("ONE paper per turn") == true)
+        }
+
+        state = engine.passCard(state, state.players[0].id, cardId = null, passBoostToken = true)
         assertEquals(1, state.boostTokenHolderIndex)
+        // Player 0 now has 3 actor cards (no token) = 3 papers; Player 1 has 3 actor cards + 1 token = 4 papers (never 5!)
+        assertEquals(3, state.players[0].cards.size)
+        assertEquals(3, state.players[1].cards.size)
         state = engine.confirmHandoff(state)
 
         // For Player 1, Round 2 is their 1st round holding the token -> Attempting to pass must be rejected!
         assertTrue(state.isBoostTokenLocked())
-        val p1Card = state.players[1].cards.first()
         try {
-            engine.passCard(state, state.players[1].id, p1Card.id, passBoostToken = true)
+            engine.passCard(state, state.players[1].id, cardId = null, passBoostToken = true)
             fail("Player 1 should not be able to pass BOOST token on their 1st round holding it")
         } catch (e: IllegalArgumentException) {
             assertTrue(e.message?.contains("locked for your 1st round") == true)
         }
 
         // Player 1 passes normal card with token locked
+        val p1Card = state.players[1].cards.first()
         state = engine.passCard(state, state.players[1].id, p1Card.id, passBoostToken = false)
         assertEquals(1, state.boostTokenHolderIndex)
+        assertEquals(2, state.players[1].cards.size) // 2 actor cards + 1 BOOST token = 3 papers in hand!
 
         // Finish Round 2
         for (i in 2..3) {
@@ -239,9 +251,10 @@ class BoostGameEngineTest {
         state = engine.confirmHandoff(state) // Turn is at Player 1 in Round 3
 
         assertFalse(state.isBoostTokenLocked())
-        val p1CardRound3 = state.players[1].cards.first()
-        state = engine.passCard(state, state.players[1].id, p1CardRound3.id, passBoostToken = true)
+        state = engine.passCard(state, state.players[1].id, cardId = null, passBoostToken = true)
         assertEquals(2, state.boostTokenHolderIndex) // Successfully passed to Player 2!
+        assertEquals(3, state.players[1].cards.size) // Back to 3 papers
+        assertEquals(3, state.players[2].cards.size) // 3 actor cards + 1 BOOST token = 4 papers
     }
 
     @Test
@@ -269,10 +282,9 @@ class BoostGameEngineTest {
         assertEquals(2, state.roundNumber)
         assertEquals(0, state.boostTokenHolderIndex)
 
-        // Now Player 0 chooses to pass ONLY the BOOST token (or card + token)
+        // Now Player 0 chooses to pass ONLY the BOOST token
         state = engine.confirmHandoff(state)
-        val p0Card2 = state.players[0].cards.first()
-        state = engine.passCard(state, state.players[0].id, p0Card2.id, passBoostToken = true)
+        state = engine.passCard(state, state.players[0].id, cardId = null, passBoostToken = true)
 
         // BOOST token transferred to Player 1
         assertEquals(1, state.boostTokenHolderIndex)

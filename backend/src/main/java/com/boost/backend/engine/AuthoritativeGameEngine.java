@@ -91,7 +91,10 @@ public class AuthoritativeGameEngine {
         }
 
         if (cardId == null && !passBoostToken) {
-            throw new IllegalArgumentException("Must pass at least a card or the BOOST token.");
+            throw new IllegalArgumentException("Must pass either an actor card or the BOOST token.");
+        }
+        if (cardId != null && passBoostToken) {
+            throw new IllegalArgumentException("You can only pass ONE paper per turn: either an actor card or the BOOST token!");
         }
 
         if (passBoostToken && room.isBoostTokenLocked()) {

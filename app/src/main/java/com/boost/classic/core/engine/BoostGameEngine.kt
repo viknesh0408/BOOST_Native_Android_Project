@@ -105,7 +105,10 @@ class BoostGameEngine(
             throw IllegalArgumentException("It is not ${passingPlayerId}'s turn (current is ${passingPlayer.name}).")
         }
         if (cardId == null && !passBoostToken) {
-            throw IllegalArgumentException("Must select at least an actor card or the BOOST token to pass.")
+            throw IllegalArgumentException("Must select either an actor card or the BOOST token to pass.")
+        }
+        if (cardId != null && passBoostToken) {
+            throw IllegalArgumentException("You can only pass ONE paper per turn: either an actor card or the BOOST token!")
         }
         if (passBoostToken && currentState.boostTokenHolderIndex != currentIdx) {
             throw IllegalArgumentException("Only the player holding the BOOST token can pass it.")

@@ -283,10 +283,6 @@ fun OnlineGameplayScreen(
                     !isMyTurn ->
                         if (isTamil) "உங்கள் முறைக்கு காத்திருக்கவும்" else "WAITING FOR YOUR TURN"
 
-                    selectedCardId != null && isHoldingToken && isBoostTokenSelected ->
-                        if (isTamil) "📤 சீட்டு + ☕ BOOST டோக்கனை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு"
-                        else "📤 Pass Card + ☕ BOOST Token to ${nextPlayer?.displayName ?: "Next"}"
-
                     isHoldingToken && isBoostTokenSelected ->
                         if (isTamil) "☕ BOOST டோக்கனை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு"
                         else "☕ Pass BOOST Token to ${nextPlayer?.displayName ?: "Next"}"

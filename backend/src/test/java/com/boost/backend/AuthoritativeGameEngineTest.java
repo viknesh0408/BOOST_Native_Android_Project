@@ -109,14 +109,18 @@ class AuthoritativeGameEngineTest {
         assertEquals(0, room.getCurrentTurnPlayerIndex());
         assertEquals(0, room.getPassesCompletedInCurrentRound());
 
-        // In Round 2, P1 can now successfully pass the BOOST token to P2
+        // In Round 2, passing BOTH card + BOOST token at once is rejected
         String c1Round2 = p1.getCards().get(0).getId();
-        engine.passCard(room, "p1", c1Round2, true);
+        assertThrows(IllegalArgumentException.class, () -> engine.passCard(room, "p1", c1Round2, true));
+
+        // Passing ONLY the BOOST token succeeds and keeps everyone at 3-4 papers
+        engine.passCard(room, "p1", null, true);
         assertEquals(1, room.getBoostTokenHolderIndex());
+        assertEquals(3, p1.getCards().size());
+        assertEquals(3, p2.getCards().size());
 
         // P2 received token in Round 2; on P2's first turn in Round 2, attempting to pass token is rejected (locked for 1st round)
-        String c2Round2 = p2.getCards().get(0).getId();
-        assertThrows(IllegalArgumentException.class, () -> engine.passCard(room, "p2", c2Round2, true));
+        assertThrows(IllegalArgumentException.class, () -> engine.passCard(room, "p2", null, true));
     }
 
     @Test

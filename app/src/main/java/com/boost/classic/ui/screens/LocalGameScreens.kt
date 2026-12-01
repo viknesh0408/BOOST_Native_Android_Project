@@ -616,10 +616,6 @@ fun LocalGameplayScreen(
                 val isPassEnabled = selectedCardId != null || (isHoldingToken && isBoostTokenSelected)
 
                 val passButtonText = when {
-                    selectedCardId != null && isHoldingToken && isBoostTokenSelected ->
-                        if (isTamil) "📤 சீட்டு + ☕ BOOST டோக்கனை ${nextPlayer.name}-க்கு அனுப்பு"
-                        else "📤 Pass Card + ☕ BOOST Token to ${nextPlayer.name}"
-
                     isHoldingToken && isBoostTokenSelected ->
                         if (isTamil) "☕ BOOST டோக்கனை ${nextPlayer.name}-க்கு அனுப்பு"
                         else "☕ Pass BOOST Token to ${nextPlayer.name}"

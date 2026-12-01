@@ -174,7 +174,11 @@ class OnlineGameViewModel(
     fun toggleBoostTokenSelection() {
         val pubState = _publicRoomState.value ?: return
         if (pubState.isBoostTokenLocked()) return // Locked for 1st round
-        _isBoostTokenSelected.value = !_isBoostTokenSelected.value
+        val newValue = !_isBoostTokenSelected.value
+        _isBoostTokenSelected.value = newValue
+        if (newValue) {
+            _selectedCardId.value = null // Only 1 paper can be passed per turn
+        }
     }
 
     fun selectCard(cardId: String) {
@@ -182,6 +186,7 @@ class OnlineGameViewModel(
             _selectedCardId.value = null
         } else {
             _selectedCardId.value = cardId
+            _isBoostTokenSelected.value = false // Only 1 paper can be passed per turn
         }
     }
 
