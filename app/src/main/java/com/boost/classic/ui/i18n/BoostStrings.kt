@@ -58,20 +58,18 @@ object BoostStrings {
     else
         "BOOST is a traditional indoor card/paper game immensely popular among Tamil children during the 90s & 2000s."
     fun rulesList(isTamil: Boolean) = if (isTamil) listOf(
-        "ஒவ்வொரு நடிகருக்கும் சரியாக 3 மடித்த சீட்டுகள் உருவாக்கப்படுகின்றன.",
-        "3 முதல் 10 வீரர்கள் விளையாடலாம். ஒவ்வொருவருக்கும் 3 ரகசிய சீட்டுகள் வழங்கப்படுகின்றன.",
-        "சுற்று 1-ல் BOOST காபி கப் டோக்கன் (☕) முதல் வீரரிடம் இருக்கும். இது சாதாரண சீட்டு அல்ல.",
-        "ஒவ்வொரு வீரரும் ஒரு சீட்டைத் தேர்ந்தெடுத்து கடிகார திசையில் அடுத்தவருக்கு அனுப்ப வேண்டும்.",
-        "ஒருவருக்கு ஒரே நடிகரின் 3 சீட்டுகள் சேர்ந்தவுடன், அவர் உடனே 'BOOST' என்று கூவி தன் கையை நடுவில் வைக்க வேண்டும்.",
-        "மற்ற வீரர்கள் வரிசையாக தங்கள் கைகளை ஒன்றன் மேல் ஒன்றாக அடுக்க வேண்டும். கையை வைக்கும் வேகமே தரவரிசையைத் தீர்மானிக்கும்!",
-        "மதிப்பெண் முறை (Scoring): N வீரர்கள் விளையாடினால் அதிகபட்சம் N × 100 புள்ளிகள்! BOOST கூவியவர் = N × 100 (எ.கா. 4 வீரர்களுக்கு 400, 5 வீரர்களுக்கு 500). 2வது கை = (N-1) × 100 (300/400). 3வது கை = (N-2) × 100. மேலே கடைசியாக கையை வைப்பவருக்கு = 100 புள்ளிகள்."
+        "1. சீட்டுகள் & வீரர்கள்: 3 முதல் 10 வீரர்கள் விளையாடலாம். ஒவ்வொரு நடிகருக்கும் 3 ஒரே மாதிரியான மடித்த சீட்டுகள் இருக்கும். ஒவ்வொரு வீரருக்கும் 3 ரகசிய சீட்டுகள் வழங்கப்படும்.",
+        "2. ஒரு சுற்றுக்கு 1 சீட்டு மட்டுமே: உங்கள் முறை வரும்போது, கையில் 4 சீட்டுகள் இருக்கும். அதில் ஏதேனும் 1 சீட்டை (ஒரு நடிகர் சீட்டு அல்லது திறக்கப்பட்ட ☕ BOOST டோக்கன்) தேர்வு செய்து கடிகார திசையில் அடுத்தவருக்கு அனுப்ப வேண்டும். காத்திருக்கும்போது எப்போதும் 3 சீட்டுகள் மட்டுமே கையில் இருக்கும்.",
+        "3. ☕ BOOST டோக்கன் பூட்டு விதி: BOOST டோக்கனைப் பெறும் ஒவ்வொரு வீரருக்கும், அவர்களின் முதல் முழுச் சுற்றில் அது பூட்டப்பட்டிருக்கும் (🔒 LOCKED). ஆட்டம் அனைவரையும் சுற்றி மீண்டும் அவர்களிடம் வந்த பிறகே அது திறக்கப்படும் (🔓 UNLOCKED).",
+        "4. டோக்கனை அனுப்புவது அல்லது வைத்திருப்பது: டோக்கன் திறக்கப்பட்ட பிறகு, அதை வைத்திருப்பவர் அடுத்தவருக்கு அனுப்பலாம் அல்லது தன் கையிலேயே (மறந்ததாக) வைத்துக்கொண்டு சாதாரண சீட்டை அனுப்பலாம்.",
+        "5. எப்போது BOOST கூவலாம்?: ☕ BOOST டோக்கன் திறக்கப்பட்ட (🔓 UNLOCKED) நிலையில் மட்டுமே, ஒரே நடிகரின் 3 சீட்டுகளைச் சேர்த்தவர் '💥 SHOUT BOOST!' அழுத்தி கையை வைக்க முடியும். டோக்கன் பூட்டப்பட்டிருக்கும்போது யாரும் BOOST கூவ முடியாது.",
+        "6. கை அடுக்குதல் & மதிப்பெண் (Scoring): N வீரர்கள் விளையாடினால் அதிகபட்சம் N × 100 புள்ளிகள்! BOOST கூவியவருக்கு = N × 100 (எ.கா. 4 வீரர்களுக்கு 400, 5 வீரர்களுக்கு 500). அடுத்து கை வைப்பவருக்கு (N-1) × 100 (300/400), கடைசியாக மேலே கை வைப்பவருக்கு = 100 புள்ளிகள்."
     ) else listOf(
-        "Every chosen actor has exactly 3 identical folded paper cards.",
-        "3 to 10 players receive exactly 3 secret cards each.",
-        "The special BOOST coffee cup token (☕) begins with Player 1 and rotates clockwise each round.",
-        "Cards are passed sequentially clockwise from one player to the next.",
-        "The moment a player holds 3 matching actor cards, they shout BOOST and place their hand down!",
-        "All other players immediately race to stack their hands on top to decide 2nd, 3rd, and subsequent ranks.",
-        "Scoring System: For N players, top score is N × 100 pts! BOOST shouter = N × 100 (e.g. 400 for 4 players, 500 for 5 players). 2nd hand = (N-1) × 100 (300/400). 3rd hand = (N-2) × 100. The player who stacks last on top gets 100 pts."
+        "1. Players & Folded Slips: Play with 3 to 10 players. Each actor has 3 identical folded slips, and every player is dealt 3 secret cards.",
+        "2. Pass 1 Paper Per Turn: On your turn, you hold 4 papers and must pass exactly 1 paper clockwise (either 1 actor card OR the ☕ BOOST token if unlocked), returning to 3 papers in hand.",
+        "3. ☕ BOOST Token Lock Rule: Whenever any player receives the ☕ BOOST token, it is 🔒 LOCKED for their 1st full circle. Play must go all the way around and return to that holder before the token 🔓 UNLOCKS.",
+        "4. Pass or Keep Token: Once unlocked, the token holder can either select the ☕ BOOST token to pass it clockwise, or keep it in hand (forgotten) and pass an actor card instead.",
+        "5. Shouting 'BOOST!': You can tap 💥 SHOUT BOOST! with 3 matching actor cards ONLY when the ☕ BOOST token is 🔓 UNLOCKED. No one can shout BOOST while the token is locked.",
+        "6. Hand Stacking & N × 100 Scoring: Everyone races to stack hands on top of the shouter! For N players, the shouter scores N × 100 pts (400 for 4 players, 500 for 5 players), 2nd gets (N-1) × 100, and the last hand on top scores 100 pts."
     )
 }

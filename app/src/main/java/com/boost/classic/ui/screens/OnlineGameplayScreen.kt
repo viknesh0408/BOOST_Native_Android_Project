@@ -68,7 +68,6 @@ fun OnlineGameplayScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(16.dp)
-            .verticalScroll(rememberScrollState())
     ) {
         // Top Header
         Row(
@@ -369,8 +368,7 @@ fun OnlineBoostAndStackingScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(18.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Celebration Banner

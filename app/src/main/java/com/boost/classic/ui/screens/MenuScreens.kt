@@ -209,8 +209,7 @@ fun MainMenuScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LightCream)
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState()),
+            .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // ── Hero Header ──────────────────────────────────────────────────────
@@ -223,7 +222,7 @@ fun MainMenuScreen(
                     )
                 )
                 .statusBarsPadding()
-                .padding(top = 16.dp, bottom = 32.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 12.dp, bottom = 22.dp, start = 20.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Language switcher on its own row, aligned to the top-right
@@ -341,17 +340,17 @@ fun MainMenuScreen(
             Spacer(Modifier.height(10.dp))
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.weight(1f))
 
         // Footer
         Text(
-            text = "Boost Classic · v1.0",
+            text = "BOOST Classic · v1.0 · YuvinaTech",
             fontSize = 11.sp,
-            color = WarmBrown.copy(alpha = 0.4f),
+            color = WarmBrown.copy(alpha = 0.55f),
             fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
+            letterSpacing = 0.8.sp
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
     }
 }
 
@@ -638,7 +637,6 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(LightCream)
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
     ) {
         // Header
         Column(
@@ -744,7 +742,7 @@ fun SettingsScreen(
                 Text("ℹ️", fontSize = 20.sp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("BOOST Classic v1.0", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
+                    Text("BOOST Classic v1.0 · YuvinaTech", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
                     Text(
                         text = if (isTamil) "90'கள் தமிழ் குழந்தைகளின் ஆட்டம்" else "Tamil Children's Classic Game from the '90s",
                         fontSize = 11.sp,
@@ -754,7 +752,7 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.weight(1f))
     }
 }
 

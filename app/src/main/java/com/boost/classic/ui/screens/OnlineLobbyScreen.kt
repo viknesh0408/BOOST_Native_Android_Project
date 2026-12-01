@@ -80,7 +80,6 @@ fun OnlineLobbyScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(18.dp)
-            .verticalScroll(rememberScrollState())
     ) {
         // Top Navigation Bar
         Row(

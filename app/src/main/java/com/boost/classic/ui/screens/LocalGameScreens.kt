@@ -65,8 +65,7 @@ fun LocalSetupScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(18.dp)
-            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         // Top Bar
         Row(
@@ -98,16 +97,16 @@ fun LocalSetupScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(8.dp))
 
         // Player count selector
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -167,16 +166,16 @@ fun LocalSetupScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         // Match Count selector (Tournament / Series)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -225,76 +224,82 @@ fun LocalSetupScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         // Player Names Input
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(
                     text = BoostStrings.playerNamesLabel(isTamil),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = WarmBrown
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = playerNamesText,
                     onValueChange = { playerNamesText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    maxLines = 6,
+                    minLines = 2,
+                    maxLines = 3,
                     shape = RoundedCornerShape(12.dp)
                 )
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         // Actor Names Input & Preset
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    text = BoostStrings.actorNamesLabel(isTamil),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = WarmBrown
-                )
-                Spacer(Modifier.height(4.dp))
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = BoostStrings.actorNamesLabel(isTamil),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = WarmBrown
+                    )
+                    TextButton(
+                        onClick = { actorNamesText = viewModel.defaultTamilActors.take(playerCount).joinToString("\n") },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        modifier = Modifier.height(26.dp)
+                    ) {
+                        Text("↺ " + BoostStrings.presetTamilActors(isTamil), color = GoldenYellow, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
+                }
                 Text(
                     text = if (isTamil) "தேவையான நடிகர்கள்: குறைந்தது $playerCount பெயர்கள் (3 சீட்டுகள்/நடிகர்)" else "Required: At least $playerCount names (3 identical folded slips each)",
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     color = Color.Gray
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = actorNamesText,
                     onValueChange = { actorNamesText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    maxLines = 6,
+                    minLines = 2,
+                    maxLines = 3,
                     shape = RoundedCornerShape(12.dp)
                 )
-                Spacer(Modifier.height(6.dp))
-                TextButton(
-                    onClick = { actorNamesText = viewModel.defaultTamilActors.take(playerCount).joinToString("\n") }
-                ) {
-                    Text("↺ " + BoostStrings.presetTamilActors(isTamil), color = GoldenYellow, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
             }
         }
 
         if (!errorMessage.isNullOrBlank()) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = errorMessage ?: "",
                 color = ErrorRed,
@@ -303,7 +308,7 @@ fun LocalSetupScreen(
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.weight(1f))
 
         Button(
             onClick = {
@@ -314,7 +319,7 @@ fun LocalSetupScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
             shape = RoundedCornerShape(16.dp)
         ) {
@@ -448,7 +453,6 @@ fun LocalGameplayScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(16.dp)
-            .verticalScroll(rememberScrollState())
     ) {
         // Top Header
         Row(
@@ -736,8 +740,7 @@ fun BoostAnnouncementAndStackingScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(18.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Celebration Banner
@@ -867,8 +870,7 @@ fun ResultsScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(18.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(10.dp))
