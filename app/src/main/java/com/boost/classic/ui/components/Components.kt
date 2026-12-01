@@ -610,21 +610,12 @@ fun PlayerTurnStrip(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "activePlayerPulse")
-    val activeScale by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(750, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "activePlayerScale"
-    )
+    val infiniteTransition = rememberInfiniteTransition(label = "activePlayerGlow")
     val activeBorderColor by infiniteTransition.animateColor(
         initialValue = BrightGold,
         targetValue = Color(0xFFFF6F00),
         animationSpec = infiniteRepeatable(
-            animation = tween(750, easing = FastOutSlowInEasing),
+            animation = tween(900, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "activePlayerBorder"
@@ -642,7 +633,7 @@ fun PlayerTurnStrip(
         LazyRow(
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 2.dp),
+            contentPadding = PaddingValues(vertical = 4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             itemsIndexed(players) { index, player ->
@@ -651,8 +642,12 @@ fun PlayerTurnStrip(
 
                 Row(
                     modifier = Modifier
-                        .then(if (isPlaying) Modifier.scale(activeScale) else Modifier)
-                        .shadow(if (isPlaying) 6.dp else 1.dp, RoundedCornerShape(14.dp))
+                        .shadow(
+                            elevation = if (isPlaying) 12.dp else 1.dp,
+                            shape = RoundedCornerShape(14.dp),
+                            ambientColor = if (isPlaying) BrightGold else Color.Black,
+                            spotColor = if (isPlaying) Color(0xFFFF8F00) else Color.Black
+                        )
                         .clip(RoundedCornerShape(14.dp))
                         .background(
                             if (isPlaying) {
