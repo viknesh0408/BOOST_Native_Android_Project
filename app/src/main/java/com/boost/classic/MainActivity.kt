@@ -2,6 +2,7 @@ package com.boost.classic
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
 
     private val localGameViewModel: LocalGameViewModel by viewModels()
     private val onlineGameViewModel: OnlineGameViewModel by viewModels()
+    private var pendingJoinCode by mutableStateOf<String?>(null)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -65,14 +67,39 @@ class MainActivity : ComponentActivity() {
             BoostNotificationScheduler.scheduleDailyNotifications(this)
         }
 
+        pendingJoinCode = extractRoomCodeFromIntent(intent)
+
         setContent {
             BoostTheme {
                 MainAppNavHost(
                     localViewModel = localGameViewModel,
-                    onlineViewModel = onlineGameViewModel
+                    onlineViewModel = onlineGameViewModel,
+                    pendingJoinCode = pendingJoinCode,
+                    onDeepLinkHandled = { pendingJoinCode = null }
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractRoomCodeFromIntent(intent)?.let { code ->
+            pendingJoinCode = code
+        }
+    }
+
+    private fun extractRoomCodeFromIntent(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        val rawCode = when {
+            data.scheme == "boost" && data.host == "join" -> data.lastPathSegment
+            (data.scheme == "https" || data.scheme == "http") &&
+                data.pathSegments.size >= 2 &&
+                data.pathSegments[0].equals("join", ignoreCase = true) -> data.pathSegments[1]
+            else -> null
+        } ?: return null
+        val normalized = rawCode.trim().uppercase()
+        return normalized.takeIf { it.length == 6 && it.all { ch -> ch.isLetterOrDigit() } }
     }
 }
 
@@ -90,7 +117,9 @@ enum class ScreenRoute {
 @Composable
 fun MainAppNavHost(
     localViewModel: LocalGameViewModel,
-    onlineViewModel: OnlineGameViewModel
+    onlineViewModel: OnlineGameViewModel,
+    pendingJoinCode: String? = null,
+    onDeepLinkHandled: () -> Unit = {}
 ) {
     var currentRoute by remember { mutableStateOf(ScreenRoute.SPLASH) }
     val isTamil by localViewModel.isTamil.collectAsState()
@@ -103,6 +132,18 @@ fun MainAppNavHost(
     // Check for a newer app update in the background on startup
     LaunchedEffect(Unit) {
         onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = false)
+    }
+
+    // Automatically open the online lobby and join the room when launched via a deep link
+    LaunchedEffect(pendingJoinCode) {
+        val code = pendingJoinCode ?: return@LaunchedEffect
+        val prefs = context.getSharedPreferences("boost_online_prefs", Context.MODE_PRIVATE)
+        val savedName = prefs.getString("display_name", "Player 1")
+            ?.takeIf { it.isNotBlank() } ?: "Player 1"
+        onlineViewModel.setServerUrl("https://boost-native-android-project.onrender.com")
+        currentRoute = ScreenRoute.ONLINE_LOBBY
+        onlineViewModel.joinRoom(code, savedName)
+        onDeepLinkHandled()
     }
 
     // Dynamically adjust status bar & navigation bar icon colors for every screen

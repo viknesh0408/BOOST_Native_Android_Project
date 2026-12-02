@@ -4,6 +4,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
@@ -112,6 +113,45 @@ public class HomeController {
             </body>
             </html>
             """;
+    }
+
+    @GetMapping(value = "/join/{code}", produces = MediaType.TEXT_HTML_VALUE)
+    public String joinRedirect(@PathVariable String code) {
+        String safeCode = code == null ? "" : code.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+        return """
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Join Boost Room %s</title>
+                <style>
+                    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FFF8E7; color: #1A0F05; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; }
+                    .card { background: #FFFFFF; border-radius: 20px; border: 3px solid #1A0F05; box-shadow: 0 5px 0 #1A0F05; padding: 28px; max-width: 380px; width: 100%%; text-align: center; }
+                    h1 { margin: 0 0 8px 0; font-size: 26px; color: #5A3015; }
+                    .code { font-size: 36px; font-weight: 900; letter-spacing: 6px; color: #1A0F05; background: #FFE8A0; border: 2px solid #1A0F05; border-radius: 12px; padding: 10px; margin: 14px 0; }
+                    .btn { display: block; text-decoration: none; font-weight: 800; padding: 14px; border-radius: 14px; border: 2.5px solid #1A0F05; margin-top: 12px; font-size: 15px; }
+                    .btn-primary { background: #FFCB45; color: #1A0F05; }
+                    .btn-secondary { background: #5A3015; color: #FFFFFF; }
+                    p { font-size: 13px; color: #555; }
+                </style>
+                <script>
+                    window.onload = function() {
+                        window.location.href = "boost://join/%s";
+                    };
+                </script>
+            </head>
+            <body>
+                <div class="card">
+                    <h1>🎮 Join Boost Room</h1>
+                    <p>You're invited to play Boost Online!</p>
+                    <div class="code">%s</div>
+                    <a class="btn btn-primary" href="boost://join/%s">🚀 Open in Boost App</a>
+                    <a class="btn btn-secondary" href="/api/download-apk">📲 Download Boost App (APK)</a>
+                </div>
+            </body>
+            </html>
+            """.formatted(safeCode, safeCode, safeCode, safeCode);
     }
 
     @GetMapping(value = "/health", produces = MediaType.APPLICATION_JSON_VALUE)

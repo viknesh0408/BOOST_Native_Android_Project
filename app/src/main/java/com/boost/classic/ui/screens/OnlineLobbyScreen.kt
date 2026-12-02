@@ -278,10 +278,14 @@ fun OnlineLobbyScreen(
                         Button(
                             onClick = {
                                 val code = roomCode ?: ""
+                                val inviteLink = "https://boost-native-android-project.onrender.com/join/$code"
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
                                     putExtra(Intent.EXTRA_SUBJECT, "Join my Boost game!")
-                                    putExtra(Intent.EXTRA_TEXT, "Join my Boost online game! Room Code: $code")
+                                    putExtra(
+                                        Intent.EXTRA_TEXT,
+                                        "Join my Boost online game!\nRoom Code: $code\nTap to join: $inviteLink"
+                                    )
                                 }
                                 context.startActivity(Intent.createChooser(shareIntent, "Share Room Code"))
                             },
