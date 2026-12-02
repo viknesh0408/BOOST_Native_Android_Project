@@ -86,4 +86,38 @@ class RoomManagerServiceTest {
         assertEquals(1, room.getPlayers().size());
         assertEquals("Host", room.getPlayers().get(0).getDisplayName());
     }
+
+    @Test
+    void testUnstartedRoomExpiresAfter5MinutesAndLinkBecomesInvalid() {
+        GameRoom room = roomManager.createRoom("Host", null);
+        String code = room.getRoomCode();
+        assertTrue(roomManager.isRoomJoinable(code));
+
+        long createdMs = room.getCreatedAt().toEpochMilli();
+        assertFalse(roomManager.isRoomExpired(room, createdMs + RoomManagerService.ROOM_EXPIRY_MS - 1_000L));
+        assertTrue(roomManager.isRoomExpired(room, createdMs + RoomManagerService.ROOM_EXPIRY_MS));
+
+        // Even if host is active, evictInactivePlayersNow expires unstarted rooms at 5 minutes
+        roomManager.evictInactivePlayersNow(createdMs + RoomManagerService.ROOM_EXPIRY_MS);
+        assertFalse(roomManager.isRoomJoinable(code));
+        assertThrows(NoSuchElementException.class, () -> roomManager.getRoom(code));
+        assertThrows(NoSuchElementException.class, () -> roomManager.joinRoom(code, "Late Player"));
+    }
+
+    @Test
+    void testStartedRoomDoesNotExpireAt5Minutes() {
+        GameRoom room = roomManager.createRoom("Host", null);
+        String code = room.getRoomCode();
+        String hostToken = room.getPlayers().get(0).getSessionToken();
+        roomManager.joinRoom(code, "Player 2");
+        roomManager.joinRoom(code, "Player 3");
+
+        roomManager.startMatch(code, hostToken, null);
+        assertFalse(roomManager.isRoomJoinable(code));
+
+        long createdMs = room.getCreatedAt().toEpochMilli();
+        assertFalse(roomManager.isRoomExpired(room, createdMs + RoomManagerService.ROOM_EXPIRY_MS + 1_000L));
+        assertNotNull(roomManager.getRoom(code));
+        assertEquals(3, room.getPlayers().size());
+    }
 }

@@ -1,5 +1,7 @@
 package com.boost.backend.controller;
 
+import com.boost.backend.service.RoomManagerService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -13,6 +15,12 @@ import java.util.Map;
 @RestController
 @CrossOrigin(origins = "*")
 public class HomeController {
+
+    private final RoomManagerService roomManager;
+
+    public HomeController(RoomManagerService roomManager) {
+        this.roomManager = roomManager;
+    }
 
     @GetMapping(value = "/", produces = MediaType.TEXT_HTML_VALUE)
     public String index() {
@@ -116,9 +124,38 @@ public class HomeController {
     }
 
     @GetMapping(value = "/join/{code}", produces = MediaType.TEXT_HTML_VALUE)
-    public String joinRedirect(@PathVariable String code) {
+    public ResponseEntity<String> joinRedirect(@PathVariable String code) {
         String safeCode = code == null ? "" : code.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
-        return """
+        if (!roomManager.isRoomJoinable(safeCode)) {
+            String expiredHtml = """
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>Room Expired - Boost</title>
+                    <style>
+                        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FFF8E7; color: #1A0F05; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; }
+                        .card { background: #FFFFFF; border-radius: 20px; border: 3px solid #1A0F05; box-shadow: 0 5px 0 #1A0F05; padding: 28px; max-width: 380px; width: 100%%; text-align: center; }
+                        h1 { margin: 0 0 8px 0; font-size: 24px; color: #C62828; }
+                        .code { font-size: 28px; font-weight: 900; letter-spacing: 5px; color: #757575; background: #F5F5F5; border: 2px dashed #BDBDBD; border-radius: 12px; padding: 10px; margin: 14px 0; text-decoration: line-through; }
+                        .btn { display: block; text-decoration: none; font-weight: 800; padding: 14px; border-radius: 14px; border: 2.5px solid #1A0F05; margin-top: 12px; font-size: 15px; background: #5A3015; color: #FFFFFF; }
+                        p { font-size: 13px; color: #555; line-height: 1.5; }
+                    </style>
+                </head>
+                <body>
+                    <div class="card">
+                        <h1>⏳ Room Link Expired</h1>
+                        <div class="code">%s</div>
+                        <p>This room code has expired or is no longer active. Unstarted rooms expire automatically after 5 minutes. Ask the host for a new invite link!</p>
+                        <a class="btn" href="/api/download-apk">📲 Download Boost App (APK)</a>
+                    </div>
+                </body>
+                </html>
+                """.formatted(safeCode);
+            return ResponseEntity.status(HttpStatus.GONE).body(expiredHtml);
+        }
+        String joinHtml = """
             <!DOCTYPE html>
             <html lang="en">
             <head>
@@ -152,6 +189,7 @@ public class HomeController {
             </body>
             </html>
             """.formatted(safeCode, safeCode, safeCode, safeCode);
+        return ResponseEntity.ok(joinHtml);
     }
 
     @GetMapping(value = "/health", produces = MediaType.APPLICATION_JSON_VALUE)

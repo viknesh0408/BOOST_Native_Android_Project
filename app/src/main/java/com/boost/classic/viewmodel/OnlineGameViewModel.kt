@@ -233,8 +233,8 @@ class OnlineGameViewModel(
         return when {
             isTransientWakeupError(err) ->
                 "Server is waking up. Please wait a few seconds and try again."
-            msg.contains("404") ->
-                "Room not found. Please check the 6-character room code."
+            msg.contains("404") || msg.contains("410") || msg.contains("expired") ->
+                "Room code expired or not found. Ask the host for a new room."
             msg.contains("Unable to resolve host") || msg.contains("Failed to connect") ->
                 "Unable to reach server. Please check your internet connection and wait a moment."
             else ->

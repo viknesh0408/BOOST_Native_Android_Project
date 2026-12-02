@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RoomManagerService {
 
     public static final long INACTIVITY_TIMEOUT_MS = 60_000L;
+    public static final long ROOM_EXPIRY_MS = 5 * 60_000L;
 
     private final AuthoritativeGameEngine gameEngine;
     private final SimpMessagingTemplate messagingTemplate;
@@ -276,6 +277,10 @@ public class RoomManagerService {
 
     public synchronized void evictInactivePlayersNow(long nowMillis) {
         for (GameRoom room : new ArrayList<>(roomsByCode.values())) {
+            if (isRoomExpired(room, nowMillis)) {
+                expireRoom(room);
+                continue;
+            }
             List<Player> toKick = new ArrayList<>();
             List<Player> players = room.getPlayers();
             for (Player p : players) {
@@ -325,10 +330,41 @@ public class RoomManagerService {
         }
     }
 
-    public GameRoom getRoom(String roomCode) {
+    public boolean isRoomExpired(GameRoom room, long nowMillis) {
+        RoomStatus status = room.getStatus();
+        boolean notStarted = (status == RoomStatus.WAITING || status == RoomStatus.READY);
+        return notStarted && (nowMillis - room.getCreatedAt().toEpochMilli() >= ROOM_EXPIRY_MS);
+    }
+
+    public synchronized boolean isRoomJoinable(String roomCode) {
+        if (roomCode == null || roomCode.isBlank()) return false;
+        GameRoom room = roomsByCode.get(roomCode.trim().toUpperCase());
+        if (room == null) return false;
+        if (isRoomExpired(room, System.currentTimeMillis())) {
+            expireRoom(room);
+            return false;
+        }
+        RoomStatus status = room.getStatus();
+        return status == RoomStatus.WAITING || status == RoomStatus.READY;
+    }
+
+    private void expireRoom(GameRoom room) {
+        for (Player p : room.getPlayers()) {
+            removePlayerRecord(room, p);
+        }
+        broadcastPublicState(room);
+        roomsByCode.remove(room.getRoomCode());
+        roomsById.remove(room.getId());
+    }
+
+    public synchronized GameRoom getRoom(String roomCode) {
         GameRoom room = roomsByCode.get(roomCode.toUpperCase());
         if (room == null) {
             throw new NoSuchElementException("Room " + roomCode + " not found.");
+        }
+        if (isRoomExpired(room, System.currentTimeMillis())) {
+            expireRoom(room);
+            throw new NoSuchElementException("Room " + roomCode + " has expired.");
         }
         return room;
     }
