@@ -146,8 +146,14 @@ fun MainAppNavHost(
     val updateCheckStatus by onlineViewModel.updateCheckStatus.collectAsState()
     val context = LocalContext.current
 
-    // Check for a newer app update in the background on startup
+    // Check for a newer app update in the background on startup and initialize persistent clientId
     LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("boost_online_prefs", Context.MODE_PRIVATE)
+        val storedClientId = prefs.getString("client_id", null)
+            ?: java.util.UUID.randomUUID().toString().also { newId ->
+                prefs.edit().putString("client_id", newId).apply()
+            }
+        onlineViewModel.setClientId(storedClientId)
         onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = false)
     }
 
@@ -155,6 +161,11 @@ fun MainAppNavHost(
     LaunchedEffect(pendingJoinCode) {
         val code = pendingJoinCode ?: return@LaunchedEffect
         val prefs = context.getSharedPreferences("boost_online_prefs", Context.MODE_PRIVATE)
+        val storedClientId = prefs.getString("client_id", null)
+            ?: java.util.UUID.randomUUID().toString().also { newId ->
+                prefs.edit().putString("client_id", newId).apply()
+            }
+        onlineViewModel.setClientId(storedClientId)
         val savedName = prefs.getString("display_name", "Player 1")
             ?.takeIf { it.isNotBlank() } ?: "Player 1"
         onlineViewModel.setServerUrl("https://boost-native-android-project.onrender.com")

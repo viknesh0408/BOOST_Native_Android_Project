@@ -49,6 +49,10 @@ public class RoomManagerService {
     }
 
     public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors) {
+        return createRoom(hostDisplayName, customActors, null);
+    }
+
+    public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors, String clientId) {
         String roomCode;
         do {
             roomCode = generateRoomCode();
@@ -60,6 +64,7 @@ public class RoomManagerService {
 
         GameRoom room = new GameRoom(roomId, roomCode, hostId);
         Player host = new Player(hostId, hostDisplayName.isBlank() ? "Host Player" : hostDisplayName.trim(), sessionToken, 0);
+        host.setClientId(clientId);
         host.setReady(true);
         room.addPlayer(host);
 
@@ -71,7 +76,24 @@ public class RoomManagerService {
     }
 
     public synchronized Player joinRoom(String roomCode, String displayName) {
+        return joinRoom(roomCode, displayName, null);
+    }
+
+    public synchronized Player joinRoom(String roomCode, String displayName, String clientId) {
         GameRoom room = getRoom(roomCode);
+
+        // Idempotent rejoin: if the same client already holds a seat in this room, return it
+        if (clientId != null && !clientId.isBlank()) {
+            Optional<Player> existing = room.findByClientId(clientId);
+            if (existing.isPresent()) {
+                Player existingPlayer = existing.get();
+                existingPlayer.setConnected(true);
+                existingPlayer.touchActivity();
+                broadcastPublicState(room);
+                return existingPlayer;
+            }
+        }
+
         if (room.getStatus() != RoomStatus.WAITING && room.getStatus() != RoomStatus.READY) {
             throw new IllegalStateException("Room " + roomCode + " is already in progress.");
         }
@@ -83,6 +105,7 @@ public class RoomManagerService {
         String playerId = "player_" + UUID.randomUUID().toString().substring(0, 8);
         String sessionToken = UUID.randomUUID().toString();
         Player player = new Player(playerId, displayName.isBlank() ? "Player" : displayName.trim(), sessionToken, room.getPlayers().size());
+        player.setClientId(clientId);
 
         room.addPlayer(player);
         sessions.put(sessionToken, new PlayerSessionInfo(roomCode, playerId, sessionToken));

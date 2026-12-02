@@ -81,7 +81,8 @@ public class RoomRestController {
     public ResponseEntity<CreateRoomResponse> createRoom(@RequestBody(required = false) CreateRoomRequest request) {
         String name = (request != null && request.getDisplayName() != null) ? request.getDisplayName() : "Host";
         List<String> actors = (request != null) ? request.getCustomActors() : null;
-        GameRoom room = roomManager.createRoom(name, actors);
+        String clientId = (request != null) ? request.getClientId() : null;
+        GameRoom room = roomManager.createRoom(name, actors, clientId);
         Player host = room.getPlayers().get(0);
 
         return ResponseEntity.ok(new CreateRoomResponse(
@@ -96,7 +97,7 @@ public class RoomRestController {
         if (request == null || request.getRoomCode() == null) {
             return ResponseEntity.badRequest().build();
         }
-        Player player = roomManager.joinRoom(request.getRoomCode(), request.getDisplayName());
+        Player player = roomManager.joinRoom(request.getRoomCode(), request.getDisplayName(), request.getClientId());
         GameRoom room = roomManager.getRoom(request.getRoomCode());
 
         return ResponseEntity.ok(new JoinRoomResponse(

@@ -4,7 +4,8 @@ import com.google.gson.annotations.SerializedName
 
 data class CreateRoomRequest(
     @SerializedName("displayName") val displayName: String,
-    @SerializedName("customActors") val customActors: List<String>? = null
+    @SerializedName("customActors") val customActors: List<String>? = null,
+    @SerializedName("clientId") val clientId: String? = null
 )
 
 data class CreateRoomResponse(
@@ -16,7 +17,8 @@ data class CreateRoomResponse(
 
 data class JoinRoomRequest(
     @SerializedName("roomCode") val roomCode: String,
-    @SerializedName("displayName") val displayName: String
+    @SerializedName("displayName") val displayName: String,
+    @SerializedName("clientId") val clientId: String? = null
 )
 
 data class JoinRoomResponse(

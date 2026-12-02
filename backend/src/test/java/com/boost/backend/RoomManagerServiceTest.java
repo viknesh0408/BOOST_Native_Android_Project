@@ -120,4 +120,22 @@ class RoomManagerServiceTest {
         assertNotNull(roomManager.getRoom(code));
         assertEquals(3, room.getPlayers().size());
     }
+
+    @Test
+    void testSamePlayerJoiningTwiceWithSameClientIdIsNotDuplicated() {
+        GameRoom room = roomManager.createRoom("Host", null, "client-host");
+        String code = room.getRoomCode();
+
+        // Host tapping own invite link does not add a second host
+        Player hostAgain = roomManager.joinRoom(code, "Host", "client-host");
+        assertEquals(1, room.getPlayers().size());
+        assertEquals(room.getPlayers().get(0).getId(), hostAgain.getId());
+
+        // Player 2 tapping link twice does not add Player 2 twice
+        Player p2First = roomManager.joinRoom(code, "Player 2", "client-p2");
+        Player p2Second = roomManager.joinRoom(code, "Player 2", "client-p2");
+        assertEquals(2, room.getPlayers().size());
+        assertEquals(p2First.getId(), p2Second.getId());
+        assertEquals(p2First.getSessionToken(), p2Second.getSessionToken());
+    }
 }

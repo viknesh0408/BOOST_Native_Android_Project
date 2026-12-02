@@ -10,6 +10,7 @@ public class Player {
     private final String id;
     private final String displayName;
     private final String sessionToken;
+    private String clientId;
     private int seatPosition;
     private boolean isReady;
     private boolean isConnected;
@@ -36,6 +37,14 @@ public class Player {
 
     public String getSessionToken() {
         return sessionToken;
+    }
+
+    public String getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(String clientId) {
+        this.clientId = clientId;
     }
 
     public int getSeatPosition() {

@@ -61,6 +61,13 @@ class OnlineGameViewModel(
     private var heartbeatJob: Job? = null
     @Volatile
     private var isAppInForeground: Boolean = true
+    private var clientId: String = java.util.UUID.randomUUID().toString()
+
+    fun setClientId(id: String) {
+        if (id.isNotBlank()) {
+            clientId = id
+        }
+    }
 
     private val _isMicEnabled = MutableStateFlow(false)
     val isMicEnabled: StateFlow<Boolean> = _isMicEnabled.asStateFlow()
@@ -162,14 +169,15 @@ class OnlineGameViewModel(
     }
 
     fun createRoom(displayName: String, customActors: List<String>? = null) {
+        if (_isLoading.value) return
         viewModelScope.launch {
             _errorMessage.value = null
             _isLoading.value = true
             _connectionStatus.value = "Waking up server, please wait..."
-            var result = apiClient.createRoom(displayName, customActors)
+            var result = apiClient.createRoom(displayName, customActors, clientId)
             if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
                 kotlinx.coroutines.delay(2500L)
-                result = apiClient.createRoom(displayName, customActors)
+                result = apiClient.createRoom(displayName, customActors, clientId)
             }
             _isLoading.value = false
             result.onSuccess { resp ->
@@ -190,14 +198,27 @@ class OnlineGameViewModel(
     }
 
     fun joinRoom(code: String, displayName: String) {
+        val normalizedCode = code.trim().uppercase()
+        if (normalizedCode.isBlank()) return
+        // Already in this room — ignore duplicate tap/deep-link
+        if (_roomCode.value.equals(normalizedCode, ignoreCase = true) && _sessionToken.value != null) {
+            return
+        }
+        // Prevent concurrent duplicate join requests from rapid taps
+        if (_isLoading.value) return
+        // If already in a different room, leave it cleanly first
+        if (_roomCode.value != null) {
+            leaveRoom()
+        }
+
         viewModelScope.launch {
             _errorMessage.value = null
             _isLoading.value = true
             _connectionStatus.value = "Connecting to room, please wait..."
-            var result = apiClient.joinRoom(code, displayName)
+            var result = apiClient.joinRoom(normalizedCode, displayName, clientId)
             if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
                 kotlinx.coroutines.delay(2500L)
-                result = apiClient.joinRoom(code, displayName)
+                result = apiClient.joinRoom(normalizedCode, displayName, clientId)
             }
             _isLoading.value = false
             result.onSuccess { resp ->

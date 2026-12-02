@@ -132,6 +132,11 @@ public class GameRoom {
         return players.stream().filter(p -> p.getId().equals(playerId)).findFirst();
     }
 
+    public synchronized Optional<Player> findByClientId(String clientId) {
+        if (clientId == null || clientId.isBlank()) return Optional.empty();
+        return players.stream().filter(p -> clientId.equals(p.getClientId())).findFirst();
+    }
+
     public synchronized int getRoundNumber() {
         return roundNumber;
     }

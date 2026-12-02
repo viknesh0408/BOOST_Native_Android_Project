@@ -64,9 +64,9 @@ class BoostApiClient(
             executeRequest(request, AppUpdateInfo::class.java)
         }
 
-    suspend fun createRoom(displayName: String, customActors: List<String>? = null): Result<CreateRoomResponse> =
+    suspend fun createRoom(displayName: String, customActors: List<String>? = null, clientId: String? = null): Result<CreateRoomResponse> =
         withContext(Dispatchers.IO) {
-            val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors)).toRequestBody(jsonMedia)
+            val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors, clientId)).toRequestBody(jsonMedia)
             val request = Request.Builder()
                 .url("$baseUrl/api/rooms")
                 .post(reqBody)
@@ -75,9 +75,9 @@ class BoostApiClient(
             executeRequest(request, CreateRoomResponse::class.java)
         }
 
-    suspend fun joinRoom(roomCode: String, displayName: String): Result<JoinRoomResponse> =
+    suspend fun joinRoom(roomCode: String, displayName: String, clientId: String? = null): Result<JoinRoomResponse> =
         withContext(Dispatchers.IO) {
-            val reqBody = gson.toJson(JoinRoomRequest(roomCode, displayName)).toRequestBody(jsonMedia)
+            val reqBody = gson.toJson(JoinRoomRequest(roomCode, displayName, clientId)).toRequestBody(jsonMedia)
             val request = Request.Builder()
                 .url("$baseUrl/api/rooms/join")
                 .post(reqBody)
