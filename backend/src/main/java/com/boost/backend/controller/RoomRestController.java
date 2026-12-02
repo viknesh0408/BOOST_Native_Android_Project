@@ -4,9 +4,14 @@ import com.boost.backend.dto.*;
 import com.boost.backend.model.GameRoom;
 import com.boost.backend.model.Player;
 import com.boost.backend.service.RoomManagerService;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +43,7 @@ public class RoomRestController {
         String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.2");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
-                "https://github.com/viknesh0408/BOOST_Native_Android_Project/raw/main/BOOST-Classic-debug.apk");
+                "https://boost-native-android-project.onrender.com/api/download-apk");
         String releaseNotes = System.getenv().getOrDefault(
                 "APP_RELEASE_NOTES",
                 "New: Multiplayer Voice Chat (Loudspeaker), Classic Cartoon UI & Minimal Sound Effects!");
@@ -51,6 +56,23 @@ public class RoomRestController {
         info.put("releaseNotes", releaseNotes);
         info.put("forceUpdate", forceUpdate);
         return ResponseEntity.ok(info);
+    }
+
+    @GetMapping("/download-apk")
+    public ResponseEntity<Resource> downloadApk() {
+        File apk = new File("/app/boost-latest.apk");
+        if (!apk.exists()) {
+            apk = new File("BOOST-Classic-debug.apk");
+        }
+        if (!apk.exists()) {
+            return ResponseEntity.notFound().build();
+        }
+        Resource resource = new FileSystemResource(apk);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"Boost-latest.apk\"")
+                .contentType(MediaType.parseMediaType("application/vnd.android.package-archive"))
+                .contentLength(apk.length())
+                .body(resource);
     }
 
     @PostMapping("/rooms")
