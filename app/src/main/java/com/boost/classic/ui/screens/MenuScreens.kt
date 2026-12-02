@@ -305,7 +305,7 @@ fun MainMenuScreen(
             ),
             MenuItemData(
                 title    = BoostStrings.playOnline(isTamil),
-                subtitle = if (isTamil) "4G/5G வழியாகவும் விளையாடலாம்" else "Play over 4G, 5G or any Wi-Fi",
+                subtitle = null,
                 icon     = "🌐",
                 badge    = if (isTamil) "மல்டிபிளேயர்" else "ONLINE",
                 badgeColor = Color(0xFF1565C0),
@@ -313,7 +313,7 @@ fun MainMenuScreen(
             ),
             MenuItemData(
                 title    = BoostStrings.howToPlay(isTamil),
-                subtitle = if (isTamil) "விதிகள் மற்றும் BOOST தாள் முறை" else "Rules, token rotation & hand stacking",
+                subtitle = null,
                 icon     = "📖",
                 badge    = null,
                 badgeColor = Color.Transparent,
@@ -321,7 +321,7 @@ fun MainMenuScreen(
             ),
             MenuItemData(
                 title    = BoostStrings.settings(isTamil),
-                subtitle = if (isTamil) "மொழி, ஒலி மற்றும் அதிர்வு" else "Language, audio & haptics",
+                subtitle = null,
                 icon     = "⚙️",
                 badge    = null,
                 badgeColor = Color.Transparent,
@@ -358,7 +358,7 @@ fun MainMenuScreen(
 
 data class MenuItemData(
     val title: String,
-    val subtitle: String,
+    val subtitle: String?,
     val icon: String,
     val badge: String?,
     val badgeColor: Color,
@@ -449,13 +449,15 @@ fun MenuCardButton(
                         }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text     = item.subtitle,
-                    fontSize = 12.sp,
-                    color    = Color.Gray,
-                    lineHeight = 16.sp
-                )
+                if (!item.subtitle.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text     = item.subtitle,
+                        fontSize = 12.sp,
+                        color    = Color.Gray,
+                        lineHeight = 16.sp
+                    )
+                }
             }
 
             // Arrow chevron
