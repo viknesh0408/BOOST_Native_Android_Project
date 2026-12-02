@@ -427,7 +427,7 @@ fun MainMenuScreen(
 
         // ── Classic Vintage Footer ───────────────────────────────────────────
         Text(
-            text = "✦  BOOST Classic · v1.0 · YuvinaTech  ✦",
+            text = "✦  Boost · v1.0 · YuvinaTech  ✦",
             fontSize = 11.sp,
             color = WarmBrown.copy(alpha = 0.6f),
             fontWeight = FontWeight.Bold,
@@ -902,7 +902,7 @@ fun SettingsScreen(
                 Text("ℹ️", fontSize = 20.sp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("BOOST Classic v1.0 · YuvinaTech", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
+                    Text("Boost v1.0 · YuvinaTech", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
                     Text(
                         text = if (isTamil) "90'கள் தமிழ் குழந்தைகளின் ஆட்டம்" else "Tamil Children's Classic Game from the '90s",
                         fontSize = 11.sp,

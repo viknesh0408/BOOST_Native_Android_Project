@@ -276,8 +276,8 @@ fun OnlineLobbyScreen(
                                 val code = roomCode ?: ""
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "Join my BOOST Classic game!")
-                                    putExtra(Intent.EXTRA_TEXT, "Join my BOOST Classic online game! Room Code: $code")
+                                    putExtra(Intent.EXTRA_SUBJECT, "Join my Boost game!")
+                                    putExtra(Intent.EXTRA_TEXT, "Join my Boost online game! Room Code: $code")
                                 }
                                 context.startActivity(Intent.createChooser(shareIntent, "Share Room Code"))
                             },

@@ -8,7 +8,7 @@
 
     <application 
         android:theme="@style/AppTheme" 
-        android:label="BOOST Classic" 
+        android:label="Boost" 
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="true"

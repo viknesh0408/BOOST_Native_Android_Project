@@ -46,7 +46,7 @@ object BoostNotificationScheduler {
         ),
         NotificationMessage(
             title = "🔥 Squad Assemble!",
-            body = "Bore adikkutha? 3–10 friends-a serthu BOOST Classic vilayadunga!"
+            body = "Bore adikkutha? 3–10 friends-a serthu Boost vilayadunga!"
         ),
         NotificationMessage(
             title = "⚡ Fastest Hand Wins!",
@@ -62,7 +62,7 @@ object BoostNotificationScheduler {
         ),
         NotificationMessage(
             title = "🏆 90s Childhood Memories!",
-            body = "School bench paper game vibes! Open BOOST Classic & relive the fun!"
+            body = "School bench paper game vibes! Open Boost & relive the fun!"
         ),
         NotificationMessage(
             title = "🤝 Hand Stack Challenge!",
