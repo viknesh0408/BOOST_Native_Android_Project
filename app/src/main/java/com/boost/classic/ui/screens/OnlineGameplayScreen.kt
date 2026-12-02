@@ -205,26 +205,22 @@ fun OnlineGameplayScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
-                            fontWeight = FontWeight.Black,
-                            fontSize = 17.sp,
-                            color = InkBrown
-                        )
-                        Text(
-                            text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும் (சர்வரால் பாதுகாக்கப்படுகிறது)" else "Only you can see these cards (server-authoritative)",
-                            fontSize = 11.sp,
-                            color = Color.Gray
-                        )
-                    }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
+                        fontWeight = FontWeight.Black,
+                        fontSize = 17.sp,
+                        color = InkBrown
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும் (சர்வரால் பாதுகாக்கப்படுகிறது)" else "Only you can see these cards (server-authoritative)",
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
 
                     if (isBoostTokenHolder) {
+                        Spacer(Modifier.height(8.dp))
                         val isLocked = publicState.isBoostTokenLocked()
                         Box(
                             modifier = Modifier
@@ -238,7 +234,9 @@ fun OnlineGameplayScreen(
                                         " • " + (if (isLocked) (if (isTamil) "🔒 பூட்டப்பட்டது" else "🔒 LOCKED") else (if (isTamil) "🔓 திறக்கப்பட்டது" else "🔓 UNLOCKED")),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
-                                color = if (isLocked) Color.Gray else InkBrown
+                                color = if (isLocked) Color.Gray else InkBrown,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

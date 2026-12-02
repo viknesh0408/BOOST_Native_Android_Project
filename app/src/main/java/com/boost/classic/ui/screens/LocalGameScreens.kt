@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.core.engine.GamePhase
@@ -78,30 +79,50 @@ fun LocalSetupScreen(
         // Top Bar
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(
                 onClick = onBack,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.White)
             ) {
-                Text("← " + if (isTamil) "பின்னால்" else "BACK", color = WarmBrown, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "← " + if (isTamil) "பின்னால்" else "BACK",
+                    color = WarmBrown,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
             Text(
                 text = BoostStrings.setupTitle(isTamil),
-                fontSize = 17.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Black,
-                color = InkBrown
+                color = InkBrown,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
             )
             TextButton(
                 onClick = { viewModel.toggleLanguage() },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.White)
             ) {
-                Text(BoostStrings.languageToggle(isTamil), color = WarmBrown, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(
+                    text = BoostStrings.languageToggle(isTamil),
+                    color = WarmBrown,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 
@@ -549,26 +570,22 @@ fun LocalGameplayScreen(
             cornerRadius = 20.dp
         ) {
             Column(Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = BoostStrings.privateCardsTitle(isTamil, currentPlayer.name),
-                            fontWeight = FontWeight.Black,
-                            fontSize = 17.sp,
-                            color = InkBrown
-                        )
-                        Text(
-                            text = BoostStrings.selectCardToPass(isTamil),
-                            fontSize = 12.sp,
-                            color = Color.Gray
-                        )
-                    }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = BoostStrings.privateCardsTitle(isTamil, currentPlayer.name),
+                        fontWeight = FontWeight.Black,
+                        fontSize = 17.sp,
+                        color = InkBrown
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = BoostStrings.selectCardToPass(isTamil),
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
 
                     if (isBoostTokenHolder) {
+                        Spacer(Modifier.height(8.dp))
                         val isLocked = state.isBoostTokenLocked()
                         Box(
                             modifier = Modifier
@@ -582,7 +599,9 @@ fun LocalGameplayScreen(
                                         " • " + (if (isLocked) (if (isTamil) "🔒 பூட்டப்பட்டது" else "🔒 LOCKED") else (if (isTamil) "🔓 திறக்கப்பட்டது" else "🔓 UNLOCKED")),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
-                                color = if (isLocked) Color.Gray else InkBrown
+                                color = if (isLocked) Color.Gray else InkBrown,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

@@ -105,11 +105,19 @@ fun OnlineLobbyScreen(
                         onBack()
                     }
                 },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.White)
             ) {
-                Text("← " + if (isTamil) "முதன்மைப் பக்கம்" else "HOME", color = WarmBrown, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "← " + if (isTamil) "முதன்மைப் பக்கம்" else "HOME",
+                    color = WarmBrown,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
 
             Surface(
@@ -137,7 +145,9 @@ fun OnlineLobbyScreen(
                         color = if (isServerConnected) SuccessGreen else WarmBrown,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

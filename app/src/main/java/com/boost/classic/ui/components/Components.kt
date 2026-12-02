@@ -417,6 +417,7 @@ fun BoostTokenBadge(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -450,6 +451,7 @@ fun BoostTokenBadge(
             }
         }
 
+        Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
@@ -473,7 +475,9 @@ fun BoostTokenBadge(
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.5.sp,
-                color = if (isLocked) GoldenYellow else Color(0xFFB9F6CA)
+                color = if (isLocked) GoldenYellow else Color(0xFFB9F6CA),
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -609,43 +613,36 @@ fun BoostTokenInHandCard(
                     Text("☕", fontSize = 19.sp)
                 }
 
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isTamil) "☕ BOOST டோக்கன்" else "☕ BOOST TOKEN",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp,
+                        color = if (isLocked) Color.DarkGray else InkBrown,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isSelected && !isLocked) {
                         Text(
-                            text = if (isTamil) "☕ BOOST டோக்கன்" else "☕ BOOST TOKEN",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 0.5.sp,
-                            color = if (isLocked) Color.DarkGray else InkBrown
+                            text = if (isTamil) "✓ அனுப்ப தேர்வு!" else "✓ SELECTED TO PASS",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = WarmBrown
                         )
-                        Spacer(Modifier.width(6.dp))
-                        if (isLocked) {
-                            Text(
-                                text = if (isTamil) "(முதல் சுற்றில் பூட்டப்பட்டது)" else "(1st ROUND: LOCKED)",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Gray
-                            )
-                        } else if (isSelected) {
-                            Text(
-                                text = if (isTamil) "✓ அனுப்ப தேர்வு!" else "✓ SELECTED TO PASS",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = WarmBrown
-                            )
-                        }
                     }
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = when {
                             isLocked ->
-                                if (isTamil) "🔒 உங்கள் முதல் சுற்றில் பூட்டப்பட்டுள்ளது • அடுத்த சுற்றில் அனுப்பலாம்"
-                                else "🔒 Locked for your 1st round with token • Can be passed next round"
+                                if (isTamil) "🔒 முதல் சுற்றில் பூட்டப்பட்டது • அடுத்த சுற்றில் அனுப்பலாம்"
+                                else "🔒 Locked for your 1st round • Passable next round"
                             isSelected ->
                                 if (isTamil) "✓ அடுத்தவருக்கு அனுப்பப்படும்"
                                 else "✓ Will be passed to next player"
                             else ->
-                                if (isTamil) "🔓 திறக்கப்பட்டது! தட்டினால் அனுப்பலாம் (கைவசம் வைக்கலாம்)"
-                                else "🔓 Unlocked! Tap to select & pass (or keep in hand)"
+                                if (isTamil) "🔓 திறக்கப்பட்டது! தட்டினால் அனுப்பலாம்"
+                                else "🔓 Unlocked! Tap to select & pass"
                         },
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -653,6 +650,8 @@ fun BoostTokenInHandCard(
                     )
                 }
             }
+
+            Spacer(Modifier.width(8.dp))
 
             // Selection toggle pill
             Box(
@@ -680,7 +679,9 @@ fun BoostTokenInHandCard(
                     },
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black,
-                    color = if (isLocked) Color.Gray else if (isSelected) InkBrown else WarmBrown
+                    color = if (isLocked) Color.Gray else if (isSelected) InkBrown else WarmBrown,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
