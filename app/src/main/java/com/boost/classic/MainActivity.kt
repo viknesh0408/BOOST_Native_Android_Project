@@ -29,6 +29,7 @@ import androidx.core.view.WindowCompat
 import com.boost.classic.core.engine.GamePhase
 import com.boost.classic.notifications.BoostNotificationScheduler
 import com.boost.classic.ui.components.CartoonButton
+import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.screens.*
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.LocalGameViewModel
@@ -139,6 +140,7 @@ fun MainAppNavHost(
     onDeepLinkHandled: () -> Unit = {}
 ) {
     var currentRoute by remember { mutableStateOf(ScreenRoute.SPLASH) }
+    var showExitAppConfirm by remember { mutableStateOf(false) }
     val isTamil by localViewModel.isTamil.collectAsState()
     val localGameState by localViewModel.gameState.collectAsState()
     val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
@@ -192,8 +194,8 @@ fun MainAppNavHost(
         }
     }
 
-    // Handle mobile Back button: go 1 step back instead of closing the app
-    BackHandler(enabled = currentRoute != ScreenRoute.MENU && currentRoute != ScreenRoute.SPLASH) {
+    // Handle mobile Back button: go 1 step back or ask exit confirmation on Main Menu
+    BackHandler(enabled = currentRoute != ScreenRoute.SPLASH) {
         when (currentRoute) {
             ScreenRoute.LOCAL_SETUP -> {
                 currentRoute = ScreenRoute.MENU
@@ -219,8 +221,10 @@ fun MainAppNavHost(
             ScreenRoute.SETTINGS -> {
                 currentRoute = ScreenRoute.MENU
             }
-            ScreenRoute.SPLASH,
-            ScreenRoute.MENU -> Unit
+            ScreenRoute.MENU -> {
+                showExitAppConfirm = true
+            }
+            ScreenRoute.SPLASH -> Unit
         }
     }
 
@@ -453,6 +457,20 @@ fun MainAppNavHost(
                         }
                     }
                 }
+            )
+        }
+
+        if (showExitAppConfirm) {
+            ConfirmLeaveDialog(
+                title = if (isTamil) "செயலியிலிருந்து வெளியேறவா?" else "Exit Boost?",
+                message = if (isTamil) "நீங்கள் Boost செயலியை மூட விரும்புகிறீர்களா?" else "Are you sure you want to exit the game?",
+                confirmText = if (isTamil) "வெளியேறு" else "EXIT",
+                cancelText = if (isTamil) "தொடரவும்" else "STAY",
+                onConfirm = {
+                    showExitAppConfirm = false
+                    (context as? Activity)?.finish()
+                },
+                onDismiss = { showExitAppConfirm = false }
             )
         }
     }
