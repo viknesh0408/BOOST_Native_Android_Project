@@ -83,3 +83,11 @@ data class WebSocketVoiceMessage(
     @SerializedName("sessionToken") val sessionToken: String,
     @SerializedName("audioBase64") val audioBase64: String
 )
+
+data class AppUpdateInfo(
+    @SerializedName("latestVersionCode") val latestVersionCode: Int,
+    @SerializedName("latestVersionName") val latestVersionName: String,
+    @SerializedName("downloadUrl") val downloadUrl: String,
+    @SerializedName("releaseNotes") val releaseNotes: String,
+    @SerializedName("forceUpdate") val forceUpdate: Boolean = false
+)

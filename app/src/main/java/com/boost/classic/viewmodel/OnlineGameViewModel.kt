@@ -46,6 +46,12 @@ class OnlineGameViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
+    val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
+
+    private val _updateCheckStatus = MutableStateFlow<String?>(null)
+    val updateCheckStatus: StateFlow<String?> = _updateCheckStatus.asStateFlow()
+
     private val voiceChatManager = VoiceChatManager()
 
     private val _isMicEnabled = MutableStateFlow(false)
@@ -110,6 +116,29 @@ class OnlineGameViewModel(
                 onResult(false, err.message ?: "Could not reach server")
             }
         }
+    }
+
+    fun checkForAppUpdate(currentVersionCode: Int, manual: Boolean = false) {
+        viewModelScope.launch {
+            if (manual) _updateCheckStatus.value = "Checking..."
+            val result = apiClient.checkAppUpdate()
+            result.onSuccess { info ->
+                if (info.latestVersionCode > currentVersionCode) {
+                    _availableUpdate.value = info
+                    _updateCheckStatus.value = "Update v${info.latestVersionName} available!"
+                } else if (manual) {
+                    _updateCheckStatus.value = "You're on the latest version!"
+                }
+            }.onFailure {
+                if (manual) {
+                    _updateCheckStatus.value = "Unable to check right now"
+                }
+            }
+        }
+    }
+
+    fun dismissAppUpdate() {
+        _availableUpdate.value = null
     }
 
     fun createRoom(displayName: String, customActors: List<String>? = null) {

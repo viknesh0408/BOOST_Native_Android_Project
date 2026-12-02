@@ -26,10 +26,33 @@ public class RoomRestController {
     public ResponseEntity<Map<String, Object>> health() {
         Map<String, Object> status = new HashMap<>();
         status.put("status", "UP");
-        status.put("game", "BOOST Classic");
-        status.put("version", "1.0");
+        status.put("game", "Boost");
+        status.put("version", "1.1");
         status.put("timestamp", System.currentTimeMillis());
         return ResponseEntity.ok(status);
+    }
+
+    @GetMapping("/app-version")
+    public ResponseEntity<Map<String, Object>> appVersion() {
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "2"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.1");
+        String downloadUrl = System.getenv().getOrDefault(
+                "APP_DOWNLOAD_URL",
+                "https://github.com/viknesh0408/BOOST_Native_Android_Project/raw/main/BOOST-Classic-debug.apk"
+        );
+        String releaseNotes = System.getenv().getOrDefault(
+                "APP_RELEASE_NOTES",
+                "New: Multiplayer Voice Chat (Loudspeaker), Classic Cartoon UI & Minimal Sound Effects!"
+        );
+        boolean forceUpdate = Boolean.parseBoolean(System.getenv().getOrDefault("APP_FORCE_UPDATE", "false"));
+
+        Map<String, Object> info = new HashMap<>();
+        info.put("latestVersionCode", latestCode);
+        info.put("latestVersionName", latestName);
+        info.put("downloadUrl", downloadUrl);
+        info.put("releaseNotes", releaseNotes);
+        info.put("forceUpdate", forceUpdate);
+        return ResponseEntity.ok(info);
     }
 
     @PostMapping("/rooms")

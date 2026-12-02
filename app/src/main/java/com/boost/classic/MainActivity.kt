@@ -2,7 +2,9 @@ package com.boost.classic
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,17 +13,23 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.boost.classic.core.engine.GamePhase
 import com.boost.classic.notifications.BoostNotificationScheduler
+import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.screens.*
-import com.boost.classic.ui.theme.BoostTheme
+import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.LocalGameViewModel
 import com.boost.classic.viewmodel.OnlineGameViewModel
 
@@ -88,6 +96,14 @@ fun MainAppNavHost(
     val isTamil by localViewModel.isTamil.collectAsState()
     val localGameState by localViewModel.gameState.collectAsState()
     val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
+    val availableUpdate by onlineViewModel.availableUpdate.collectAsState()
+    val updateCheckStatus by onlineViewModel.updateCheckStatus.collectAsState()
+    val context = LocalContext.current
+
+    // Check for a newer app update in the background on startup
+    LaunchedEffect(Unit) {
+        onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = false)
+    }
 
     // Dynamically adjust status bar & navigation bar icon colors for every screen
     val view = LocalView.current
@@ -287,11 +303,88 @@ fun MainAppNavHost(
             ScreenRoute.SETTINGS -> {
                 SettingsScreen(
                     isTamil = isTamil,
+                    updateCheckStatus = updateCheckStatus,
+                    onCheckForUpdate = {
+                        onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = true)
+                    },
                     onToggleLanguage = { localViewModel.toggleLanguage() },
                     onHowToPlay = { currentRoute = ScreenRoute.HOW_TO_PLAY },
                     onBack = { currentRoute = ScreenRoute.MENU }
                 )
             }
+        }
+
+        // In-game New Update Available Dialog
+        val update = availableUpdate
+        if (update != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!update.forceUpdate) onlineViewModel.dismissAppUpdate()
+                },
+                containerColor = LightCream,
+                shape = RoundedCornerShape(22.dp),
+                title = {
+                    Text(
+                        text = if (isTamil) {
+                            "🚀 புதிய பதிப்பு தயார்! (v${update.latestVersionName})"
+                        } else {
+                            "🚀 New Update Available! (v${update.latestVersionName})"
+                        },
+                        fontWeight = FontWeight.Black,
+                        fontSize = 18.sp,
+                        color = InkBrown
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = if (isTamil) {
+                                "புதிய அம்சங்களுடன் Boost மேம்படுத்தப்பட்டுள்ளது:"
+                            } else {
+                                "A new version of Boost is ready to download:"
+                            },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = WarmBrown
+                        )
+                        Text(
+                            text = update.releaseNotes,
+                            fontSize = 13.sp,
+                            color = InkBrown,
+                            lineHeight = 18.sp
+                        )
+                    }
+                },
+                confirmButton = {
+                    CartoonButton(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl))
+                            context.startActivity(intent)
+                            if (!update.forceUpdate) onlineViewModel.dismissAppUpdate()
+                        },
+                        containerColor = GoldenYellow,
+                        contentColor = InkBrown,
+                        height = 44.dp
+                    ) {
+                        Text(
+                            text = if (isTamil) "இப்போது புதுப்பி" else "Update Now",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp
+                        )
+                    }
+                },
+                dismissButton = {
+                    if (!update.forceUpdate) {
+                        TextButton(onClick = { onlineViewModel.dismissAppUpdate() }) {
+                            Text(
+                                text = if (isTamil) "பிறகு" else "Later",
+                                color = WarmBrown,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            )
         }
     }
 }

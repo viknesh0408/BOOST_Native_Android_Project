@@ -55,6 +55,15 @@ class BoostApiClient(
             }
         }
 
+    suspend fun checkAppUpdate(): Result<AppUpdateInfo> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/app-version")
+                .get()
+                .build()
+            executeRequest(request, AppUpdateInfo::class.java)
+        }
+
     suspend fun createRoom(displayName: String, customActors: List<String>? = null): Result<CreateRoomResponse> =
         withContext(Dispatchers.IO) {
             val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors)).toRequestBody(jsonMedia)

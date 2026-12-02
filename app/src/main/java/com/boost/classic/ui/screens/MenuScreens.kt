@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.boost.classic.BuildConfig
 import com.boost.classic.ui.components.SettingsPrefs
 import com.boost.classic.ui.components.cartoonSurface
 import com.boost.classic.ui.i18n.BoostStrings
@@ -427,7 +428,7 @@ fun MainMenuScreen(
 
         // ── Classic Vintage Footer ───────────────────────────────────────────
         Text(
-            text = "✦  Boost · v1.0 · YuvinaTech  ✦",
+            text = "✦  Boost · v${BuildConfig.VERSION_NAME} · YuvinaTech  ✦",
             fontSize = 11.sp,
             color = WarmBrown.copy(alpha = 0.6f),
             fontWeight = FontWeight.Bold,
@@ -757,6 +758,8 @@ fun HowToPlayScreen(
 @Composable
 fun SettingsScreen(
     isTamil: Boolean,
+    updateCheckStatus: String? = null,
+    onCheckForUpdate: () -> Unit = {},
     onToggleLanguage: () -> Unit,
     onHowToPlay: () -> Unit,
     onBack: () -> Unit
@@ -883,6 +886,27 @@ fun SettingsScreen(
                         )
                     }
                 }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                SettingsRow(
+                    icon     = "🔄",
+                    title    = if (isTamil) "புதிய பதிப்பைச் சரிபார்" else "Check for Updates",
+                    subtitle = updateCheckStatus ?: (if (isTamil) "தற்போதைய பதிப்பு: v${BuildConfig.VERSION_NAME}" else "Current version: v${BuildConfig.VERSION_NAME}")
+                ) {
+                    Button(
+                        onClick = onCheckForUpdate,
+                        shape  = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = WarmBrown)
+                    ) {
+                        Text(
+                            text = if (isTamil) "சரிபார்" else "CHECK",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White
+                        )
+                    }
+                }
             }
         }
 
@@ -902,7 +926,7 @@ fun SettingsScreen(
                 Text("ℹ️", fontSize = 20.sp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("Boost v1.0 · YuvinaTech", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
+                    Text("Boost v${BuildConfig.VERSION_NAME} · YuvinaTech", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
                     Text(
                         text = if (isTamil) "90'கள் தமிழ் குழந்தைகளின் ஆட்டம்" else "Tamil Children's Classic Game from the '90s",
                         fontSize = 11.sp,
