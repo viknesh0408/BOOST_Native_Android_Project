@@ -46,6 +46,16 @@ class OnlineGameViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val voiceChatManager = VoiceChatManager()
+
+    private val _isMicEnabled = MutableStateFlow(false)
+    val isMicEnabled: StateFlow<Boolean> = _isMicEnabled.asStateFlow()
+
+    private val _isSpeakerEnabled = MutableStateFlow(true)
+    val isSpeakerEnabled: StateFlow<Boolean> = _isSpeakerEnabled.asStateFlow()
+
+    val activeSpeakers: StateFlow<Map<String, String>> = voiceChatManager.activeSpeakers
+
     init {
         stompClient.onConnected = {
             _connectionStatus.value = "Connected"
@@ -54,6 +64,8 @@ class OnlineGameViewModel(
             if (code != null) {
                 // Subscribe to public room broadcasts
                 stompClient.subscribe("/topic/room/$code/public")
+                // Subscribe to voice chat channel
+                stompClient.subscribe("/topic/room/$code/voice")
                 // Subscribe to private player secret cards
                 if (pId != null) {
                     stompClient.subscribe("/topic/room/$code/private/$pId")
@@ -71,6 +83,10 @@ class OnlineGameViewModel(
 
         stompClient.onPrivateStateReceived = { state ->
             _privatePlayerState.value = state
+        }
+
+        stompClient.onVoicePacketReceived = { packet ->
+            voiceChatManager.playRemotePacket(packet, _myPlayerId.value)
         }
 
         stompClient.onError = { error ->
@@ -258,7 +274,33 @@ class OnlineGameViewModel(
         stompClient.sendAction("/app/room/$code/stack-hand", token)
     }
 
+    fun setMicEnabled(enabled: Boolean) {
+        if (enabled) {
+            val code = _roomCode.value ?: return
+            val token = _sessionToken.value ?: return
+            val myId = _myPlayerId.value
+            val myName = _publicRoomState.value?.players?.find { it.id == myId }?.displayName ?: "You"
+            _isMicEnabled.value = true
+            voiceChatManager.startCapture(myId, myName) { encodedFrame ->
+                val activeCode = _roomCode.value ?: return@startCapture
+                val activeToken = _sessionToken.value ?: return@startCapture
+                stompClient.sendVoicePacket("/app/room/$activeCode/voice", activeToken, encodedFrame)
+            }
+        } else {
+            _isMicEnabled.value = false
+            voiceChatManager.stopCapture()
+        }
+    }
+
+    fun toggleSpeaker() {
+        val next = !_isSpeakerEnabled.value
+        _isSpeakerEnabled.value = next
+        voiceChatManager.setSpeakerEnabled(next)
+    }
+
     fun leaveRoom() {
+        _isMicEnabled.value = false
+        voiceChatManager.releaseAll()
         stompClient.disconnect()
         _publicRoomState.value = null
         _privatePlayerState.value = null
@@ -271,6 +313,7 @@ class OnlineGameViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        voiceChatManager.releaseAll()
         stompClient.disconnect()
     }
 }

@@ -15,6 +15,7 @@ class BoostStompClient(
     var onDisconnected: (() -> Unit)? = null
     var onPublicStateReceived: ((PublicRoomState) -> Unit)? = null
     var onPrivateStateReceived: ((PrivatePlayerState) -> Unit)? = null
+    var onVoicePacketReceived: ((VoicePacket) -> Unit)? = null
     var onError: ((String) -> Unit)? = null
 
     fun connect(wsUrl: String) {
@@ -59,7 +60,10 @@ class BoostStompClient(
                 if (bodyIndex != -1) {
                     val rawBody = message.substring(bodyIndex + 2).trimEnd('\u0000', '\n', '\r', ' ')
                     try {
-                        if (destination.contains("/public")) {
+                        if (destination.contains("/voice")) {
+                            val packet = gson.fromJson(rawBody, VoicePacket::class.java)
+                            onVoicePacketReceived?.invoke(packet)
+                        } else if (destination.contains("/public")) {
                             val state = gson.fromJson(rawBody, PublicRoomState::class.java)
                             onPublicStateReceived?.invoke(state)
                         } else if (destination.contains("/private")) {
@@ -92,6 +96,16 @@ class BoostStompClient(
         passBoostToken: Boolean = false
     ) {
         val payload = gson.toJson(WebSocketActionMessage(sessionToken = sessionToken, cardId = cardId, passBoostToken = passBoostToken))
+        val frame = "SEND\ndestination:$destination\ncontent-type:application/json\n\n$payload\u0000"
+        webSocket?.send(frame)
+    }
+
+    fun sendVoicePacket(
+        destination: String,
+        sessionToken: String,
+        audioBase64: String
+    ) {
+        val payload = gson.toJson(WebSocketVoiceMessage(sessionToken = sessionToken, audioBase64 = audioBase64))
         val frame = "SEND\ndestination:$destination\ncontent-type:application/json\n\n$payload\u0000"
         webSocket?.send(frame)
     }

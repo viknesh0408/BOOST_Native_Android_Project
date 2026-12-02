@@ -902,3 +902,132 @@ fun PlayerTurnStrip(
         }
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Multiplayer Voice Chat Bar (Mic, Speaker & Live Speaking Indicator)
+// ─────────────────────────────────────────────────────────────────────────────
+@Composable
+fun VoiceChatBar(
+    isMicEnabled: Boolean,
+    isSpeakerEnabled: Boolean,
+    activeSpeakers: Map<String, String>,
+    isTamil: Boolean = false,
+    onToggleMic: (Boolean) -> Unit,
+    onToggleSpeaker: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val micPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            onToggleMic(true)
+        }
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .cartoonSurface(
+                cornerRadius = 16.dp,
+                borderWidth = 2.dp,
+                borderColor = InkBrown,
+                shadowOffset = 3.dp,
+                backgroundColor = Color.White
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Mic toggle pill
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isMicEnabled) SuccessGreen else PaperLight)
+                    .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                    .clickable {
+                        SoundEffects.playButtonTap(context)
+                        if (isMicEnabled) {
+                            onToggleMic(false)
+                        } else {
+                            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.RECORD_AUDIO
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                onToggleMic(true)
+                            } else {
+                                micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = if (isMicEnabled) {
+                        if (isTamil) "🎙️ மைக் ON" else "🎙️ MIC ON"
+                    } else {
+                        if (isTamil) "🔇 மைக் OFF" else "🔇 MIC OFF"
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = if (isMicEnabled) Color.White else InkBrown
+                )
+            }
+
+            // Speaker toggle pill
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isSpeakerEnabled) PaperBeige else Color(0xFFEEEEEE))
+                    .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                    .clickable {
+                        SoundEffects.playButtonTap(context)
+                        onToggleSpeaker()
+                    }
+                    .padding(horizontal = 9.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = if (isSpeakerEnabled) "🔊" else "🔈",
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        // Live speaker status
+        val speakingNames = activeSpeakers.values.toList()
+        if (speakingNames.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.padding(start = 8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(SuccessGreen)
+                )
+                Text(
+                    text = speakingNames.joinToString(", "),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = SuccessGreen,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Text(
+                text = if (isTamil) "குரல் அரட்டை" else "Voice Chat",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = WarmBrown.copy(alpha = 0.6f)
+            )
+        }
+    }
+}

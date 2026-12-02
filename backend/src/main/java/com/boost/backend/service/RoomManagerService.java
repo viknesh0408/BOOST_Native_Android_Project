@@ -2,6 +2,7 @@ package com.boost.backend.service;
 
 import com.boost.backend.dto.PrivatePlayerStateDto;
 import com.boost.backend.dto.PublicRoomStateDto;
+import com.boost.backend.dto.VoicePacketDto;
 import com.boost.backend.engine.AuthoritativeGameEngine;
 import com.boost.backend.model.GameRoom;
 import com.boost.backend.model.Player;
@@ -156,6 +157,33 @@ public class RoomManagerService {
         gameEngine.submitHandStack(room, player.getId());
 
         broadcastPublicState(room);
+    }
+
+    /**
+     * Relays low-latency voice packets to all players in the room.
+     * Intentionally non-synchronized so audio frames never block card-passing operations.
+     */
+    public void relayVoicePacket(String roomCode, VoicePacketDto incoming) {
+        if (incoming == null || incoming.getSessionToken() == null || incoming.getAudioBase64() == null) {
+            return;
+        }
+        String normalizedCode = roomCode.trim().toUpperCase();
+        GameRoom room = roomsByCode.get(normalizedCode);
+        if (room == null) return;
+
+        Player sender = room.findBySessionToken(incoming.getSessionToken()).orElse(null);
+        if (sender == null) return;
+
+        // Guard against oversized payloads (max ~32KB base64 per audio frame)
+        if (incoming.getAudioBase64().length() > 32768) return;
+
+        VoicePacketDto outgoing = new VoicePacketDto(
+                sender.getId(),
+                sender.getDisplayName(),
+                incoming.getAudioBase64(),
+                System.currentTimeMillis()
+        );
+        messagingTemplate.convertAndSend("/topic/room/" + room.getRoomCode() + "/voice", outgoing);
     }
 
     public synchronized Player reconnect(String sessionToken) {

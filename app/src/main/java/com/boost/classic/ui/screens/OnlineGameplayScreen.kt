@@ -32,6 +32,7 @@ import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
 import com.boost.classic.ui.components.SoundEffects
+import com.boost.classic.ui.components.VoiceChatBar
 import com.boost.classic.ui.components.triggerBoostShoutVibration
 import com.boost.classic.ui.components.triggerStackTapVibration
 import com.boost.classic.ui.components.triggerTurnVibration
@@ -50,6 +51,9 @@ fun OnlineGameplayScreen(
     val selectedCardId by viewModel.selectedCardId.collectAsState()
     val isBoostTokenSelected by viewModel.isBoostTokenSelected.collectAsState()
     val myPlayerId by viewModel.myPlayerId.collectAsState()
+    val isMicEnabled by viewModel.isMicEnabled.collectAsState()
+    val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
+    val activeSpeakers by viewModel.activeSpeakers.collectAsState()
 
     val context = LocalContext.current
     val myPlayer = publicState.players.find { it.id == myPlayerId }
@@ -126,7 +130,19 @@ fun OnlineGameplayScreen(
             isLocked = publicState.isBoostTokenLocked()
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
+
+        // Voice Chat Bar
+        VoiceChatBar(
+            isMicEnabled = isMicEnabled,
+            isSpeakerEnabled = isSpeakerEnabled,
+            activeSpeakers = activeSpeakers,
+            isTamil = isTamil,
+            onToggleMic = { viewModel.setMicEnabled(it) },
+            onToggleSpeaker = { viewModel.toggleSpeaker() }
+        )
+
+        Spacer(Modifier.height(10.dp))
 
         // Active Players Turn Strip
         PlayerTurnStrip(
@@ -366,6 +382,9 @@ fun OnlineBoostAndStackingScreen(
 ) {
     val context = LocalContext.current
     val myPlayerId by viewModel.myPlayerId.collectAsState()
+    val isMicEnabled by viewModel.isMicEnabled.collectAsState()
+    val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
+    val activeSpeakers by viewModel.activeSpeakers.collectAsState()
     val hasStacked = publicState.handStackOrder.contains(myPlayerId)
     val winner = publicState.players.find { it.id == publicState.winnerPlayerId }
 
@@ -422,7 +441,18 @@ fun OnlineBoostAndStackingScreen(
             }
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
+
+        VoiceChatBar(
+            isMicEnabled = isMicEnabled,
+            isSpeakerEnabled = isSpeakerEnabled,
+            activeSpeakers = activeSpeakers,
+            isTamil = isTamil,
+            onToggleMic = { viewModel.setMicEnabled(it) },
+            onToggleSpeaker = { viewModel.toggleSpeaker() }
+        )
+
+        Spacer(Modifier.height(14.dp))
 
         // Stack button for current player
         if (!hasStacked && publicState.status != "COMPLETED") {

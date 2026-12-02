@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.boost.classic.data.network.PublicPlayer
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
+import com.boost.classic.ui.components.VoiceChatBar
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.OnlineGameViewModel
 import kotlinx.coroutines.launch
@@ -53,6 +54,9 @@ fun OnlineLobbyScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val myPlayerId by viewModel.myPlayerId.collectAsState()
+    val isMicEnabled by viewModel.isMicEnabled.collectAsState()
+    val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
+    val activeSpeakers by viewModel.activeSpeakers.collectAsState()
 
     var displayName by remember { 
         mutableStateOf(prefs.getString("display_name", "Player 1") ?: "Player 1") 
@@ -296,7 +300,19 @@ fun OnlineLobbyScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
+
+            // Voice Chat Bar
+            VoiceChatBar(
+                isMicEnabled = isMicEnabled,
+                isSpeakerEnabled = isSpeakerEnabled,
+                activeSpeakers = activeSpeakers,
+                isTamil = isTamil,
+                onToggleMic = { viewModel.setMicEnabled(it) },
+                onToggleSpeaker = { viewModel.toggleSpeaker() }
+            )
+
+            Spacer(Modifier.height(10.dp))
 
             // Player List
             val players = publicState?.players ?: emptyList()

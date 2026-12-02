@@ -71,3 +71,15 @@ data class WebSocketActionMessage(
     @SerializedName("cardId") val cardId: String? = null,
     @SerializedName("passBoostToken") val passBoostToken: Boolean = false
 )
+
+data class VoicePacket(
+    @SerializedName("senderPlayerId") val senderPlayerId: String,
+    @SerializedName("senderName") val senderName: String,
+    @SerializedName("audioBase64") val audioBase64: String,
+    @SerializedName("timestamp") val timestamp: Long
+)
+
+data class WebSocketVoiceMessage(
+    @SerializedName("sessionToken") val sessionToken: String,
+    @SerializedName("audioBase64") val audioBase64: String
+)
