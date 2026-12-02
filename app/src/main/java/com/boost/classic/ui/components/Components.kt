@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -23,9 +24,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +38,122 @@ import androidx.compose.ui.unit.sp
 import com.boost.classic.core.engine.Card
 import com.boost.classic.core.engine.Player
 import com.boost.classic.ui.theme.*
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Classic Cartoon UI Building Blocks (Bold Ink Outlines & Bouncy 3D Pop)
+// ─────────────────────────────────────────────────────────────────────────────
+fun Modifier.cartoonSurface(
+    cornerRadius: Dp = 18.dp,
+    borderWidth: Dp = 2.5.dp,
+    borderColor: Color = InkBrown,
+    shadowOffset: Dp = 4.dp,
+    backgroundColor: Color = Color.White
+): Modifier = this
+    .drawBehind {
+        val radiusPx = cornerRadius.toPx()
+        val offsetPx = shadowOffset.toPx()
+        drawRoundRect(
+            color = borderColor,
+            topLeft = Offset(0f, offsetPx),
+            size = size,
+            cornerRadius = CornerRadius(radiusPx, radiusPx)
+        )
+    }
+    .clip(RoundedCornerShape(cornerRadius))
+    .background(backgroundColor)
+    .border(borderWidth, borderColor, RoundedCornerShape(cornerRadius))
+
+@Composable
+fun CartoonCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = Color.White,
+    borderColor: Color = InkBrown,
+    cornerRadius: Dp = 18.dp,
+    shadowOffset: Dp = 4.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .cartoonSurface(
+                cornerRadius = cornerRadius,
+                borderColor = borderColor,
+                shadowOffset = shadowOffset,
+                backgroundColor = containerColor
+            ),
+        content = content
+    )
+}
+
+@Composable
+fun CartoonButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = WarmBrown,
+    contentColor: Color = Color.White,
+    borderColor: Color = InkBrown,
+    cornerRadius: Dp = 16.dp,
+    height: Dp = 54.dp,
+    content: @Composable RowScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressOffset by animateDpAsState(
+        targetValue = if (isPressed && enabled) 3.dp else 0.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "cartoonBtnPress"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.98f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "cartoonBtnScale"
+    )
+
+    val activeBg = if (enabled) containerColor else Color(0xFFD6CFC2)
+    val activeBorder = if (enabled) borderColor else Color(0xFF9E9689)
+    val activeContent = if (enabled) contentColor else Color(0xFF7D7568)
+
+    Box(
+        modifier = modifier
+            .height(height)
+            .scale(scale)
+            .drawBehind {
+                val radiusPx = cornerRadius.toPx()
+                val shadowPx = (4.dp - pressOffset).coerceAtLeast(0.dp).toPx()
+                if (shadowPx > 0f) {
+                    drawRoundRect(
+                        color = activeBorder,
+                        topLeft = Offset(0f, shadowPx),
+                        size = size,
+                        cornerRadius = CornerRadius(radiusPx, radiusPx)
+                    )
+                }
+            }
+            .graphicsLayer { translationY = pressOffset.toPx() }
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(activeBg)
+            .border(2.5.dp, activeBorder, RoundedCornerShape(cornerRadius))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides activeContent
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                content = content
+            )
+        }
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Cut Paper Slip Shape (serrated scissor-cut top & bottom edges)
@@ -85,14 +204,19 @@ fun FoldedCardView(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "cardElevation"
     )
-    // Animated scale (subtle lift when selected)
+    // Animated scale + playful cartoon tilt when selected
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.05f else 1f,
+        targetValue = if (isSelected) 1.07f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "cardScale"
     )
+    val tilt by animateFloatAsState(
+        targetValue = if (isSelected) -2.2f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "cardTilt"
+    )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) BrightGold else Color(0xFFD2B47A),
+        targetValue = if (isSelected) BrightGold else InkBrown,
         animationSpec = tween(200),
         label = "cardBorder"
     )
@@ -104,6 +228,7 @@ fun FoldedCardView(
         modifier = modifier
             .height(cardHeight)
             .scale(scale)
+            .rotate(tilt)
             .shadow(elevation, CutPaperSlipShape)
             .clip(CutPaperSlipShape)
             .background(
@@ -148,7 +273,7 @@ fun FoldedCardView(
                 )
             }
             .border(
-                width = if (isSelected) 2.5.dp else 1.2.dp,
+                width = if (isSelected) 3.dp else 1.8.dp,
                 color = borderColor,
                 shape = CutPaperSlipShape
             )
@@ -259,7 +384,15 @@ fun BoostTokenBadge(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(if (isLocked) 2.dp else 8.dp, RoundedCornerShape(16.dp))
+            .drawBehind {
+                val radiusPx = 16.dp.toPx()
+                drawRoundRect(
+                    color = InkBrown,
+                    topLeft = Offset(0f, 3.dp.toPx()),
+                    size = size,
+                    cornerRadius = CornerRadius(radiusPx, radiusPx)
+                )
+            }
             .clip(RoundedCornerShape(16.dp))
             .background(
                 Brush.horizontalGradient(
@@ -270,9 +403,10 @@ fun BoostTokenBadge(
                     }
                 )
             )
-            .then(
-                if (!isLocked) Modifier.border(2.dp, unlockedBorderColor, RoundedCornerShape(16.dp))
-                else Modifier
+            .border(
+                width = 2.5.dp,
+                color = if (!isLocked) unlockedBorderColor else InkBrown,
+                shape = RoundedCornerShape(16.dp)
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -713,8 +847,8 @@ fun PlayerTurnStrip(
                             }
                         )
                         .border(
-                            width = if (isPlaying) 2.5.dp else 1.dp,
-                            color = if (isPlaying) activeBorderColor else PaperBorder.copy(alpha = 0.5f),
+                            width = if (isPlaying) 2.5.dp else 1.8.dp,
+                            color = if (isPlaying) activeBorderColor else InkBrown.copy(alpha = 0.7f),
                             shape = RoundedCornerShape(14.dp)
                         )
                         .padding(horizontal = 12.dp, vertical = 8.dp),

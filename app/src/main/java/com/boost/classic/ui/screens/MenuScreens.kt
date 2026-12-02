@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,12 +24,14 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.ui.components.SettingsPrefs
+import com.boost.classic.ui.components.cartoonSurface
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
 import kotlinx.coroutines.delay
@@ -274,15 +277,40 @@ fun MainMenuScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            // Fanned classic paper slips peeking above the crest
+            // Fanned classic cartoon paper slips peeking above the crest
+            val slipBob1 by infiniteTransition.animateFloat(
+                initialValue = -3f,
+                targetValue  = 3f,
+                animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "slipBob1"
+            )
+            val slipBob2 by infiniteTransition.animateFloat(
+                initialValue = 3f,
+                targetValue  = -4f,
+                animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "slipBob2"
+            )
             Row(
                 horizontalArrangement = Arrangement.spacedBy((-10).dp),
                 verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(bottom = 10.dp)
             ) {
-                ClassicMiniSlip(label = "Ajith", rotationDeg = -11f)
-                ClassicMiniSlip(label = "☕", rotationDeg = 0f, isHighlighted = true)
-                ClassicMiniSlip(label = "Vijay", rotationDeg = 11f)
+                ClassicMiniSlip(
+                    label = "Ajith",
+                    rotationDeg = -11f,
+                    modifier = Modifier.graphicsLayer { translationY = slipBob1.dp.toPx() }
+                )
+                ClassicMiniSlip(
+                    label = "☕",
+                    rotationDeg = 0f,
+                    isHighlighted = true,
+                    modifier = Modifier.graphicsLayer { translationY = slipBob2.dp.toPx() }
+                )
+                ClassicMiniSlip(
+                    label = "Vijay",
+                    rotationDeg = 11f,
+                    modifier = Modifier.graphicsLayer { translationY = slipBob1.dp.toPx() }
+                )
             }
 
             // Double-framed vintage BOOST! crest
@@ -413,20 +441,21 @@ fun MainMenuScreen(
 private fun ClassicMiniSlip(
     label: String,
     rotationDeg: Float,
-    isHighlighted: Boolean = false
+    isHighlighted: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .rotate(rotationDeg)
-            .shadow(4.dp, RoundedCornerShape(8.dp))
+            .shadow(5.dp, RoundedCornerShape(8.dp))
             .clip(RoundedCornerShape(8.dp))
             .background(
                 if (isHighlighted) Brush.verticalGradient(listOf(Color(0xFFFFF8E1), Color(0xFFFFD54F)))
                 else Brush.verticalGradient(listOf(PaperLight, PaperBeige))
             )
             .border(
-                width = 1.dp,
-                color = if (isHighlighted) BrightGold else PaperBorder,
+                width = 2.dp,
+                color = InkBrown,
                 shape = RoundedCornerShape(8.dp)
             )
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -456,27 +485,36 @@ fun MenuCardButton(
     item: MenuItemData,
     modifier: Modifier = Modifier
 ) {
-    var pressed by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue  = if (pressed) 0.97f else 1f,
-        animationSpec = tween(80),
+        targetValue  = if (isPressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label        = "menuBtnScale"
     )
-    val interactionSource = remember { MutableInteractionSource() }
+    val pressOffset by animateDpAsState(
+        targetValue = if (isPressed) 3.dp else 0.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "menuBtnPress"
+    )
 
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .shadow(4.dp, RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
-            .clickable {
-                pressed = true
-                item.onClick()
-            },
-        shape  = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(0.dp)
+            .graphicsLayer { translationY = pressOffset.toPx() }
+            .cartoonSurface(
+                cornerRadius = 18.dp,
+                borderWidth = 2.5.dp,
+                borderColor = InkBrown,
+                shadowOffset = if (isPressed) 1.dp else 4.dp,
+                backgroundColor = Color.White
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = item.onClick
+            )
     ) {
         Row(
             modifier = Modifier
@@ -484,7 +522,7 @@ fun MenuCardButton(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icon box
+            // Cartoon icon box
             Box(
                 modifier = Modifier
                     .size(52.dp)
@@ -492,7 +530,7 @@ fun MenuCardButton(
                     .background(
                         Brush.linearGradient(listOf(PaperBeige, Color(0xFFFFEDA0)))
                     )
-                    .border(1.dp, PaperBorder, RoundedCornerShape(14.dp)),
+                    .border(2.dp, InkBrown, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = item.icon, fontSize = 26.sp)

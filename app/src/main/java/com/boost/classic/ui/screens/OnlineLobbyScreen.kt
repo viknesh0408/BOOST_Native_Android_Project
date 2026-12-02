@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.data.network.PublicPlayer
+import com.boost.classic.ui.components.CartoonButton
+import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.OnlineGameViewModel
 import kotlinx.coroutines.launch
@@ -135,11 +137,10 @@ fun OnlineLobbyScreen(
 
         if (roomCode == null) {
             // Not in room yet -> Create or Join
-            Card(
+            CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                containerColor = Color.White,
+                cornerRadius = 20.dp
             ) {
                 Column(Modifier.padding(20.dp)) {
                     Text(
@@ -161,14 +162,12 @@ fun OnlineLobbyScreen(
                     )
                     Spacer(Modifier.height(18.dp))
 
-                    Button(
+                    CartoonButton(
                         onClick = { viewModel.createRoom(displayName) },
                         enabled = !isLoading,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = WarmBrown,
+                        height = 52.dp
                     ) {
                         Text(
                             text = if (isLoading) {

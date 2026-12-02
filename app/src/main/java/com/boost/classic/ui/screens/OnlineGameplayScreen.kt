@@ -26,6 +26,8 @@ import com.boost.classic.data.network.PublicPlayer
 import com.boost.classic.data.network.PublicRoomState
 import com.boost.classic.ui.components.BoostTokenBadge
 import com.boost.classic.ui.components.BoostTokenInHandCard
+import com.boost.classic.ui.components.CartoonButton
+import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
@@ -301,23 +303,19 @@ fun OnlineGameplayScreen(
                         BoostStrings.passCardButton(isTamil, nextPlayer?.displayName ?: "Next Player")
                 }
 
-                Button(
+                CartoonButton(
                     onClick = {
                         SoundEffects.playPassCard(context)
                         viewModel.passSelectedCard()
                     },
                     enabled = isPassEnabled,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) GoldenYellow else WarmBrown
-                    ),
-                    shape = RoundedCornerShape(14.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) GoldenYellow else WarmBrown,
+                    contentColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) InkBrown else Color.White,
+                    height = 54.dp
                 ) {
                     Text(
                         text = passButtonText,
-                        color = if (isHoldingToken && isBoostTokenSelected && isMyTurn) InkBrown else Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -326,13 +324,12 @@ fun OnlineGameplayScreen(
                 // If holding 3 matching cards -> SHOUT BOOST! (Only when BOOST token is unlocked)
                 if (!publicState.isBoostTokenLocked() && privateState?.hasThreeMatchingCards == true) {
                     Spacer(Modifier.height(12.dp))
-                    Button(
+                    CartoonButton(
                         onClick = { viewModel.declareBoost() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = GoldenYellow,
+                        contentColor = InkBrown,
+                        height = 56.dp
                     ) {
                         Text(
                             text = BoostStrings.iHaveBoost(isTamil),

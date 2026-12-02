@@ -29,11 +29,14 @@ import com.boost.classic.core.engine.GameState
 import com.boost.classic.core.engine.Player
 import com.boost.classic.ui.components.BoostTokenBadge
 import com.boost.classic.ui.components.BoostTokenInHandCard
+import com.boost.classic.ui.components.CartoonButton
+import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.HandStackPileView
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
 import com.boost.classic.ui.components.SoundEffects
+import com.boost.classic.ui.components.cartoonSurface
 import com.boost.classic.ui.components.triggerBoostShoutVibration
 import com.boost.classic.ui.components.triggerStackTapVibration
 import com.boost.classic.ui.components.triggerTurnVibration
@@ -412,13 +415,12 @@ fun PrivacyHandoffView(
                 lineHeight = 19.sp
             )
             Spacer(Modifier.height(36.dp))
-            Button(
+            CartoonButton(
                 onClick = onReveal,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                shape = RoundedCornerShape(16.dp)
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = GoldenYellow,
+                contentColor = InkBrown,
+                height = 56.dp
             ) {
                 Text(
                     text = BoostStrings.revealHandButton(isTamil, currentPlayer.name),
@@ -539,11 +541,10 @@ fun LocalGameplayScreen(
         Spacer(Modifier.height(14.dp))
 
         // Player's Secret Cards Section
-        Card(
+        CartoonCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+            containerColor = Color.White,
+            cornerRadius = 20.dp
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(
@@ -643,38 +644,33 @@ fun LocalGameplayScreen(
                         BoostStrings.passCardButton(isTamil, nextPlayer.name)
                 }
 
-                Button(
+                CartoonButton(
                     onClick = {
                         SoundEffects.playPassCard(context)
                         viewModel.passSelectedCard()
                     },
                     enabled = isPassEnabled,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isHoldingToken && isBoostTokenSelected) GoldenYellow else WarmBrown
-                    ),
-                    shape = RoundedCornerShape(14.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = if (isHoldingToken && isBoostTokenSelected) GoldenYellow else WarmBrown,
+                    contentColor = if (isHoldingToken && isBoostTokenSelected) InkBrown else Color.White,
+                    height = 54.dp
                 ) {
                     Text(
                         text = passButtonText,
-                        color = if (isHoldingToken && isBoostTokenSelected) InkBrown else Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
                 }
 
-                // BOOST Shout Button (Only available starting Round 2+)
+                // BOOST Shout Button (Only available when BOOST token is unlocked)
                 if (canShoutBoost) {
                     Spacer(Modifier.height(12.dp))
-                    Button(
+                    CartoonButton(
                         onClick = { viewModel.declareBoost(currentPlayer.id) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = GoldenYellow,
+                        contentColor = InkBrown,
+                        height = 56.dp
                     ) {
                         Text(
                             text = BoostStrings.iHaveBoost(isTamil),
