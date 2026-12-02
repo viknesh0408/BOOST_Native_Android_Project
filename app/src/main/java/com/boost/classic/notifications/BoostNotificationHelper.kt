@@ -9,46 +9,80 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.boost.classic.MainActivity
-import com.boost.classic.ui.components.SettingsPrefs
+import com.boost.classic.R
 import java.util.Calendar
 
 /**
- * Schedules and delivers 4 daily BOOST Classic game reminders (10:00, 13:30, 17:30, 20:30).
+ * Schedules and delivers 4 daily BOOST Classic game reminders (10:00, 13:30, 17:30, 20:30)
+ * rotating through 12 English & Tanglish messages.
  */
 object BoostNotificationScheduler {
     const val CHANNEL_ID = "boost_daily_reminders"
     const val EXTRA_SLOT_INDEX = "slot_index"
 
-    private data class DailySlot(val hour: Int, val minute: Int, val title: String, val body: String)
+    private data class DailyTime(val hour: Int, val minute: Int)
+    private data class NotificationMessage(val title: String, val body: String)
 
-    private val DAILY_SLOTS = listOf(
-        DailySlot(
-            hour = 10,
-            minute = 0,
+    private val DAILY_TIMES = listOf(
+        DailyTime(hour = 10, minute = 0),
+        DailyTime(hour = 13, minute = 30),
+        DailyTime(hour = 17, minute = 30),
+        DailyTime(hour = 20, minute = 30)
+    )
+
+    private val NOTIFICATION_POOL = listOf(
+        NotificationMessage(
             title = "☕ Morning BOOST!",
-            body = "Grab a coffee and challenge your friends to a quick BOOST round!"
+            body = "Coffee kudichacha? Friends kooda oru quick BOOST match podalama!"
         ),
-        DailySlot(
-            hour = 13,
-            minute = 30,
-            title = "🃏 Lunch Break Match?",
-            body = "3 matching cards, 1 BOOST token — play a fast local or online game!"
+        NotificationMessage(
+            title = "🃏 3 Matching Cards Ready?",
+            body = "Ajith, Vijay, Rajini — yaaru first BOOST kathura nu paarkalam!"
         ),
-        DailySlot(
-            hour = 17,
-            minute = 30,
-            title = "🔥 Evening Squad Time!",
-            body = "Gather 3–10 friends and see who shouts BOOST! the fastest!"
+        NotificationMessage(
+            title = "🔥 Squad Assemble!",
+            body = "Bore adikkutha? 3–10 friends-a serthu BOOST Classic vilayadunga!"
         ),
-        DailySlot(
-            hour = 20,
-            minute = 30,
-            title = "🏆 Night Classic Round",
-            body = "Ready to score 400+ points? Open BOOST Classic and play now!"
+        NotificationMessage(
+            title = "⚡ Fastest Hand Wins!",
+            body = "Last-la kai vecha 100 pts dhaan! First BOOST kathuna 400+ pts!"
+        ),
+        NotificationMessage(
+            title = "☕ BOOST Token Unlocked!",
+            body = "Token kaiyila irukka? Marakkama next player-ku pass pannunga!"
+        ),
+        NotificationMessage(
+            title = "📱 Pass Phone or Play Online!",
+            body = "Local-la oru phone-layum aadalam, Online-la room create panniyum aadalam!"
+        ),
+        NotificationMessage(
+            title = "🏆 90s Childhood Memories!",
+            body = "School bench paper game vibes! Open BOOST Classic & relive the fun!"
+        ),
+        NotificationMessage(
+            title = "🤝 Hand Stack Challenge!",
+            body = "Yaaru slow-aa kai veikkaranga nu test pannalama? Start a match now!"
+        ),
+        NotificationMessage(
+            title = "🎉 Lunch Break BOOST!",
+            body = "5 mins break irukka? Quick-aa oru round BOOST vilayadunga!"
+        ),
+        NotificationMessage(
+            title = "🌙 Night Time Classic Fun!",
+            body = "Dinner mudinjutha? Family kooda oru classic BOOST match podunga!"
+        ),
+        NotificationMessage(
+            title = "✨ Match 3 & Shout BOOST!",
+            body = "3 same actor papers vandha udane BOOST nu kathunga — stack your hands!"
+        ),
+        NotificationMessage(
+            title = "🚀 Online Room Ready!",
+            body = "6-digit room code share panni friends kooda live-aa vilayadunga!"
         )
     )
 
@@ -68,15 +102,14 @@ object BoostNotificationScheduler {
 
     fun scheduleDailyNotifications(context: Context) {
         createNotificationChannel(context)
-        if (!SettingsPrefs.isNotificationsEnabled(context)) return
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val now = Calendar.getInstance()
 
-        DAILY_SLOTS.forEachIndexed { index, slot ->
+        DAILY_TIMES.forEachIndexed { index, time ->
             val target = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, slot.hour)
-                set(Calendar.MINUTE, slot.minute)
+                set(Calendar.HOUR_OF_DAY, time.hour)
+                set(Calendar.MINUTE, time.minute)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
                 if (!after(now)) {
@@ -94,13 +127,6 @@ object BoostNotificationScheduler {
         }
     }
 
-    fun cancelDailyNotifications(context: Context) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        DAILY_SLOTS.indices.forEach { index ->
-            alarmManager.cancel(buildAlarmPendingIntent(context, index))
-        }
-    }
-
     private fun buildAlarmPendingIntent(context: Context, slotIndex: Int): PendingIntent {
         val intent = Intent(context, BoostNotificationReceiver::class.java).apply {
             action = "com.boost.classic.ACTION_DAILY_REMINDER"
@@ -115,7 +141,6 @@ object BoostNotificationScheduler {
     }
 
     fun showReminderNotification(context: Context, slotIndex: Int) {
-        if (!SettingsPrefs.isNotificationsEnabled(context)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -125,7 +150,10 @@ object BoostNotificationScheduler {
         }
 
         createNotificationChannel(context)
-        val slot = DAILY_SLOTS.getOrElse(slotIndex) { DAILY_SLOTS.first() }
+
+        val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val poolIdx = (dayOfYear * DAILY_TIMES.size + slotIndex) % NOTIFICATION_POOL.size
+        val message = NOTIFICATION_POOL[poolIdx]
 
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -137,17 +165,23 @@ object BoostNotificationScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val smallIcon = if (context.applicationInfo.icon != 0) {
-            context.applicationInfo.icon
-        } else {
-            android.R.drawable.ic_dialog_info
+        val largeIconBitmap = try {
+            BitmapFactory.decodeResource(context.resources, R.drawable.ic_boost_notification_large)
+        } catch (_: Exception) {
+            null
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(smallIcon)
-            .setContentTitle(slot.title)
-            .setContentText(slot.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(slot.body))
+            .setSmallIcon(R.drawable.ic_stat_boost)
+            .setColor(0xFFE7A83E.toInt())
+            .apply {
+                if (largeIconBitmap != null) {
+                    setLargeIcon(largeIconBitmap)
+                }
+            }
+            .setContentTitle(message.title)
+            .setContentText(message.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message.body))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)

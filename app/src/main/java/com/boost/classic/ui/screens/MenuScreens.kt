@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.boost.classic.notifications.BoostNotificationScheduler
 import com.boost.classic.ui.components.SettingsPrefs
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
@@ -635,7 +634,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
     var hapticsEnabled by remember { mutableStateOf(SettingsPrefs.isHapticsEnabled(context)) }
-    var notificationsEnabled by remember { mutableStateOf(SettingsPrefs.isNotificationsEnabled(context)) }
 
     Column(
         modifier = Modifier
@@ -730,28 +728,6 @@ fun SettingsScreen(
                         onCheckedChange = {
                             hapticsEnabled = it
                             SettingsPrefs.setHapticsEnabled(context, it)
-                        },
-                        colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
-                    )
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-
-                SettingsRow(
-                    icon     = "🔔",
-                    title    = if (isTamil) "தினசரி நினைவூட்டல்கள்" else "Daily Reminders (4/day)",
-                    subtitle = if (isTamil) "தினமும் 4 முறை விளையாட்டு அழைப்பு" else "4 friendly reminders per day"
-                ) {
-                    Switch(
-                        checked         = notificationsEnabled,
-                        onCheckedChange = {
-                            notificationsEnabled = it
-                            SettingsPrefs.setNotificationsEnabled(context, it)
-                            if (it) {
-                                BoostNotificationScheduler.scheduleDailyNotifications(context)
-                            } else {
-                                BoostNotificationScheduler.cancelDailyNotifications(context)
-                            }
                         },
                         colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
                     )
