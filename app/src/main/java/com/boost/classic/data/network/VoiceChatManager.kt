@@ -181,7 +181,10 @@ class VoiceChatManager {
                 if (ulawBytes.isEmpty()) return@launch
                 val pcmSamples = ShortArray(ulawBytes.size)
                 for (i in ulawBytes.indices) {
-                    pcmSamples[i] = muLawToLinear(ulawBytes[i])
+                    val decoded = muLawToLinear(ulawBytes[i]).toInt()
+                    // Apply 1.8x voice clarity gain with safe 16-bit clamping
+                    val boosted = (decoded * 1.8).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                    pcmSamples[i] = boosted.toShort()
                 }
                 val track = getOrCreateTrack(packet.senderPlayerId) ?: return@launch
                 track.write(pcmSamples, 0, pcmSamples.size)
@@ -219,7 +222,8 @@ class VoiceChatManager {
             val track = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        // USAGE_MEDIA routes to the main loudspeaker (or headset/BT) at full volume instead of the earpiece
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
@@ -233,6 +237,7 @@ class VoiceChatManager {
                 .setBufferSizeInBytes(minBuf * 2)
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
+            track.setVolume(AudioTrack.getMaxVolume())
             track.play()
             speakerTracks[senderId] = track
             track
