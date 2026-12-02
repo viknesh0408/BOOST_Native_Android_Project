@@ -136,6 +136,27 @@ class BoostApiClient(
             }
         }
 
+    suspend fun leaveRoom(roomCode: String, sessionToken: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode/leave")
+                .header("X-Session-Token", sessionToken)
+                .post("".toRequestBody(null))
+                .build()
+
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        Result.success(Unit)
+                    } else {
+                        Result.failure(IOException("Server error: ${response.code}"))
+                    }
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
     private fun <T> executeRequest(request: Request, clazz: Class<T>): Result<T> {
         return try {
             val response = client.newCall(request).execute()

@@ -1,6 +1,17 @@
-# BOOST Classic – Native Android & Multiplayer Backend
+# Boost – Native Android & Multiplayer Backend
 
-BOOST is a modern Android and Spring Boot implementation of the traditional Tamil children's indoor card/paper game popular during the 1990s and 2000s.
+**Boost** (by YuvinaTech) is a native Android (Jetpack Compose) and Spring Boot implementation of the traditional Tamil children's indoor folded-paper card game popular during the 1990s and 2000s.
+
+---
+
+## ✨ Key Features
+
+- **Local Pass-and-Play & Online Multiplayer**: Play with 3 to 10 players offline on one device or online across any network.
+- **Clickable Room Invite Links**: Share an invite link (`https://boost-native-android-project.onrender.com/join/{roomCode}`) that redirects straight into the Boost app (`boost://join/{roomCode}`) and automatically joins the room—or offers an APK download if the app isn't installed yet.
+- **In-Game Voice Chat**: Real-time push/toggle microphone voice chat in multiplayer lobbies and gameplay, routed to the device loudspeaker.
+- **In-Game App Updates**: Automatically checks `/api/app-version` on startup (and manually from Settings) and prompts players on older versions to download the latest APK directly from `/api/download-apk`.
+- **Bilingual Support (English & Tamil)**: Full UI and gameplay support in both English and Tamil.
+- **Traditional Audio & Haptics**: Classic sound effects, minimal adapted background music, and tactile haptic feedback.
 
 ---
 
@@ -15,51 +26,9 @@ BOOST is a modern Android and Spring Boot implementation of the traditional Tami
 
 ---
 
-## 🏗️ Architecture
-
-```
-BOOST_Native_Android_Project/
-├── app/                                 # Native Android Application (Jetpack Compose, MVVM)
-│   ├── src/main/java/com/boost/classic/
-│   │   ├── MainActivity.kt              # App entry & screen navigation
-│   │   ├── core/engine/                 # Pure, UI-independent Game Engine
-│   │   │   ├── BoostGameEngine.kt       # Turn, passing, token rotation & win evaluation
-│   │   │   ├── GameModels.kt            # Immutable GameState, Card, Player, Phase
-│   │   │   └── RulesValidator.kt        # Invariants and validation rules
-│   │   ├── data/network/                # Networking & Real-Time Sync
-│   │   │   ├── BoostApiClient.kt        # Retrofit-style REST API client
-│   │   │   ├── BoostStompClient.kt      # STOMP WebSocket client over OkHttp
-│   │   │   └── NetworkModels.kt         # DTOs with strict card privacy
-│   │   ├── ui/
-│   │   │   ├── theme/                   # Nostalgic Indian childhood palette
-│   │   │   ├── i18n/BoostStrings.kt     # Full Tamil & English bilingual strings
-│   │   │   ├── components/              # FoldedCardView, BoostTokenBadge, HandStackPileView
-│   │   │   └── screens/                 # 10 Dedicated Game Screens
-│   │   └── viewmodel/
-│   │       ├── LocalGameViewModel.kt    # Pass-the-phone offline gameplay
-│   │       └── OnlineGameViewModel.kt   # Realtime multiplayer coordination
-│   └── src/test/                        # Automated Android Unit Tests
-│       └── BoostGameEngineTest.kt       # 8 unit tests covering all rules
-│
-└── backend/                             # Server-Authoritative Spring Boot Backend
-    ├── src/main/java/com/boost/backend/
-    │   ├── BoostBackendApplication.java # Spring Boot entry point
-    │   ├── config/WebSocketConfig.java  # STOMP broker & WebSocket endpoints
-    │   ├── engine/                      # Server-Authoritative Game Engine
-    │   ├── model/                       # GameRoom, Player, Card, RoomStatus
-    │   ├── dto/                         # Public room state vs Private secret cards
-    │   ├── service/RoomManagerService   # Room lifecycle, ready status, reconnections
-    │   └── controller/                  # REST APIs and STOMP WebSocket mappings
-    ├── src/test/                        # Spring Boot Engine Tests
-    ├── Dockerfile                       # Multi-stage container build
-    └── pom.xml                          # Maven build definition
-```
-
----
-
 ## 🏆 Authentic Scoring & Tournament System
 
-BOOST Classic follows the traditional scoring model where the top score scales directly with the number of players ($N$):
+Boost follows the traditional scoring model where the top score scales directly with the number of players ($N$):
 
 $$\text{Points}(\text{rank}, N) = \max(100, (N - \text{rank} + 1) \times 100)$$
 
@@ -76,61 +45,131 @@ $$\text{Points}(\text{rank}, N) = \max(100, (N - \text{rank} + 1) \times 100)$$
 
 ---
 
-## 🌐 Fully Online Multiplayer (No Same Wi-Fi Required!)
+## 🏗️ Architecture
 
-Play with friends anywhere in the world across 4G, 5G, mobile data, or separate Wi-Fi networks!
-
-### Option 1: 1-Click Online PC Tunnel (Zero Config, Free)
-Run the backend on your PC and expose it securely to the internet with Cloudflare Tunnel (no account or port-forwarding needed):
-1. Double-click **`start-online-tunnel.bat`** (or run `.\start-online-tunnel.ps1`).
-2. It automatically starts the backend and creates a secure public HTTPS link (e.g., `https://random-name.trycloudflare.com`).
-3. The link is automatically copied to your clipboard.
-4. On any phone (even on 4G/5G mobile data):
-   - Open **BOOST Classic**.
-   - Tap **Online Multiplayer** → Tap **🌐 ONLINE SERVER** at the top.
-   - Tap **📋 Paste** and **⚡ Test Connection**.
-   - Create a room and tap **📤 Share Invite** or **📋 Copy Code** to send the 6-character room code to friends!
-
-### Option 2: 24/7 Free Cloud Deployment (No PC Needed)
-Deploy the backend permanently to free cloud hosting (e.g. Render.com or Railway.app):
-- The repository includes a production multi-stage [Dockerfile](backend/Dockerfile) and [render.yaml](render.yaml).
-- Deploying to Render gives you a permanent URL like `https://boost-game.onrender.com`.
-- Paste that URL into the app's Server settings once; it saves permanently in Android `SharedPreferences` across app restarts!
+```
+BOOST_Native_Android_Project/
+├── app/                                 # Native Android Application (Jetpack Compose, MVVM)
+│   ├── build.gradle.kts                 # App config, versionCode/versionName & custom buildDir
+│   └── src/main/java/com/boost/classic/
+│       ├── MainActivity.kt              # App entry, deep link handling & screen navigation
+│       ├── core/engine/                 # Pure, UI-independent Game Engine
+│       │   ├── BoostGameEngine.kt       # Turn, passing, token rotation & win evaluation
+│       │   ├── GameModels.kt            # Immutable GameState, Card, Player, Phase
+│       │   └── RulesValidator.kt        # Invariants and validation rules
+│       ├── data/network/                # Networking, Real-Time Sync & Voice
+│       │   ├── BoostApiClient.kt        # REST client (rooms, app-version)
+│       │   ├── BoostStompClient.kt      # STOMP WebSocket client over OkHttp
+│       │   ├── NetworkModels.kt         # DTOs with strict card privacy
+│       │   └── VoiceChatManager.kt      # AudioRecord / AudioTrack voice chat manager
+│       ├── notifications/
+│       │   └── BoostNotificationHelper.kt # Daily game reminder notifications
+│       ├── ui/
+│       │   ├── theme/Theme.kt           # Nostalgic Indian childhood palette
+│       │   ├── i18n/BoostStrings.kt     # Full Tamil & English bilingual strings
+│       │   ├── components/              # Components, HapticHelper, SettingsPrefs, SoundEffects
+│       │   └── screens/                 # MenuScreens, LocalGameScreens, OnlineLobbyScreen, OnlineGameplayScreen
+│       └── viewmodel/
+│           ├── LocalGameViewModel.kt    # Pass-the-phone offline gameplay
+│           └── OnlineGameViewModel.kt   # Realtime multiplayer, voice & update coordination
+│
+├── backend/                             # Server-Authoritative Spring Boot Backend
+│   ├── src/main/java/com/boost/backend/
+│   │   ├── BoostBackendApplication.java # Spring Boot entry point
+│   │   ├── config/WebSocketConfig.java  # STOMP broker & WebSocket endpoints (/ws-boost)
+│   │   ├── engine/AuthoritativeGameEngine.java
+│   │   ├── model/                       # GameRoom, Player, Card, RoomStatus
+│   │   ├── dto/                         # Public/Private DTOs & VoicePacketDto
+│   │   ├── service/RoomManagerService.java
+│   │   └── controller/
+│   │       ├── HomeController.java      # Status page (/), /api/health, /join/{code} redirect
+│   │       ├── RoomRestController.java  # /api/rooms, /api/app-version, /api/download-apk
+│   │       └── GameWebSocketController.java
+│   ├── src/test/                        # Spring Boot Engine Tests
+│   └── pom.xml                          # Maven build definition
+│
+├── Dockerfile                           # Root multi-stage Docker build (bundles BOOST-Classic-debug.apk)
+├── render.yaml                          # Render.com cloud deployment config
+├── BOOST-Classic-debug.apk              # Latest prebuilt APK served by /api/download-apk
+├── start-backend.bat                    # Start Spring Boot backend locally
+├── start-online-tunnel.bat / .ps1       # 1-Click Cloudflare Tunnel for local PC hosting
+└── README.md
+```
 
 ---
 
-## 🚀 How to Run
+## 📱 How to Play Online & Invite Friends
 
-### 1. Build & Run the Android App
-1. Open this project in Android Studio (Ladybug / Iguana or newer with Android SDK Platform 35).
-2. Run unit tests:
-   ```powershell
-   .\gradlew.bat test
-   ```
-3. Build the debug APK:
-   ```powershell
-   .\gradlew.bat assembleDebug
-   ```
-   The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+1. **Install the App**: Download `BOOST-Classic-debug.apk` from `/api/download-apk` on the hosted backend (or build it from source).
+2. **Default Cloud Server**: The app defaults to `https://boost-native-android-project.onrender.com`, so you can create or join rooms immediately over Wi-Fi, 4G, or 5G.
+3. **Create & Share a Room**:
+   - Enter your display name and tap **Online Multiplayer** → **Create Room**.
+   - Tap **📤 Share Invite** to send a clickable invite link (`https://boost-native-android-project.onrender.com/join/{roomCode}`) or **📋 Copy Code** to copy the 6-character code.
+4. **Join via Link**:
+   - When a friend taps the shared invite link on Android, the browser redirects to `boost://join/{roomCode}`, opens **Boost**, and automatically joins your lobby.
+   - If they don't have the app installed yet, the page offers a **Download Boost App (APK)** button.
+5. **Voice Chat**:
+   - Tap the microphone toggle in the online lobby or gameplay screen (grant microphone permission when prompted) to talk with other players in the room.
 
-### 2. Run the Spring Boot Multiplayer Backend
-1. Requires Java 21 and Maven 3.9+:
+### Optional: Host Temporarily from Your PC (Cloudflare Tunnel)
+1. Double-click **`start-online-tunnel.bat`** (or run `.\start-online-tunnel.ps1`).
+2. It starts the backend locally and opens a public HTTPS tunnel (`https://*.trycloudflare.com`), copying the URL to your clipboard.
+3. In the app's **Online Multiplayer** screen, tap **🌐 ONLINE SERVER**, paste the tunnel URL, and tap **⚡ Test Connection**.
+
+---
+
+## 🛠️ Developer Guide: Build, Test & Release
+
+### 1. Run Backend Tests & Server
+Requires **Java 21** and **Maven 3.9+**:
+```powershell
+cd backend
+mvn test
+mvn spring-boot:run
+```
+- Local server runs at `http://localhost:8080` (or `http://10.0.2.2:8080` from the Android Emulator).
+- Key backend endpoints:
+  - `GET /` — Server status page
+  - `GET /api/health` — Health check
+  - `GET /join/{code}` — Deep-link redirect page (`boost://join/{code}` + APK fallback)
+  - `GET /api/app-version` — Returns latest `versionCode`, `versionName`, and `downloadUrl`
+  - `GET /api/download-apk` — Streams `/app/boost-latest.apk` (or local `BOOST-Classic-debug.apk`)
+  - `POST /api/rooms` & `/ws-boost` — Room management & STOMP WebSocket endpoint
+
+### 2. Build & Test the Android App
+Requires **Android SDK Platform 35**:
+```powershell
+.\gradlew.bat compileDebugKotlin testDebugUnitTest assembleDebug
+```
+> **Important Note on APK Output Path:**  
+> `app/build.gradle.kts` sets `layout.buildDirectory` outside OneDrive to `C:/Users/vikne/AppData/Local/AndroidBuilds/BoostClassic/app`.  
+> After `assembleDebug`, the generated APK is at:  
+> `C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\apk\debug\app-debug.apk`
+
+### 3. Docker & Render Cloud Deployment
+The root [Dockerfile](Dockerfile) builds the Spring Boot JAR and copies `BOOST-Classic-debug.apk` into `/app/boost-latest.apk`. [render.yaml](render.yaml) is configured with `autoDeploy: true` on `main`.
+
+To test the container locally:
+```powershell
+docker build -t boost-backend:latest .
+docker run -p 8085:8085 boost-backend:latest
+```
+
+### 4. Releasing a New App Version (In-Game Update Checklist)
+Whenever you ship a new Android build so existing users receive the in-game update prompt:
+1. Increment `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Update the default `APP_LATEST_VERSION_CODE` and `APP_LATEST_VERSION_NAME` in `backend/src/main/java/com/boost/backend/controller/RoomRestController.java` (or set those environment variables on Render).
+3. Run backend tests (`cd backend; mvn test; cd ..`) and Android build/tests (`.\gradlew.bat compileDebugKotlin testDebugUnitTest assembleDebug`).
+4. Copy the newly built APK into the repo root so Docker serves the new version:
    ```powershell
-   cd backend
-   mvn clean test
-   mvn spring-boot:run
+   Copy-Item -Path "C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\apk\debug\app-debug.apk" -Destination "BOOST-Classic-debug.apk" -Force
    ```
-2. The server runs at `http://localhost:8080` (or `http://10.0.2.2:8080` from the Android Emulator).
-3. Docker deployment:
-   ```bash
-   cd backend
-   docker build -t boost-backend:latest .
-   docker run -p 8080:8080 boost-backend:latest
-   ```
+5. Commit and push to `origin main` (Render will auto-deploy).
 
 ---
 
 ## 🔒 Security & Anti-Cheat
-- **Private Card Security**: Secret cards are **never** included in public room broadcasts (`/topic/room/{code}/public`). They are delivered strictly to the authenticated player via `/topic/room/{code}/private/{playerId}` or private API response.
-- **Server-Authoritative Validation**: The backend validates turn order, card ownership, round progression, legitimate 3-matching cards before accepting BOOST, and strictly prevents duplicate hand stacking.
-- **Reconnection Handling**: Preserves player cards, room position, and allows re-entry using secure session tokens.
+
+- **Private Card Security**: Secret cards are **never** included in public room broadcasts (`/topic/room/{code}/public`). They are delivered strictly to the authenticated player via `/topic/room/{code}/private/{playerId}` or private API responses.
+- **Server-Authoritative Validation**: The backend validates turn order, card ownership, round progression, legitimate 3-matching cards before accepting BOOST, and prevents duplicate hand stacking.
+- **Reconnection Handling**: Preserves player cards and room position, allowing re-entry using session tokens.

@@ -1,0 +1,89 @@
+package com.boost.backend;
+
+import com.boost.backend.engine.AuthoritativeGameEngine;
+import com.boost.backend.model.GameRoom;
+import com.boost.backend.model.Player;
+import com.boost.backend.service.RoomManagerService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+
+import java.util.NoSuchElementException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RoomManagerServiceTest {
+
+    private RoomManagerService roomManager;
+
+    @BeforeEach
+    void setUp() {
+        MessageChannel noOpChannel = new MessageChannel() {
+            @Override
+            public boolean send(Message<?> message) {
+                return true;
+            }
+
+            @Override
+            public boolean send(Message<?> message, long timeout) {
+                return true;
+            }
+        };
+        SimpMessagingTemplate messagingTemplate = new SimpMessagingTemplate(noOpChannel);
+        roomManager = new RoomManagerService(new AuthoritativeGameEngine(), messagingTemplate);
+    }
+
+    @Test
+    void testLeaveRoomImmediatelyKicksPlayerAndDeletesEmptyRoom() {
+        GameRoom room = roomManager.createRoom("Host", null);
+        String code = room.getRoomCode();
+        String hostToken = room.getPlayers().get(0).getSessionToken();
+
+        Player p2 = roomManager.joinRoom(code, "Player 2");
+        assertEquals(2, room.getPlayers().size());
+
+        assertTrue(roomManager.leaveRoom(code, p2.getSessionToken()));
+        assertEquals(1, room.getPlayers().size());
+        assertEquals("Host", room.getPlayers().get(0).getDisplayName());
+
+        assertTrue(roomManager.leaveRoom(code, hostToken));
+        assertThrows(NoSuchElementException.class, () -> roomManager.getRoom(code));
+    }
+
+    @Test
+    void testWebSocketDisconnectImmediatelyKicksPlayer() {
+        GameRoom room = roomManager.createRoom("Host", null);
+        String code = room.getRoomCode();
+        Player p2 = roomManager.joinRoom(code, "Player 2");
+
+        roomManager.registerWebSocketSession("ws-p2", p2.getSessionToken());
+        assertEquals(2, room.getPlayers().size());
+
+        roomManager.handleWebSocketDisconnect("ws-p2");
+        assertEquals(1, room.getPlayers().size());
+        assertFalse(room.findById(p2.getId()).isPresent());
+    }
+
+    @Test
+    void testInactivePlayerFor60SecondsIsKickedWhileActivePlayerStays() throws InterruptedException {
+        GameRoom room = roomManager.createRoom("Host", null);
+        String code = room.getRoomCode();
+        String hostToken = room.getPlayers().get(0).getSessionToken();
+        Player p2 = roomManager.joinRoom(code, "Player 2");
+
+        long start = p2.getLastActiveAt();
+        // Before 60s, neither player is kicked
+        roomManager.evictInactivePlayersNow(start + 59_000L);
+        assertEquals(2, room.getPlayers().size(), "Neither player should be kicked before 60s");
+
+        // Host stays active later than p2, then at p2's 60s timeout only p2 is kicked
+        Thread.sleep(20);
+        roomManager.heartbeat(code, hostToken);
+        roomManager.evictInactivePlayersNow(start + RoomManagerService.INACTIVITY_TIMEOUT_MS);
+
+        assertEquals(1, room.getPlayers().size());
+        assertEquals("Host", room.getPlayers().get(0).getDisplayName());
+    }
+}

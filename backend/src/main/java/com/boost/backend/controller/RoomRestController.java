@@ -39,8 +39,8 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "4"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.3");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "5"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.4");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
@@ -133,11 +133,7 @@ public class RoomRestController {
     public ResponseEntity<Map<String, Object>> leaveRoom(
             @PathVariable String code,
             @RequestHeader("X-Session-Token") String sessionToken) {
-        GameRoom room = roomManager.getRoom(code);
-        room.findBySessionToken(sessionToken).ifPresent(p -> {
-            room.removePlayer(p.getId());
-            roomManager.broadcastPublicState(room);
-        });
+        roomManager.leaveRoom(code, sessionToken);
         return ResponseEntity.ok(Map.of("status", "left"));
     }
 

@@ -25,6 +25,7 @@ public class GameRoom {
     private String winnerPlayerId = null;
     private String winningActorName = null;
     private final List<String> handStackOrder = new ArrayList<>();
+    private volatile long turnStartedAt = System.currentTimeMillis();
 
     public GameRoom(String id, String roomCode, String hostPlayerId) {
         this.id = id;
@@ -83,14 +84,44 @@ public class GameRoom {
 
     public synchronized boolean removePlayer(String playerId) {
         boolean removed = players.removeIf(p -> p.getId().equals(playerId));
+        if (!removed) return false;
+        handStackOrder.remove(playerId);
         // Re-index seats
         for (int i = 0; i < players.size(); i++) {
             players.get(i).setSeatPosition(i);
         }
         if (playerId.equals(hostPlayerId) && !players.isEmpty()) {
             hostPlayerId = players.get(0).getId(); // Safely transfer host
+            players.get(0).setReady(true);
         }
-        return removed;
+        if (!players.isEmpty()) {
+            currentTurnPlayerIndex = currentTurnPlayerIndex % players.size();
+            boostTokenHolderIndex = boostTokenHolderIndex % players.size();
+        } else {
+            currentTurnPlayerIndex = 0;
+            boostTokenHolderIndex = 0;
+        }
+        if (status != RoomStatus.WAITING && status != RoomStatus.READY && players.size() < minPlayers) {
+            resetToLobby();
+        }
+        return true;
+    }
+
+    public synchronized void resetToLobby() {
+        this.status = RoomStatus.WAITING;
+        this.roundNumber = 1;
+        this.boostTokenHolderIndex = 0;
+        this.boostTokenReceivedRound = 1;
+        this.currentTurnPlayerIndex = 0;
+        this.passesCompletedInCurrentRound = 0;
+        this.winnerPlayerId = null;
+        this.winningActorName = null;
+        this.handStackOrder.clear();
+        this.turnStartedAt = System.currentTimeMillis();
+        for (Player p : players) {
+            p.setCards(Collections.emptyList());
+            p.setReady(p.getId().equals(hostPlayerId));
+        }
     }
 
     public synchronized Optional<Player> findBySessionToken(String token) {
@@ -135,6 +166,11 @@ public class GameRoom {
 
     public synchronized void setCurrentTurnPlayerIndex(int currentTurnPlayerIndex) {
         this.currentTurnPlayerIndex = currentTurnPlayerIndex;
+        this.turnStartedAt = System.currentTimeMillis();
+    }
+
+    public long getTurnStartedAt() {
+        return turnStartedAt;
     }
 
     public synchronized int getPassesCompletedInCurrentRound() {

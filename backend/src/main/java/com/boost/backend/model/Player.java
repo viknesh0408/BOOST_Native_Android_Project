@@ -13,6 +13,7 @@ public class Player {
     private int seatPosition;
     private boolean isReady;
     private boolean isConnected;
+    private volatile long lastActiveAt;
     private final List<Card> cards = new ArrayList<>();
 
     public Player(String id, String displayName, String sessionToken, int seatPosition) {
@@ -22,6 +23,7 @@ public class Player {
         this.seatPosition = seatPosition;
         this.isReady = false;
         this.isConnected = true;
+        this.lastActiveAt = System.currentTimeMillis();
     }
 
     public String getId() {
@@ -58,6 +60,14 @@ public class Player {
 
     public void setConnected(boolean connected) {
         isConnected = connected;
+    }
+
+    public long getLastActiveAt() {
+        return lastActiveAt;
+    }
+
+    public void touchActivity() {
+        this.lastActiveAt = System.currentTimeMillis();
     }
 
     public synchronized List<Card> getCards() {

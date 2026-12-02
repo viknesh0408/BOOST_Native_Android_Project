@@ -81,6 +81,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        onlineGameViewModel.setAppForeground(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        onlineGameViewModel.setAppForeground(false)
+    }
+
+    override fun onDestroy() {
+        if (!isChangingConfigurations) {
+            onlineGameViewModel.leaveRoom()
+        }
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -304,7 +321,7 @@ fun MainAppNavHost(
 
             ScreenRoute.ONLINE_GAMEPLAY -> {
                 val pubState = onlinePublicState
-                if (pubState == null) {
+                if (pubState == null || pubState.status == "WAITING" || pubState.status == "READY") {
                     currentRoute = ScreenRoute.ONLINE_LOBBY
                 } else {
                     when (pubState.status) {

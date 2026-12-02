@@ -3,9 +3,14 @@ package com.boost.classic.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.boost.classic.data.network.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class OnlineGameViewModel(
@@ -53,6 +58,9 @@ class OnlineGameViewModel(
     val updateCheckStatus: StateFlow<String?> = _updateCheckStatus.asStateFlow()
 
     private val voiceChatManager = VoiceChatManager()
+    private var heartbeatJob: Job? = null
+    @Volatile
+    private var isAppInForeground: Boolean = true
 
     private val _isMicEnabled = MutableStateFlow(false)
     val isMicEnabled: StateFlow<Boolean> = _isMicEnabled.asStateFlow()
@@ -67,6 +75,7 @@ class OnlineGameViewModel(
             _connectionStatus.value = "Connected"
             val code = _roomCode.value
             val pId = _myPlayerId.value
+            val token = _sessionToken.value
             if (code != null) {
                 // Subscribe to public room broadcasts
                 stompClient.subscribe("/topic/room/$code/public")
@@ -76,15 +85,26 @@ class OnlineGameViewModel(
                 if (pId != null) {
                     stompClient.subscribe("/topic/room/$code/private/$pId")
                 }
+                if (token != null) {
+                    stompClient.sendAction("/app/room/$code/heartbeat", token)
+                    startHeartbeatLoop()
+                }
             }
         }
 
         stompClient.onDisconnected = {
+            heartbeatJob?.cancel()
+            heartbeatJob = null
             _connectionStatus.value = "Disconnected"
         }
 
         stompClient.onPublicStateReceived = { state ->
-            _publicRoomState.value = state
+            val myId = _myPlayerId.value
+            if (myId != null && state.players.none { it.id == myId }) {
+                handleKickedFromRoom("You were removed from the room due to inactivity.")
+            } else {
+                _publicRoomState.value = state
+            }
         }
 
         stompClient.onPrivateStateReceived = { state ->
@@ -327,7 +347,36 @@ class OnlineGameViewModel(
         voiceChatManager.setSpeakerEnabled(next)
     }
 
-    fun leaveRoom() {
+    fun setAppForeground(inForeground: Boolean) {
+        isAppInForeground = inForeground
+        if (inForeground) {
+            val code = _roomCode.value ?: return
+            val token = _sessionToken.value ?: return
+            if (_connectionStatus.value == "Connected") {
+                stompClient.sendAction("/app/room/$code/heartbeat", token)
+            }
+        }
+    }
+
+    private fun startHeartbeatLoop() {
+        heartbeatJob?.cancel()
+        heartbeatJob = viewModelScope.launch {
+            while (isActive) {
+                delay(15_000L)
+                if (isAppInForeground && _connectionStatus.value == "Connected") {
+                    val code = _roomCode.value
+                    val token = _sessionToken.value
+                    if (code != null && token != null) {
+                        stompClient.sendAction("/app/room/$code/heartbeat", token)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun handleKickedFromRoom(reason: String) {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
         _isMicEnabled.value = false
         voiceChatManager.releaseAll()
         stompClient.disconnect()
@@ -338,11 +387,34 @@ class OnlineGameViewModel(
         _roomCode.value = null
         _isHost.value = false
         _connectionStatus.value = "Disconnected"
+        _errorMessage.value = reason
+    }
+
+    fun leaveRoom() {
+        val code = _roomCode.value
+        val token = _sessionToken.value
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+        _isMicEnabled.value = false
+        voiceChatManager.releaseAll()
+        stompClient.disconnect()
+        _publicRoomState.value = null
+        _privatePlayerState.value = null
+        _sessionToken.value = null
+        _myPlayerId.value = null
+        _roomCode.value = null
+        _isHost.value = false
+        _connectionStatus.value = "Disconnected"
+
+        if (code != null && token != null) {
+            CoroutineScope(Dispatchers.IO).launch {
+                apiClient.leaveRoom(code, token)
+            }
+        }
     }
 
     override fun onCleared() {
         super.onCleared()
-        voiceChatManager.releaseAll()
-        stompClient.disconnect()
+        leaveRoom()
     }
 }
