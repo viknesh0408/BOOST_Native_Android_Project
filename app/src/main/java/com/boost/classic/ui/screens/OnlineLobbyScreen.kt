@@ -65,6 +65,8 @@ fun OnlineLobbyScreen(
     val cloudServerUrl = "https://boost-native-android-project.onrender.com"
     var isServerConnected by remember { mutableStateOf(false) }
     var joinCodeInput by remember { mutableStateOf("") }
+    var customActorsText by remember { mutableStateOf("") }
+    var showCustomActors by remember { mutableStateOf(false) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
@@ -180,10 +182,42 @@ fun OnlineLobbyScreen(
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp)
                     )
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(10.dp))
+
+                    TextButton(
+                        onClick = { showCustomActors = !showCustomActors },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = (if (showCustomActors) "▼ " else "▶ ") +
+                                (if (isTamil) "விருப்ப நடிகர்கள் (Custom Actors)" else "Custom Actors (Optional)"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = WarmBrown
+                        )
+                    }
+
+                    if (showCustomActors) {
+                        OutlinedTextField(
+                            value = customActorsText,
+                            onValueChange = { customActorsText = it },
+                            modifier = Modifier.fillMaxWidth().height(92.dp),
+                            placeholder = { Text(if (isTamil) "வரிக்கு ஒரு பெயர் (Ajith, Vijay...)" else "1 actor per line (e.g. Ajith, Vijay...)", fontSize = 12.sp) },
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
 
                     CartoonButton(
-                        onClick = { viewModel.createRoom(displayName) },
+                        onClick = {
+                            val parsedActors = customActorsText.lines()
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                                .distinct()
+                                .takeIf { it.isNotEmpty() }
+                            viewModel.createRoom(displayName, parsedActors)
+                        },
                         enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = WarmBrown,
@@ -376,16 +410,49 @@ fun OnlineLobbyScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${idx + 1}. ${p.displayName}" + (if (isMe) " (You)" else ""),
+                                text = "${idx + 1}. " + (if (p.isBot) "🤖 " else "") + p.displayName + (if (isMe) " (You)" else ""),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = InkBrown
+                                color = InkBrown,
+                                modifier = Modifier.weight(1f)
                             )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (p.isReady) "READY ✓" else "WAITING...",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 11.sp,
+                                    color = if (p.isReady) SuccessGreen else Color.Gray,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                if (isHost && p.isBot) {
+                                    TextButton(
+                                        onClick = { viewModel.removeBot(p.id) },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(26.dp)
+                                    ) {
+                                        Text("✕", color = ErrorRed, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (isHost && players.size < 10) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { viewModel.addBot() },
+                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
                             Text(
-                                text = if (p.isReady) "READY ✓" else "WAITING...",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.sp,
-                                color = if (p.isReady) SuccessGreen else Color.Gray
+                                text = if (isTamil) "🤖 போட் வீரரைச் சேர் (Add Bot)" else "🤖 Add AI Bot Player",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = WarmBrown
                             )
                         }
                     }

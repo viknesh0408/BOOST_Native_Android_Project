@@ -55,6 +55,27 @@ fun OnlineGameplayScreen(
     val isMicEnabled by viewModel.isMicEnabled.collectAsState()
     val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
     val activeSpeakers by viewModel.activeSpeakers.collectAsState()
+    val latestReaction by viewModel.latestReaction.collectAsState()
+
+    var secondsLeft by remember(publicState.currentTurnPlayerIndex, publicState.roundNumber, publicState.passesCompletedInCurrentRound) {
+        mutableIntStateOf(publicState.turnSecondsRemaining.coerceIn(0, 60))
+    }
+    LaunchedEffect(publicState.currentTurnPlayerIndex, publicState.roundNumber, publicState.passesCompletedInCurrentRound) {
+        while (secondsLeft > 0) {
+            kotlinx.coroutines.delay(1000L)
+            secondsLeft = (secondsLeft - 1).coerceAtLeast(0)
+        }
+    }
+
+    var visibleReaction by remember { mutableStateOf<com.boost.classic.data.network.QuickReaction?>(null) }
+    LaunchedEffect(latestReaction?.timestamp) {
+        val r = latestReaction ?: return@LaunchedEffect
+        visibleReaction = r
+        kotlinx.coroutines.delay(3000L)
+        if (visibleReaction?.timestamp == r.timestamp) {
+            visibleReaction = null
+        }
+    }
 
     val context = LocalContext.current
     val myPlayer = publicState.players.find { it.id == myPlayerId }
@@ -177,21 +198,89 @@ fun OnlineGameplayScreen(
             )
         ) {
             Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isMyTurn) "👉 YOUR TURN!" else "⏳ WAITING...",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        color = if (isMyTurn) InkBrown else Color.Gray,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (isMyTurn) (if (isTamil) "ஒரு சீட்டைத் தேர்வு செய்து அனுப்பவும்." else "Select one card to pass.") else (if (isTamil) "மாற்றுபவர்: ${turnPlayer?.displayName}" else "Passer: ${turnPlayer?.displayName}"),
+                        fontSize = 12.sp,
+                        color = InkBrown
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (secondsLeft <= 15) ErrorRed.copy(alpha = 0.15f) else PaperBeige)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "⏱ ${secondsLeft}s",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (secondsLeft <= 15) ErrorRed else WarmBrown,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+
+        // Floating quick reaction toast + Quick Reactions Bar
+        visibleReaction?.let { rx ->
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(PaperBeige)
+                    .border(1.5.dp, InkBrown, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = if (isMyTurn) "👉 YOUR TURN!" else "⏳ WAITING...",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
-                    color = if (isMyTurn) InkBrown else Color.Gray
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = if (isMyTurn) (if (isTamil) "ஒரு சீட்டைத் தேர்வு செய்து அடுத்தவருக்கு அனுப்பவும்." else "Select one card to pass clockwise.") else (if (isTamil) "இப்போது சீட்டு மாற்றுபவர்: ${turnPlayer?.displayName}" else "Current passer: ${turnPlayer?.displayName}"),
+                    text = "${rx.emoji} ${rx.senderName}: ${rx.label ?: ""}",
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = InkBrown
                 )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                "🔥" to "Fire!",
+                "⚡" to (if (isTamil) "வேகம்!" else "Hurry!"),
+                "👀" to "Hmm...",
+                "☕" to "BOOST!",
+                "😂" to "Haha!"
+            ).forEach { (emoji, label) ->
+                OutlinedButton(
+                    onClick = { viewModel.sendReaction(emoji, label) },
+                    modifier = Modifier.weight(1f).height(34.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(emoji, fontSize = 15.sp)
+                }
             }
         }
 
@@ -551,19 +640,85 @@ fun OnlineBoostAndStackingScreen(
         }
 
         if (publicState.status == "COMPLETED") {
-            Spacer(Modifier.height(24.dp))
+            val isHost = publicState.hostPlayerId == myPlayerId
+            Spacer(Modifier.height(16.dp))
+
+            // Cumulative Match Leaderboard
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        text = if (isTamil) "🏆 மொத்த புள்ளிகள் (ஆட்டம் ${publicState.matchNumber})" else "🏆 Total Scores (Match ${publicState.matchNumber})",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = WarmBrown
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    publicState.players.sortedByDescending { it.totalScore }.forEachIndexed { idx, p ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${idx + 1}. " + (if (p.isBot) "🤖 " else "") + p.displayName,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkBrown
+                            )
+                            Text(
+                                text = "${p.totalScore} PTS",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Black,
+                                color = WarmBrown
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            if (isHost) {
+                CartoonButton(
+                    onClick = { viewModel.startNextMatch() },
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = GoldenYellow,
+                    contentColor = InkBrown,
+                    height = 52.dp
+                ) {
+                    Text(
+                        text = if (isTamil) "அடுத்த ஆட்டம் தொடங்கு (ஆட்டம் ${publicState.matchNumber + 1})" else "▶ Play Next Match (Match ${publicState.matchNumber + 1})",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            } else {
+                Text(
+                    text = if (isTamil) "அடுத்த ஆட்டத்திற்கு ஹோஸ்டுக்காக காத்திருக்கிறது..." else "Waiting for host to start the next match...",
+                    fontSize = 12.sp,
+                    color = WarmBrown,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(10.dp))
+            }
+
             Button(
                 onClick = onFinish,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
                     text = BoostStrings.returnHome(isTamil),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    fontSize = 15.sp
                 )
             }
         }

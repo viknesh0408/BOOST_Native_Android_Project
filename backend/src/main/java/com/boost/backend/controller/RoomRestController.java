@@ -41,8 +41,8 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "8"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.7");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "9"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.8");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
@@ -130,6 +130,31 @@ public class RoomRestController {
             @RequestBody(required = false) List<String> customActors) {
         roomManager.startMatch(code, sessionToken, customActors);
         return ResponseEntity.ok(Map.of("status", "started"));
+    }
+
+    @PostMapping("/rooms/{code}/next-match")
+    public ResponseEntity<Map<String, Object>> nextMatch(
+            @PathVariable String code,
+            @RequestHeader("X-Session-Token") String sessionToken) {
+        roomManager.startNextMatch(code, sessionToken);
+        return ResponseEntity.ok(Map.of("status", "started"));
+    }
+
+    @PostMapping("/rooms/{code}/add-bot")
+    public ResponseEntity<Map<String, Object>> addBot(
+            @PathVariable String code,
+            @RequestHeader("X-Session-Token") String sessionToken) {
+        Player bot = roomManager.addBot(code, sessionToken);
+        return ResponseEntity.ok(Map.of("status", "added", "botId", bot.getId(), "displayName", bot.getDisplayName()));
+    }
+
+    @PostMapping("/rooms/{code}/remove-bot")
+    public ResponseEntity<Map<String, Object>> removeBot(
+            @PathVariable String code,
+            @RequestHeader("X-Session-Token") String sessionToken,
+            @RequestParam String botId) {
+        roomManager.removeBot(code, sessionToken, botId);
+        return ResponseEntity.ok(Map.of("status", "removed"));
     }
 
     @PostMapping("/rooms/{code}/leave")

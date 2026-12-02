@@ -157,6 +157,93 @@ class BoostApiClient(
             }
         }
 
+    suspend fun startNextMatch(roomCode: String, sessionToken: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode/next-match")
+                .header("X-Session-Token", sessionToken)
+                .post("".toRequestBody(null))
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) Result.success(Unit)
+                    else Result.failure(IOException("Server error: ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun addBot(roomCode: String, sessionToken: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode/add-bot")
+                .header("X-Session-Token", sessionToken)
+                .post("".toRequestBody(null))
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) Result.success(Unit)
+                    else Result.failure(IOException("Server error: ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun removeBot(roomCode: String, sessionToken: String, botId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode/remove-bot?botId=$botId")
+                .header("X-Session-Token", sessionToken)
+                .post("".toRequestBody(null))
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) Result.success(Unit)
+                    else Result.failure(IOException("Server error: ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun downloadApk(
+        downloadUrl: String,
+        targetFile: java.io.File,
+        onProgress: (Int) -> Unit
+    ): Result<java.io.File> = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(downloadUrl).get().build()
+        try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(IOException("HTTP ${response.code}"))
+                }
+                val body = response.body ?: return@withContext Result.failure(IOException("Empty response"))
+                val total = body.contentLength()
+                targetFile.parentFile?.mkdirs()
+                body.byteStream().use { input ->
+                    targetFile.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        var downloaded = 0L
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            if (total > 0) {
+                                onProgress(((downloaded * 100) / total).toInt().coerceIn(0, 100))
+                            }
+                        }
+                    }
+                }
+                onProgress(100)
+                Result.success(targetFile)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun <T> executeRequest(request: Request, clazz: Class<T>): Result<T> {
         return try {
             val response = client.newCall(request).execute()

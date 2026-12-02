@@ -57,6 +57,12 @@ class OnlineGameViewModel(
     private val _updateCheckStatus = MutableStateFlow<String?>(null)
     val updateCheckStatus: StateFlow<String?> = _updateCheckStatus.asStateFlow()
 
+    private val _updateDownloadProgress = MutableStateFlow<Int?>(null)
+    val updateDownloadProgress: StateFlow<Int?> = _updateDownloadProgress.asStateFlow()
+
+    private val _latestReaction = MutableStateFlow<QuickReaction?>(null)
+    val latestReaction: StateFlow<QuickReaction?> = _latestReaction.asStateFlow()
+
     private val voiceChatManager = VoiceChatManager()
     private var heartbeatJob: Job? = null
     @Volatile
@@ -88,6 +94,8 @@ class OnlineGameViewModel(
                 stompClient.subscribe("/topic/room/$code/public")
                 // Subscribe to voice chat channel
                 stompClient.subscribe("/topic/room/$code/voice")
+                // Subscribe to quick reactions channel
+                stompClient.subscribe("/topic/room/$code/reaction")
                 // Subscribe to private player secret cards
                 if (pId != null) {
                     stompClient.subscribe("/topic/room/$code/private/$pId")
@@ -120,6 +128,10 @@ class OnlineGameViewModel(
 
         stompClient.onVoicePacketReceived = { packet ->
             voiceChatManager.playRemotePacket(packet, _myPlayerId.value)
+        }
+
+        stompClient.onReactionReceived = { reaction ->
+            _latestReaction.value = reaction
         }
 
         stompClient.onError = { error ->
@@ -291,6 +303,78 @@ class OnlineGameViewModel(
         viewModelScope.launch {
             apiClient.startMatch(code, token).onFailure { err ->
                 _errorMessage.value = err.message
+            }
+        }
+    }
+
+    fun startNextMatch() {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        viewModelScope.launch {
+            apiClient.startNextMatch(code, token).onFailure { err ->
+                _errorMessage.value = err.message
+            }
+        }
+    }
+
+    fun addBot() {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        viewModelScope.launch {
+            apiClient.addBot(code, token).onFailure { err ->
+                _errorMessage.value = err.message
+            }
+        }
+    }
+
+    fun removeBot(botId: String) {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        viewModelScope.launch {
+            apiClient.removeBot(code, token, botId).onFailure { err ->
+                _errorMessage.value = err.message
+            }
+        }
+    }
+
+    fun sendReaction(emoji: String, label: String? = null) {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        stompClient.sendReaction("/app/room/$code/reaction", token, emoji, label)
+    }
+
+    fun downloadAndInstallUpdate(context: android.content.Context, downloadUrl: String) {
+        if (_updateDownloadProgress.value != null) return
+        viewModelScope.launch {
+            _updateDownloadProgress.value = 0
+            val apkFile = java.io.File(context.cacheDir, "updates/boost-latest.apk")
+            val result = apiClient.downloadApk(downloadUrl, apkFile) { pct ->
+                _updateDownloadProgress.value = pct
+            }
+            _updateDownloadProgress.value = null
+            result.onSuccess { file ->
+                try {
+                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file
+                    )
+                    val installIntent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(installIntent)
+                } catch (_: Exception) {
+                    val fallback = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(downloadUrl)).apply {
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(fallback)
+                }
+            }.onFailure {
+                val fallback = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(downloadUrl)).apply {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(fallback)
             }
         }
     }

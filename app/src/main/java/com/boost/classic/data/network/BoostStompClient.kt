@@ -16,6 +16,7 @@ class BoostStompClient(
     var onPublicStateReceived: ((PublicRoomState) -> Unit)? = null
     var onPrivateStateReceived: ((PrivatePlayerState) -> Unit)? = null
     var onVoicePacketReceived: ((VoicePacket) -> Unit)? = null
+    var onReactionReceived: ((QuickReaction) -> Unit)? = null
     var onError: ((String) -> Unit)? = null
 
     fun connect(wsUrl: String) {
@@ -63,6 +64,9 @@ class BoostStompClient(
                         if (destination.contains("/voice")) {
                             val packet = gson.fromJson(rawBody, VoicePacket::class.java)
                             onVoicePacketReceived?.invoke(packet)
+                        } else if (destination.contains("/reaction")) {
+                            val reaction = gson.fromJson(rawBody, QuickReaction::class.java)
+                            onReactionReceived?.invoke(reaction)
                         } else if (destination.contains("/public")) {
                             val state = gson.fromJson(rawBody, PublicRoomState::class.java)
                             onPublicStateReceived?.invoke(state)
@@ -106,6 +110,17 @@ class BoostStompClient(
         audioBase64: String
     ) {
         val payload = gson.toJson(WebSocketVoiceMessage(sessionToken = sessionToken, audioBase64 = audioBase64))
+        val frame = "SEND\ndestination:$destination\ncontent-type:application/json\n\n$payload\u0000"
+        webSocket?.send(frame)
+    }
+
+    fun sendReaction(
+        destination: String,
+        sessionToken: String,
+        emoji: String,
+        label: String? = null
+    ) {
+        val payload = gson.toJson(WebSocketReactionMessage(sessionToken = sessionToken, emoji = emoji, label = label))
         val frame = "SEND\ndestination:$destination\ncontent-type:application/json\n\n$payload\u0000"
         webSocket?.send(frame)
     }

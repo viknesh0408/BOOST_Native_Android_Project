@@ -17,6 +17,8 @@ public class GameRoom {
     private final Instant createdAt;
 
     // Active Game State
+    private int matchNumber = 1;
+    private List<String> customActors;
     private int roundNumber = 1;
     private int boostTokenHolderIndex = 0;
     private int boostTokenReceivedRound = 1;
@@ -135,6 +137,22 @@ public class GameRoom {
     public synchronized Optional<Player> findByClientId(String clientId) {
         if (clientId == null || clientId.isBlank()) return Optional.empty();
         return players.stream().filter(p -> clientId.equals(p.getClientId())).findFirst();
+    }
+
+    public synchronized int getMatchNumber() {
+        return matchNumber;
+    }
+
+    public synchronized void setMatchNumber(int matchNumber) {
+        this.matchNumber = matchNumber;
+    }
+
+    public synchronized List<String> getCustomActors() {
+        return customActors;
+    }
+
+    public synchronized void setCustomActors(List<String> customActors) {
+        this.customActors = customActors;
     }
 
     public synchronized int getRoundNumber() {

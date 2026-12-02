@@ -1,6 +1,7 @@
 package com.boost.backend.controller;
 
 import com.boost.backend.dto.PlayerActionRequest;
+import com.boost.backend.dto.QuickReactionDto;
 import com.boost.backend.dto.VoicePacketDto;
 import com.boost.backend.service.RoomManagerService;
 import org.springframework.context.event.EventListener;
@@ -68,6 +69,11 @@ public class GameWebSocketController {
     @MessageMapping("/room/{code}/voice")
     public void handleVoice(@DestinationVariable String code, @Payload VoicePacketDto packet) {
         roomManager.relayVoicePacket(code, packet);
+    }
+
+    @MessageMapping("/room/{code}/reaction")
+    public void handleReaction(@DestinationVariable String code, @Payload QuickReactionDto reaction) {
+        roomManager.relayReaction(code, reaction);
     }
 
     @EventListener

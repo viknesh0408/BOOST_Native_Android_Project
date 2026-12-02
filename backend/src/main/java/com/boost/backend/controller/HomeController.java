@@ -192,6 +192,25 @@ public class HomeController {
         return ResponseEntity.ok(joinHtml);
     }
 
+    @GetMapping(value = "/.well-known/assetlinks.json", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> assetLinks() {
+        String sha256 = System.getenv().getOrDefault(
+                "APP_SHA256_FINGERPRINT",
+                "E0:59:BE:3B:49:DC:A2:FC:E0:CF:8A:82:6A:9D:7B:9E:26:F2:B2:91:BD:68:D3:3A:36:64:3E:2E:B0:57:8A:8F"
+        );
+        String json = """
+            [{
+              "relation": ["delegate_permission/common.handle_all_urls"],
+              "target": {
+                "namespace": "android_app",
+                "package_name": "com.boost.classic",
+                "sha256_cert_fingerprints": ["%s"]
+              }
+            }]
+            """.formatted(sha256);
+        return ResponseEntity.ok(json);
+    }
+
     @GetMapping(value = "/health", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> rootHealth() {
         Map<String, Object> status = new HashMap<>();

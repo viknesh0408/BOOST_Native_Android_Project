@@ -186,6 +186,13 @@ public class AuthoritativeGameEngine {
         room.addHandStack(playerId);
         if (room.getHandStackOrder().size() >= room.getPlayers().size()) {
             room.setStatus(RoomStatus.COMPLETED);
+            int totalPlayers = room.getPlayers().size();
+            List<String> order = room.getHandStackOrder();
+            for (int rank = 1; rank <= order.size(); rank++) {
+                String pId = order.get(rank - 1);
+                int pts = Math.max(100, (totalPlayers - rank + 1) * 100);
+                room.findById(pId).ifPresent(p -> p.addScore(pts));
+            }
         } else {
             room.setStatus(RoomStatus.STACKING);
         }

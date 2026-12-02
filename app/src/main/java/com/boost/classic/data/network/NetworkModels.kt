@@ -33,12 +33,14 @@ data class PublicRoomState(
     @SerializedName("roomCode") val roomCode: String,
     @SerializedName("hostPlayerId") val hostPlayerId: String,
     @SerializedName("status") val status: String,
+    @SerializedName("matchNumber") val matchNumber: Int = 1,
     @SerializedName("roundNumber") val roundNumber: Int,
     @SerializedName("boostTokenHolderIndex") val boostTokenHolderIndex: Int,
     @SerializedName("boostTokenReceivedRound") val boostTokenReceivedRound: Int = 1,
     @SerializedName("currentTurnPlayerIndex") val currentTurnPlayerIndex: Int,
     @SerializedName("passesCompletedInCurrentRound") val passesCompletedInCurrentRound: Int,
     @SerializedName("totalPlayers") val totalPlayers: Int,
+    @SerializedName("turnSecondsRemaining") val turnSecondsRemaining: Int = 60,
     @SerializedName("winnerPlayerId") val winnerPlayerId: String?,
     @SerializedName("winningActorName") val winningActorName: String?,
     @SerializedName("handStackOrder") val handStackOrder: List<String>,
@@ -53,7 +55,9 @@ data class PublicPlayer(
     @SerializedName("seatPosition") val seatPosition: Int,
     @SerializedName("isReady") val isReady: Boolean,
     @SerializedName("isConnected") val isConnected: Boolean,
-    @SerializedName("cardCount") val cardCount: Int
+    @SerializedName("isBot") val isBot: Boolean = false,
+    @SerializedName("cardCount") val cardCount: Int,
+    @SerializedName("totalScore") val totalScore: Int = 0
 )
 
 data class PrivatePlayerState(
@@ -84,6 +88,20 @@ data class VoicePacket(
 data class WebSocketVoiceMessage(
     @SerializedName("sessionToken") val sessionToken: String,
     @SerializedName("audioBase64") val audioBase64: String
+)
+
+data class QuickReaction(
+    @SerializedName("senderId") val senderId: String,
+    @SerializedName("senderName") val senderName: String,
+    @SerializedName("emoji") val emoji: String,
+    @SerializedName("label") val label: String?,
+    @SerializedName("timestamp") val timestamp: Long
+)
+
+data class WebSocketReactionMessage(
+    @SerializedName("sessionToken") val sessionToken: String,
+    @SerializedName("emoji") val emoji: String,
+    @SerializedName("label") val label: String?
 )
 
 data class AppUpdateInfo(

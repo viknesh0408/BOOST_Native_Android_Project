@@ -146,6 +146,7 @@ fun MainAppNavHost(
     val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
     val availableUpdate by onlineViewModel.availableUpdate.collectAsState()
     val updateCheckStatus by onlineViewModel.updateCheckStatus.collectAsState()
+    val updateDownloadProgress by onlineViewModel.updateDownloadProgress.collectAsState()
     val context = LocalContext.current
 
     // Check for a newer app update in the background on startup and initialize persistent clientId
@@ -426,21 +427,39 @@ fun MainAppNavHost(
                             color = InkBrown,
                             lineHeight = 18.sp
                         )
+                        val dlProgress = updateDownloadProgress
+                        if (dlProgress != null) {
+                            Spacer(Modifier.height(6.dp))
+                            LinearProgressIndicator(
+                                progress = { dlProgress / 100f },
+                                modifier = Modifier.fillMaxWidth().height(8.dp),
+                                color = GoldenYellow,
+                                trackColor = PaperBeige
+                            )
+                            Text(
+                                text = if (isTamil) "பதிவிறக்குகிறது... $dlProgress%" else "Downloading update... $dlProgress%",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = WarmBrown
+                            )
+                        }
                     }
                 },
                 confirmButton = {
+                    val isDownloading = updateDownloadProgress != null
                     CartoonButton(
                         onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl))
-                            context.startActivity(intent)
-                            if (!update.forceUpdate) onlineViewModel.dismissAppUpdate()
+                            onlineViewModel.downloadAndInstallUpdate(context, update.downloadUrl)
                         },
+                        enabled = !isDownloading,
                         containerColor = GoldenYellow,
                         contentColor = InkBrown,
                         height = 44.dp
                     ) {
                         Text(
-                            text = if (isTamil) "இப்போது புதுப்பி" else "Update Now",
+                            text = if (isDownloading) {
+                                "${updateDownloadProgress ?: 0}%"
+                            } else if (isTamil) "இப்போது புதுப்பி" else "Update Now",
                             fontWeight = FontWeight.Black,
                             fontSize = 14.sp
                         )

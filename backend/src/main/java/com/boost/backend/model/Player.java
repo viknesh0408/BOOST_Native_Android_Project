@@ -14,6 +14,8 @@ public class Player {
     private int seatPosition;
     private boolean isReady;
     private boolean isConnected;
+    private boolean isBot;
+    private int totalScore;
     private volatile long lastActiveAt;
     private final List<Card> cards = new ArrayList<>();
 
@@ -69,6 +71,22 @@ public class Player {
 
     public void setConnected(boolean connected) {
         isConnected = connected;
+    }
+
+    public boolean isBot() {
+        return isBot;
+    }
+
+    public void setBot(boolean bot) {
+        isBot = bot;
+    }
+
+    public int getTotalScore() {
+        return totalScore;
+    }
+
+    public void addScore(int points) {
+        this.totalScore += points;
     }
 
     public long getLastActiveAt() {

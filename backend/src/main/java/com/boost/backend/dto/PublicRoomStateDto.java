@@ -10,12 +10,14 @@ public class PublicRoomStateDto {
     private String roomCode;
     private String hostPlayerId;
     private RoomStatus status;
+    private int matchNumber;
     private int roundNumber;
     private int boostTokenHolderIndex;
     private int boostTokenReceivedRound;
     private int currentTurnPlayerIndex;
     private int passesCompletedInCurrentRound;
     private int totalPlayers;
+    private int turnSecondsRemaining;
     private String winnerPlayerId;
     private String winningActorName;
     private List<String> handStackOrder;
@@ -27,15 +29,19 @@ public class PublicRoomStateDto {
         private int seatPosition;
         private boolean isReady;
         private boolean isConnected;
+        private boolean isBot;
         private int cardCount;
+        private int totalScore;
 
-        public PublicPlayerDto(String id, String displayName, int seatPosition, boolean isReady, boolean isConnected, int cardCount) {
+        public PublicPlayerDto(String id, String displayName, int seatPosition, boolean isReady, boolean isConnected, boolean isBot, int cardCount, int totalScore) {
             this.id = id;
             this.displayName = displayName;
             this.seatPosition = seatPosition;
             this.isReady = isReady;
             this.isConnected = isConnected;
+            this.isBot = isBot;
             this.cardCount = cardCount;
+            this.totalScore = totalScore;
         }
 
         public String getId() { return id; }
@@ -43,7 +49,9 @@ public class PublicRoomStateDto {
         public int getSeatPosition() { return seatPosition; }
         public boolean isReady() { return isReady; }
         public boolean isConnected() { return isConnected; }
+        public boolean isBot() { return isBot; }
         public int getCardCount() { return cardCount; }
+        public int getTotalScore() { return totalScore; }
     }
 
     public static PublicRoomStateDto fromRoom(GameRoom room) {
@@ -51,12 +59,17 @@ public class PublicRoomStateDto {
         dto.roomCode = room.getRoomCode();
         dto.hostPlayerId = room.getHostPlayerId();
         dto.status = room.getStatus();
+        dto.matchNumber = room.getMatchNumber();
         dto.roundNumber = room.getRoundNumber();
         dto.boostTokenHolderIndex = room.getBoostTokenHolderIndex();
         dto.boostTokenReceivedRound = room.getBoostTokenReceivedRound();
         dto.currentTurnPlayerIndex = room.getCurrentTurnPlayerIndex();
         dto.passesCompletedInCurrentRound = room.getPassesCompletedInCurrentRound();
         dto.totalPlayers = room.getPlayers().size();
+        long elapsedSec = Math.max(0L, (System.currentTimeMillis() - room.getTurnStartedAt()) / 1000L);
+        dto.turnSecondsRemaining = (room.getStatus() == RoomStatus.PLAYING)
+                ? (int) Math.max(0L, 60L - elapsedSec)
+                : 60;
         dto.winnerPlayerId = room.getWinnerPlayerId();
         dto.winningActorName = room.getWinningActorName();
         dto.handStackOrder = room.getHandStackOrder();
@@ -67,7 +80,9 @@ public class PublicRoomStateDto {
                         p.getSeatPosition(),
                         p.isReady(),
                         p.isConnected(),
-                        p.getCards().size()
+                        p.isBot(),
+                        p.getCards().size(),
+                        p.getTotalScore()
                 ))
                 .collect(Collectors.toList());
         return dto;
@@ -76,12 +91,14 @@ public class PublicRoomStateDto {
     public String getRoomCode() { return roomCode; }
     public String getHostPlayerId() { return hostPlayerId; }
     public RoomStatus getStatus() { return status; }
+    public int getMatchNumber() { return matchNumber; }
     public int getRoundNumber() { return roundNumber; }
     public int getBoostTokenHolderIndex() { return boostTokenHolderIndex; }
     public int getBoostTokenReceivedRound() { return boostTokenReceivedRound; }
     public int getCurrentTurnPlayerIndex() { return currentTurnPlayerIndex; }
     public int getPassesCompletedInCurrentRound() { return passesCompletedInCurrentRound; }
     public int getTotalPlayers() { return totalPlayers; }
+    public int getTurnSecondsRemaining() { return turnSecondsRemaining; }
     public String getWinnerPlayerId() { return winnerPlayerId; }
     public String getWinningActorName() { return winningActorName; }
     public List<String> getHandStackOrder() { return handStackOrder; }

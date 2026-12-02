@@ -2,8 +2,10 @@ package com.boost.backend.service;
 
 import com.boost.backend.dto.PrivatePlayerStateDto;
 import com.boost.backend.dto.PublicRoomStateDto;
+import com.boost.backend.dto.QuickReactionDto;
 import com.boost.backend.dto.VoicePacketDto;
 import com.boost.backend.engine.AuthoritativeGameEngine;
+import com.boost.backend.model.Card;
 import com.boost.backend.model.GameRoom;
 import com.boost.backend.model.Player;
 import com.boost.backend.model.RoomStatus;
@@ -63,6 +65,7 @@ public class RoomManagerService {
         String sessionToken = UUID.randomUUID().toString();
 
         GameRoom room = new GameRoom(roomId, roomCode, hostId);
+        room.setCustomActors(customActors);
         Player host = new Player(hostId, hostDisplayName.isBlank() ? "Host Player" : hostDisplayName.trim(), sessionToken, 0);
         host.setClientId(clientId);
         host.setReady(true);
@@ -140,7 +143,8 @@ public class RoomManagerService {
         }
 
         player.touchActivity();
-        gameEngine.startMatch(room, customActors);
+        List<String> actorsToUse = (customActors != null && !customActors.isEmpty()) ? customActors : room.getCustomActors();
+        gameEngine.startMatch(room, actorsToUse);
 
         // Broadcast public state
         broadcastPublicState(room);
@@ -149,6 +153,99 @@ public class RoomManagerService {
         for (Player p : room.getPlayers()) {
             sendPrivateState(roomCode, p);
         }
+    }
+
+    public synchronized void startNextMatch(String roomCode, String sessionToken) {
+        GameRoom room = getRoom(roomCode);
+        Player player = room.findBySessionToken(sessionToken)
+                .orElseThrow(() -> new SecurityException("Invalid session token"));
+
+        if (!player.getId().equals(room.getHostPlayerId())) {
+            throw new SecurityException("Only the host can start the next match.");
+        }
+        if (room.getStatus() != RoomStatus.COMPLETED) {
+            throw new IllegalStateException("Current match is not completed yet.");
+        }
+
+        player.touchActivity();
+        room.setMatchNumber(room.getMatchNumber() + 1);
+        gameEngine.startMatch(room, room.getCustomActors());
+        broadcastPublicState(room);
+        for (Player p : room.getPlayers()) {
+            sendPrivateState(roomCode, p);
+        }
+    }
+
+    public synchronized Player addBot(String roomCode, String sessionToken) {
+        GameRoom room = getRoom(roomCode);
+        Player requester = room.findBySessionToken(sessionToken)
+                .orElseThrow(() -> new SecurityException("Invalid session token"));
+        if (!requester.getId().equals(room.getHostPlayerId())) {
+            throw new SecurityException("Only the host can add bots.");
+        }
+        if (room.getStatus() != RoomStatus.WAITING && room.getStatus() != RoomStatus.READY) {
+            throw new IllegalStateException("Cannot add bots while match is in progress.");
+        }
+        if (room.getPlayers().size() >= room.getMaxPlayers()) {
+            throw new IllegalStateException("Room is full (max 10 players).");
+        }
+        requester.touchActivity();
+
+        String[] botNames = {"Bot Rajini", "Bot Vijay", "Bot Ajith", "Bot Kamal", "Bot Suriya", "Bot Vikram", "Bot Dhanush", "Bot Karthi", "Bot Sethu"};
+        int botIndex = (int) room.getPlayers().stream().filter(Player::isBot).count();
+        String botName = botNames[botIndex % botNames.length];
+        String botId = "bot_" + UUID.randomUUID().toString().substring(0, 8);
+        String botToken = "bot_tok_" + UUID.randomUUID().toString();
+
+        Player bot = new Player(botId, botName, botToken, room.getPlayers().size());
+        bot.setBot(true);
+        bot.setReady(true);
+        room.addPlayer(bot);
+        if (room.areAllPlayersReady()) {
+            room.setStatus(RoomStatus.READY);
+        }
+        broadcastPublicState(room);
+        return bot;
+    }
+
+    public synchronized void removeBot(String roomCode, String sessionToken, String botId) {
+        GameRoom room = getRoom(roomCode);
+        Player requester = room.findBySessionToken(sessionToken)
+                .orElseThrow(() -> new SecurityException("Invalid session token"));
+        if (!requester.getId().equals(room.getHostPlayerId())) {
+            throw new SecurityException("Only the host can remove bots.");
+        }
+        if (room.getStatus() != RoomStatus.WAITING && room.getStatus() != RoomStatus.READY) {
+            throw new IllegalStateException("Cannot remove bots while match is in progress.");
+        }
+        requester.touchActivity();
+        room.findById(botId).filter(Player::isBot).ifPresent(bot -> {
+            room.removePlayer(bot.getId());
+            if (room.areAllPlayersReady()) {
+                room.setStatus(RoomStatus.READY);
+            } else {
+                room.setStatus(RoomStatus.WAITING);
+            }
+            broadcastPublicState(room);
+        });
+    }
+
+    public void relayReaction(String roomCode, QuickReactionDto incoming) {
+        if (incoming == null || incoming.getSessionToken() == null || incoming.getEmoji() == null) return;
+        GameRoom room = roomsByCode.get(roomCode.trim().toUpperCase());
+        if (room == null) return;
+        Player sender = room.findBySessionToken(incoming.getSessionToken()).orElse(null);
+        if (sender == null) return;
+        sender.touchActivity();
+
+        QuickReactionDto outgoing = new QuickReactionDto(
+                sender.getId(),
+                sender.getDisplayName(),
+                incoming.getEmoji(),
+                incoming.getLabel(),
+                System.currentTimeMillis()
+        );
+        messagingTemplate.convertAndSend("/topic/room/" + room.getRoomCode() + "/reaction", outgoing);
     }
 
     public synchronized void passCard(String roomCode, String sessionToken, String cardId) {
@@ -293,6 +390,55 @@ public class RoomManagerService {
         return true;
     }
 
+    @Scheduled(fixedRate = 1200)
+    public synchronized void processBotTurns() {
+        long now = System.currentTimeMillis();
+        for (GameRoom room : new ArrayList<>(roomsByCode.values())) {
+            List<Player> players = room.getPlayers();
+            if (players.isEmpty()) continue;
+
+            if (room.getStatus() == RoomStatus.PLAYING && now - room.getTurnStartedAt() >= 1100L) {
+                int idx = room.getCurrentTurnPlayerIndex();
+                if (idx >= 0 && idx < players.size()) {
+                    Player cur = players.get(idx);
+                    if (cur.isBot()) {
+                        if (!room.isBoostTokenLocked() && cur.hasThreeMatchingCards()) {
+                            gameEngine.declareBoost(room, cur.getId());
+                            broadcastPublicState(room);
+                        } else {
+                            Card cardToPass = chooseBotCardToPass(cur);
+                            if (cardToPass != null) {
+                                gameEngine.passCard(room, cur.getId(), cardToPass.getId(), false);
+                                broadcastPublicState(room);
+                                for (Player p : room.getPlayers()) {
+                                    if (!p.isBot()) sendPrivateState(room.getRoomCode(), p);
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (room.getStatus() == RoomStatus.BOOST_DECLARED || room.getStatus() == RoomStatus.STACKING) {
+                for (Player p : players) {
+                    if (p.isBot() && !room.getHandStackOrder().contains(p.getId())) {
+                        gameEngine.submitHandStack(room, p.getId());
+                        broadcastPublicState(room);
+                        break; // Stagger bot hand stacks 1 per tick for realistic race feel
+                    }
+                }
+            }
+        }
+    }
+
+    private Card chooseBotCardToPass(Player bot) {
+        List<Card> hand = bot.getCards();
+        if (hand.isEmpty()) return null;
+        Map<String, Long> counts = hand.stream()
+                .collect(java.util.stream.Collectors.groupingBy(Card::getActorName, java.util.stream.Collectors.counting()));
+        return hand.stream()
+                .min(Comparator.comparingLong(c -> counts.getOrDefault(c.getActorName(), 1L)))
+                .orElse(hand.get(0));
+    }
+
     @Scheduled(fixedRate = 5000)
     public synchronized void evictInactivePlayers() {
         evictInactivePlayersNow(System.currentTimeMillis());
@@ -307,7 +453,7 @@ public class RoomManagerService {
             List<Player> toKick = new ArrayList<>();
             List<Player> players = room.getPlayers();
             for (Player p : players) {
-                if (nowMillis - p.getLastActiveAt() >= INACTIVITY_TIMEOUT_MS) {
+                if (!p.isBot() && nowMillis - p.getLastActiveAt() >= INACTIVITY_TIMEOUT_MS) {
                     toKick.add(p);
                 }
             }
@@ -316,7 +462,7 @@ public class RoomManagerService {
                 int idx = room.getCurrentTurnPlayerIndex();
                 if (idx >= 0 && idx < players.size()) {
                     Player turnPlayer = players.get(idx);
-                    if (!toKick.contains(turnPlayer)) {
+                    if (!turnPlayer.isBot() && !toKick.contains(turnPlayer)) {
                         toKick.add(turnPlayer);
                     }
                 }
