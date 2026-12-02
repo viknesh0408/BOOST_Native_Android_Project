@@ -97,6 +97,7 @@ fun CartoonButton(
     height: Dp = 54.dp,
     content: @Composable RowScope.() -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressOffset by animateDpAsState(
@@ -138,7 +139,10 @@ fun CartoonButton(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick
+                onClick = {
+                    SoundEffects.playButtonTap(context)
+                    onClick()
+                }
             )
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center

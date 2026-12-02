@@ -485,6 +485,7 @@ fun MenuCardButton(
     item: MenuItemData,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -513,7 +514,10 @@ fun MenuCardButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = item.onClick
+                onClick = {
+                    com.boost.classic.ui.components.SoundEffects.playButtonTap(context)
+                    item.onClick()
+                }
             )
     ) {
         Row(
