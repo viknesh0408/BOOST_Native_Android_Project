@@ -8,156 +8,108 @@ import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
-import kotlin.random.Random
 
 /**
- * Traditional classic sound-effect synthesizer (paper rustles, wooden table slaps,
- * warm brass chimes, and celebratory fanfare) using AudioTrack.
+ * Minimal, clean, apt sound effects with smooth fade-in/fade-out envelopes (no harsh noise).
  */
 object SoundEffects {
     private const val SAMPLE_RATE = 22050
     private val executor = Executors.newSingleThreadExecutor()
 
-    /** Crisp paper-chit crinkle + soft wooden finger tap when selecting a folded slip. */
+    /** Ultra-light soft tap for menu & action buttons. */
+    fun playButtonTap(context: Context) {
+        if (!SettingsPrefs.isSoundEnabled(context)) return
+        playNotes(listOf(Note(freq = 520.0, durationMs = 22, volume = 0.12)))
+    }
+
+    /** Crisp minimal tick when selecting a paper slip or BOOST token. */
     fun playCardSelect(context: Context) {
         if (!SettingsPrefs.isSoundEnabled(context)) return
-        playGenerated(durationMs = 65) { i, total ->
-            val t = i.toDouble() / SAMPLE_RATE
-            val progress = i.toDouble() / total
-            // Paper rustle transient (high-passed random texture)
-            val noise = (Random.nextDouble() * 2.0 - 1.0) * exp(-10.0 * progress) * 0.28
-            // Soft warm wooden tap
-            val tapFreq = 260.0 - 110.0 * progress
-            val tap = sin(2.0 * PI * tapFreq * t) * exp(-14.0 * progress) * 0.35
-            (noise + tap) * 0.8
-        }
+        playNotes(listOf(Note(freq = 680.0, durationMs = 28, volume = 0.15)))
     }
 
-    /** Smooth folded-paper slide across a wooden bench + soft landing tap. */
+    /** Gentle 2-step soft pluck when passing a paper clockwise. */
     fun playPassCard(context: Context) {
         if (!SettingsPrefs.isSoundEnabled(context)) return
-        playGenerated(durationMs = 150) { i, total ->
-            val t = i.toDouble() / SAMPLE_RATE
-            val progress = i.toDouble() / total
-            // Paper whoosh envelope (rises then fades)
-            val whooshEnv = sin(PI * progress) * exp(-1.5 * progress)
-            val paperSlide = (Random.nextDouble() * 2.0 - 1.0) * whooshEnv * 0.32
-            // Gentle wooden landing thud near the end
-            val landProgress = ((progress - 0.65) / 0.35).coerceIn(0.0, 1.0)
-            val land = if (progress >= 0.65) {
-                sin(2.0 * PI * (190.0 - 70.0 * landProgress) * t) * exp(-10.0 * landProgress) * 0.32
-            } else 0.0
-            paperSlide + land
-        }
-    }
-
-    /** Warm traditional brass bell chime when a player's turn arrives. */
-    fun playTurnAlert(context: Context) {
-        if (!SettingsPrefs.isSoundEnabled(context)) return
-        playHarmonicNotes(
+        playNotes(
             listOf(
-                HarmonicNote(freq = 587.33, durationMs = 95, volume = 0.28), // D5
-                HarmonicNote(freq = 880.00, durationMs = 170, volume = 0.32) // A5
+                Note(freq = 520.0, durationMs = 35, volume = 0.13),
+                Note(freq = 660.0, durationMs = 50, volume = 0.15)
             )
         )
     }
 
-    /** Punchy hand-slap followed by a rich celebratory traditional fanfare on BOOST! */
+    /** Minimal, pleasant 2-note chime when a player's turn arrives. */
+    fun playTurnAlert(context: Context) {
+        if (!SettingsPrefs.isSoundEnabled(context)) return
+        playNotes(
+            listOf(
+                Note(freq = 659.25, durationMs = 48, volume = 0.15), // E5
+                Note(freq = 880.00, durationMs = 85, volume = 0.17)  // A5
+            )
+        )
+    }
+
+    /** Clean, minimal 3-note celebratory chime when BOOST! is shouted. */
     fun playBoostShout(context: Context) {
         if (!SettingsPrefs.isSoundEnabled(context)) return
-        executor.execute {
-            val slap = synthesize(durationMs = 95) { i, total ->
-                val t = i.toDouble() / SAMPLE_RATE
-                val p = i.toDouble() / total
-                val thump = sin(2.0 * PI * (160.0 - 95.0 * p) * t) * exp(-8.0 * p) * 0.55
-                val snap = (Random.nextDouble() * 2.0 - 1.0) * exp(-16.0 * p) * 0.35
-                thump + snap
-            }
-            val fanfare = synthesizeHarmonicNotes(
-                listOf(
-                    HarmonicNote(freq = 523.25, durationMs = 85, volume = 0.36),  // C5
-                    HarmonicNote(freq = 659.25, durationMs = 85, volume = 0.36),  // E5
-                    HarmonicNote(freq = 783.99, durationMs = 95, volume = 0.40),  // G5
-                    HarmonicNote(freq = 1046.50, durationMs = 280, volume = 0.45) // C6
-                )
+        playNotes(
+            listOf(
+                Note(freq = 523.25, durationMs = 55, volume = 0.18), // C5
+                Note(freq = 659.25, durationMs = 55, volume = 0.19), // E5
+                Note(freq = 783.99, durationMs = 140, volume = 0.22) // G5
             )
-            playPcmBuffer(slap + fanfare)
-        }
+        )
     }
 
-    /** Authentic palm-slap on the hand stack / table. */
+    /** Soft muted thud when stacking a hand. */
     fun playHandStack(context: Context) {
         if (!SettingsPrefs.isSoundEnabled(context)) return
-        playGenerated(durationMs = 85) { i, total ->
-            val t = i.toDouble() / SAMPLE_RATE
-            val p = i.toDouble() / total
-            val thump = sin(2.0 * PI * (155.0 - 95.0 * p) * t) * exp(-9.0 * p) * 0.60
-            val palmSnap = (Random.nextDouble() * 2.0 - 1.0) * exp(-18.0 * p) * 0.36
-            thump + palmSnap
-        }
-    }
-
-    /** Subtle warm wooden click for classic menu buttons. */
-    fun playButtonTap(context: Context) {
-        if (!SettingsPrefs.isSoundEnabled(context)) return
-        playGenerated(durationMs = 35) { i, total ->
-            val t = i.toDouble() / SAMPLE_RATE
-            val p = i.toDouble() / total
-            sin(2.0 * PI * (320.0 - 140.0 * p) * t) * exp(-12.0 * p) * 0.25
-        }
-    }
-
-    private data class HarmonicNote(val freq: Double, val durationMs: Int, val volume: Double)
-
-    private inline fun playGenerated(durationMs: Int, crossinline generator: (Int, Int) -> Double) {
         executor.execute {
-            val buffer = synthesize(durationMs, generator)
+            val total = (SAMPLE_RATE * 42) / 1000
+            val buffer = ShortArray(total)
+            for (i in 0 until total) {
+                val t = i.toDouble() / SAMPLE_RATE
+                val p = i.toDouble() / total
+                val attack = (i.toDouble() / (SAMPLE_RATE * 0.004)).coerceIn(0.0, 1.0)
+                val env = attack * exp(-8.0 * p)
+                val freq = 240.0 - 100.0 * p
+                val sample = (sin(2.0 * PI * freq * t) * env * 0.20 * Short.MAX_VALUE).toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                buffer[i] = sample.toShort()
+            }
             playPcmBuffer(buffer)
         }
     }
 
-    private inline fun synthesize(durationMs: Int, generator: (Int, Int) -> Double): ShortArray {
-        val total = (SAMPLE_RATE * durationMs) / 1000
-        if (total <= 0) return ShortArray(0)
-        val buffer = ShortArray(total)
-        for (i in 0 until total) {
-            val sample = (generator(i, total) * Short.MAX_VALUE).toInt()
-                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-            buffer[i] = sample.toShort()
-        }
-        return buffer
-    }
+    private data class Note(val freq: Double, val durationMs: Int, val volume: Double)
 
-    private fun playHarmonicNotes(notes: List<HarmonicNote>) {
+    private fun playNotes(notes: List<Note>) {
         executor.execute {
-            playPcmBuffer(synthesizeHarmonicNotes(notes))
-        }
-    }
+            val totalSamples = notes.sumOf { (SAMPLE_RATE * it.durationMs) / 1000 }
+            if (totalSamples <= 0) return@execute
+            val buffer = ShortArray(totalSamples)
+            val attackSamples = (SAMPLE_RATE * 0.005).toInt().coerceAtLeast(1)
+            var offset = 0
 
-    private fun synthesizeHarmonicNotes(notes: List<HarmonicNote>): ShortArray {
-        val totalSamples = notes.sumOf { (SAMPLE_RATE * it.durationMs) / 1000 }
-        if (totalSamples <= 0) return ShortArray(0)
-        val buffer = ShortArray(totalSamples)
-        var offset = 0
-        for (note in notes) {
-            val count = (SAMPLE_RATE * note.durationMs) / 1000
-            for (i in 0 until count) {
-                val t = i.toDouble() / SAMPLE_RATE
-                val p = i.toDouble() / count
-                val env = exp(-4.2 * p)
-                // Fundamental + 2nd + 3rd harmonics for warm traditional brass/bell timbre
-                val wave = (
-                    sin(2.0 * PI * note.freq * t) * 0.65 +
-                        sin(2.0 * PI * (note.freq * 2.0) * t) * 0.24 +
-                        sin(2.0 * PI * (note.freq * 3.0) * t) * 0.11
-                    )
-                val sample = (wave * env * note.volume * Short.MAX_VALUE).toInt()
-                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                buffer[offset + i] = sample.toShort()
+            for (note in notes) {
+                val count = (SAMPLE_RATE * note.durationMs) / 1000
+                for (i in 0 until count) {
+                    val t = i.toDouble() / SAMPLE_RATE
+                    val p = i.toDouble() / count
+                    val attack = (i.toDouble() / attackSamples).coerceIn(0.0, 1.0)
+                    val env = attack * exp(-5.5 * p)
+                    // Pure soft tone with subtle warm octave overtone
+                    val wave = sin(2.0 * PI * note.freq * t) * 0.85 +
+                        sin(2.0 * PI * (note.freq * 2.0) * t) * 0.15
+                    val sample = (wave * env * note.volume * Short.MAX_VALUE).toInt()
+                        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                    buffer[offset + i] = sample.toShort()
+                }
+                offset += count
             }
-            offset += count
+            playPcmBuffer(buffer)
         }
-        return buffer
     }
 
     private fun playPcmBuffer(buffer: ShortArray) {
@@ -183,7 +135,7 @@ object SoundEffects {
 
             track.write(buffer, 0, buffer.size)
             track.play()
-            val durationMs = (buffer.size * 1000L) / SAMPLE_RATE + 35L
+            val durationMs = (buffer.size * 1000L) / SAMPLE_RATE + 30L
             Thread.sleep(durationMs)
             track.stop()
             track.release()
