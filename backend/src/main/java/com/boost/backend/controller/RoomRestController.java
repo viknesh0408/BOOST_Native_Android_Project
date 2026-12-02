@@ -34,16 +34,14 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "2"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.1");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "3"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.2");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
-                "https://github.com/viknesh0408/BOOST_Native_Android_Project/raw/main/BOOST-Classic-debug.apk"
-        );
+                "https://github.com/viknesh0408/BOOST_Native_Android_Project/raw/main/BOOST-Classic-debug.apk");
         String releaseNotes = System.getenv().getOrDefault(
                 "APP_RELEASE_NOTES",
-                "New: Multiplayer Voice Chat (Loudspeaker), Classic Cartoon UI & Minimal Sound Effects!"
-        );
+                "New: Multiplayer Voice Chat (Loudspeaker), Classic Cartoon UI & Minimal Sound Effects!");
         boolean forceUpdate = Boolean.parseBoolean(System.getenv().getOrDefault("APP_FORCE_UPDATE", "false"));
 
         Map<String, Object> info = new HashMap<>();
@@ -66,8 +64,7 @@ public class RoomRestController {
                 room.getId(),
                 room.getRoomCode(),
                 host.getId(),
-                host.getSessionToken()
-        ));
+                host.getSessionToken()));
     }
 
     @PostMapping("/rooms/join")
@@ -83,8 +80,7 @@ public class RoomRestController {
                 room.getRoomCode(),
                 player.getId(),
                 player.getSessionToken(),
-                player.getSeatPosition()
-        ));
+                player.getSeatPosition()));
     }
 
     @GetMapping("/rooms/{code}")
@@ -97,8 +93,7 @@ public class RoomRestController {
     public ResponseEntity<Map<String, Object>> toggleReady(
             @PathVariable String code,
             @RequestHeader("X-Session-Token") String sessionToken,
-            @RequestParam(defaultValue = "true") boolean ready
-    ) {
+            @RequestParam(defaultValue = "true") boolean ready) {
         roomManager.setReady(code, sessionToken, ready);
         return ResponseEntity.ok(Map.of("status", "success", "isReady", ready));
     }
@@ -107,8 +102,7 @@ public class RoomRestController {
     public ResponseEntity<Map<String, Object>> startMatch(
             @PathVariable String code,
             @RequestHeader("X-Session-Token") String sessionToken,
-            @RequestBody(required = false) List<String> customActors
-    ) {
+            @RequestBody(required = false) List<String> customActors) {
         roomManager.startMatch(code, sessionToken, customActors);
         return ResponseEntity.ok(Map.of("status", "started"));
     }
@@ -116,8 +110,7 @@ public class RoomRestController {
     @PostMapping("/rooms/{code}/leave")
     public ResponseEntity<Map<String, Object>> leaveRoom(
             @PathVariable String code,
-            @RequestHeader("X-Session-Token") String sessionToken
-    ) {
+            @RequestHeader("X-Session-Token") String sessionToken) {
         GameRoom room = roomManager.getRoom(code);
         room.findBySessionToken(sessionToken).ifPresent(p -> {
             room.removePlayer(p.getId());
@@ -132,8 +125,7 @@ public class RoomRestController {
         return ResponseEntity.ok(Map.of(
                 "status", "reconnected",
                 "playerId", player.getId(),
-                "displayName", player.getDisplayName()
-        ));
+                "displayName", player.getDisplayName()));
     }
 
     @GetMapping("/matches/history")
