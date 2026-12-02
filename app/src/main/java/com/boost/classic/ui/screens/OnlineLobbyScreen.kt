@@ -49,6 +49,7 @@ fun OnlineLobbyScreen(
     val publicState by viewModel.publicRoomState.collectAsState()
     val connectionStatus by viewModel.connectionStatus.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
     val myPlayerId by viewModel.myPlayerId.collectAsState()
 
     var displayName by remember { 
@@ -162,6 +163,7 @@ fun OnlineLobbyScreen(
 
                     Button(
                         onClick = { viewModel.createRoom(displayName) },
+                        enabled = !isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -169,7 +171,11 @@ fun OnlineLobbyScreen(
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
-                            text = if (isTamil) "புதிய அறை உருவாக்கு (CREATE ROOM)" else "Create Online Room",
+                            text = if (isLoading) {
+                                if (isTamil) "தயவுசெய்து காத்திருக்கவும்..." else "Please wait..."
+                            } else {
+                                if (isTamil) "புதிய அறை உருவாக்கு (CREATE ROOM)" else "Create Online Room"
+                            },
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
@@ -197,7 +203,7 @@ fun OnlineLobbyScreen(
                     Spacer(Modifier.height(12.dp))
                     OutlinedButton(
                         onClick = { viewModel.joinRoom(joinCodeInput, displayName) },
-                        enabled = joinCodeInput.length == 6,
+                        enabled = joinCodeInput.length == 6 && !isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -396,17 +402,54 @@ fun OnlineLobbyScreen(
             }
         }
 
-        if (!errorMessage.isNullOrBlank()) {
+        if (isLoading || (!isServerConnected && roomCode == null && errorMessage.isNullOrBlank())) {
             Spacer(Modifier.height(14.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = ErrorRed.copy(alpha = 0.08f)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRed.copy(alpha = 0.3f))
+                colors = CardDefaults.cardColors(containerColor = GoldenYellow.copy(alpha = 0.16f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GoldenYellow.copy(alpha = 0.45f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = WarmBrown
+                    )
+                    Text(
+                        text = if (isLoading) {
+                            if (isTamil) "சர்வர் தயாராகிறது, தயவுசெய்து காத்திருக்கவும்..." else "Preparing server, please wait..."
+                        } else {
+                            if (isTamil) "ஆன்லைன் சர்வர் இணைக்கப்படுகிறது, காத்திருக்கவும்..." else "Server is waking up, please wait a moment..."
+                        },
+                        color = InkBrown,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        } else if (!errorMessage.isNullOrBlank()) {
+            Spacer(Modifier.height(14.dp))
+            val isWakeupMsg = errorMessage?.contains("waking up", ignoreCase = true) == true ||
+                errorMessage?.contains("Please wait", ignoreCase = true) == true
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isWakeupMsg) GoldenYellow.copy(alpha = 0.16f) else ErrorRed.copy(alpha = 0.08f)
+                ),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (isWakeupMsg) GoldenYellow.copy(alpha = 0.45f) else ErrorRed.copy(alpha = 0.3f)
+                )
             ) {
                 Text(
-                    text = "⚠️ " + (errorMessage ?: ""),
-                    color = ErrorRed,
+                    text = (if (isWakeupMsg) "⏳ " else "⚠️ ") + (errorMessage ?: ""),
+                    color = if (isWakeupMsg) InkBrown else ErrorRed,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(14.dp)

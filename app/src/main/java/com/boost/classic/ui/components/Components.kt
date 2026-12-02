@@ -12,15 +12,18 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +37,37 @@ import com.boost.classic.core.engine.Player
 import com.boost.classic.ui.theme.*
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Folded Paper Card  (the authentic Tamil slip)
+//  Cut Paper Slip Shape (serrated scissor-cut top & bottom edges)
+// ─────────────────────────────────────────────────────────────────────────────
+private val CutPaperSlipShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val teethCount = 10
+    val toothW = w / teethCount
+    val toothH = (h * 0.032f).coerceIn(4f, 10f)
+
+    moveTo(0f, toothH)
+    // Top serrated edge (left -> right)
+    for (i in 0 until teethCount) {
+        val midX = (i + 0.5f) * toothW
+        val endX = (i + 1) * toothW
+        lineTo(midX, 0f)
+        lineTo(endX, toothH)
+    }
+    // Right edge
+    lineTo(w, h - toothH)
+    // Bottom serrated edge (right -> left)
+    for (i in teethCount - 1 downTo 0) {
+        val midX = (i + 0.5f) * toothW
+        val startX = i * toothW
+        lineTo(midX, h)
+        lineTo(startX, h - toothH)
+    }
+    close()
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Folded Paper Card  (the authentic Tamil cutting paper slip)
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
 fun FoldedCardView(
@@ -48,7 +81,7 @@ fun FoldedCardView(
 ) {
     // Animated elevation
     val elevation by animateDpAsState(
-        targetValue = if (isSelected) 12.dp else 3.dp,
+        targetValue = if (isSelected) 12.dp else 4.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "cardElevation"
     )
@@ -59,49 +92,72 @@ fun FoldedCardView(
         label = "cardScale"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) BrightGold else PaperBorder,
+        targetValue = if (isSelected) BrightGold else Color(0xFFD2B47A),
         animationSpec = tween(200),
         label = "cardBorder"
     )
 
-    val cardHeight = if (compact) 128.dp else 138.dp
-    val hPadding = if (compact) 4.dp else 8.dp
+    val cardHeight = if (compact) 130.dp else 140.dp
+    val hPadding = if (compact) 6.dp else 10.dp
 
     Box(
         modifier = modifier
             .height(cardHeight)
             .scale(scale)
-            .shadow(elevation, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
+            .shadow(elevation, CutPaperSlipShape)
+            .clip(CutPaperSlipShape)
             .background(
                 brush = if (isSelected)
-                    Brush.verticalGradient(listOf(Color(0xFFFFFBF0), PaperBeige))
+                    Brush.verticalGradient(listOf(Color(0xFFFFFEF7), Color(0xFFFFF3CC), Color(0xFFFFE599)))
                 else
-                    Brush.verticalGradient(listOf(PaperLight, Color(0xFFFFDF88)))
+                    Brush.verticalGradient(listOf(Color(0xFFFFFDF7), Color(0xFFFFF7E0), Color(0xFFFDE6A8)))
             )
+            .drawBehind {
+                // Faint notebook ruled horizontal lines
+                val lineSpacing = size.height / 7f
+                for (row in 1..6) {
+                    val y = row * lineSpacing
+                    drawLine(
+                        color = Color(0xFF90CAF9).copy(alpha = 0.28f),
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1.2f
+                    )
+                }
+                // Faint vertical notebook margin line on the left
+                val marginX = size.width * 0.14f
+                drawLine(
+                    color = Color(0xFFE57373).copy(alpha = 0.30f),
+                    start = Offset(marginX, 0f),
+                    end = Offset(marginX, size.height),
+                    strokeWidth = 1.4f
+                )
+                // Center horizontal fold crease (shadow + highlight)
+                val midY = size.height / 2f
+                drawLine(
+                    color = Color(0xFF8D6E63).copy(alpha = 0.25f),
+                    start = Offset(0f, midY),
+                    end = Offset(size.width, midY),
+                    strokeWidth = 2.0f
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.65f),
+                    start = Offset(0f, midY + 2f),
+                    end = Offset(size.width, midY + 2f),
+                    strokeWidth = 1.5f
+                )
+            }
             .border(
-                width = if (isSelected) 2.5.dp else 1.dp,
+                width = if (isSelected) 2.5.dp else 1.2.dp,
                 color = borderColor,
-                shape = RoundedCornerShape(12.dp)
+                shape = CutPaperSlipShape
             )
             .clickable(
                 enabled = isSelectable
             ) { onClick() }
-            .padding(horizontal = hPadding, vertical = 6.dp),
+            .padding(horizontal = hPadding, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Horizontal fold crease line
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, CardFold, Color.Transparent)
-                    )
-                )
-                .align(Alignment.Center)
-        )
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

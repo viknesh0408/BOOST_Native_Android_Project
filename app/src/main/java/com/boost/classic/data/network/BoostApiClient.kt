@@ -7,11 +7,16 @@ import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 class BoostApiClient(
     private var baseUrl: String = "https://boost-native-android-project.onrender.com"
 ) {
-    private val client = OkHttpClient.Builder().build()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(45, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
+        .writeTimeout(45, TimeUnit.SECONDS)
+        .build()
     private val gson = Gson()
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
 

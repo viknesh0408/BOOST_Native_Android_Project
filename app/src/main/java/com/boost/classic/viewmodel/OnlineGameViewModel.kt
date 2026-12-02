@@ -43,6 +43,9 @@ class OnlineGameViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
     init {
         stompClient.onConnected = {
             _connectionStatus.value = "Connected"
@@ -96,8 +99,14 @@ class OnlineGameViewModel(
     fun createRoom(displayName: String, customActors: List<String>? = null) {
         viewModelScope.launch {
             _errorMessage.value = null
-            _connectionStatus.value = "Creating room..."
-            val result = apiClient.createRoom(displayName, customActors)
+            _isLoading.value = true
+            _connectionStatus.value = "Waking up server, please wait..."
+            var result = apiClient.createRoom(displayName, customActors)
+            if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
+                kotlinx.coroutines.delay(2500L)
+                result = apiClient.createRoom(displayName, customActors)
+            }
+            _isLoading.value = false
             result.onSuccess { resp ->
                 _roomCode.value = resp.roomCode
                 _sessionToken.value = resp.sessionToken
@@ -109,9 +118,8 @@ class OnlineGameViewModel(
                 // Fetch initial status
                 fetchRoomStatus(resp.roomCode)
             }.onFailure { err ->
-                val server = apiClient.getBaseUrl()
-                _errorMessage.value = "Failed to create room at $server: ${err.message ?: "Server unreachable"}"
-                _connectionStatus.value = "Failed"
+                _errorMessage.value = friendlyErrorMessage(err)
+                _connectionStatus.value = "Please wait..."
             }
         }
     }
@@ -119,8 +127,14 @@ class OnlineGameViewModel(
     fun joinRoom(code: String, displayName: String) {
         viewModelScope.launch {
             _errorMessage.value = null
-            _connectionStatus.value = "Joining room..."
-            val result = apiClient.joinRoom(code, displayName)
+            _isLoading.value = true
+            _connectionStatus.value = "Connecting to room, please wait..."
+            var result = apiClient.joinRoom(code, displayName)
+            if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
+                kotlinx.coroutines.delay(2500L)
+                result = apiClient.joinRoom(code, displayName)
+            }
+            _isLoading.value = false
             result.onSuccess { resp ->
                 _roomCode.value = resp.roomCode
                 _sessionToken.value = resp.sessionToken
@@ -132,10 +146,34 @@ class OnlineGameViewModel(
                 // Fetch initial status
                 fetchRoomStatus(resp.roomCode)
             }.onFailure { err ->
-                val server = apiClient.getBaseUrl()
-                _errorMessage.value = "Failed to join room at $server: ${err.message ?: "Server unreachable"}"
-                _connectionStatus.value = "Failed"
+                _errorMessage.value = friendlyErrorMessage(err)
+                _connectionStatus.value = "Please wait..."
             }
+        }
+    }
+
+    private fun isTransientWakeupError(err: Throwable?): Boolean {
+        val msg = err?.message?.lowercase() ?: ""
+        return err is java.net.SocketTimeoutException ||
+            err is java.net.ConnectException ||
+            msg.contains("timeout") ||
+            msg.contains("timed out") ||
+            msg.contains("502") ||
+            msg.contains("503") ||
+            msg.contains("504")
+    }
+
+    private fun friendlyErrorMessage(err: Throwable): String {
+        val msg = err.message ?: ""
+        return when {
+            isTransientWakeupError(err) ->
+                "Server is waking up. Please wait a few seconds and try again."
+            msg.contains("404") ->
+                "Room not found. Please check the 6-character room code."
+            msg.contains("Unable to resolve host") || msg.contains("Failed to connect") ->
+                "Unable to reach server. Please check your internet connection and wait a moment."
+            else ->
+                "Please wait a moment and try again."
         }
     }
 
