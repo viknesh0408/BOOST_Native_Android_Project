@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -186,16 +188,15 @@ fun MainMenuScreen(
     isTamil: Boolean,
     onPlayLocal: () -> Unit,
     onPlayOnline: () -> Unit,
-    onHowToPlay: () -> Unit,
     onSettings: () -> Unit,
     onToggleLanguage: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "menuGlow")
     val heroPulse by infiniteTransition.animateFloat(
-        initialValue = 0.98f,
-        targetValue  = 1.02f,
+        initialValue = 0.985f,
+        targetValue  = 1.015f,
         animationSpec = infiniteRepeatable(
-            animation  = tween(1800, easing = FastOutSlowInEasing),
+            animation  = tween(2000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "heroPulse"
@@ -203,34 +204,39 @@ fun MainMenuScreen(
 
     var itemsVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(100)
+        delay(80)
         itemsVisible = true
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightCream)
+            .background(
+                Brush.verticalGradient(
+                    listOf(LightCream, Color(0xFFFFF2D6), Color(0xFFFCE8BA))
+                )
+            )
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // ── Hero Header ──────────────────────────────────────────────────────
+        // ── Classic Vintage Hero Header ──────────────────────────────────────
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF0D0603), DeepBrown, Color(0xFF4A2010))
+                        listOf(Color(0xFF120803), DeepBrown, Color(0xFF4A2010))
                     )
                 )
                 .statusBarsPadding()
-                .padding(top = 12.dp, bottom = 22.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 10.dp, bottom = 28.dp, start = 20.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Language switcher on its own row, aligned to the top-right
+            // Top bar: Language switcher (left) + Settings gear icon (right)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
@@ -238,7 +244,8 @@ fun MainMenuScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(Color.White.copy(alpha = 0.12f))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .border(1.dp, GoldenYellow.copy(alpha = 0.3f), RoundedCornerShape(20.dp)),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "🌐 " + BoostStrings.languageToggle(isTamil),
@@ -247,29 +254,64 @@ fun MainMenuScreen(
                         color = GoldenYellow
                     )
                 }
+
+                IconButton(
+                    onClick = onSettings,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .border(1.dp, GoldenYellow.copy(alpha = 0.35f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = BoostStrings.settings(isTamil),
+                        tint = GoldenYellow,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
 
-            // Logo box
+            // Fanned classic paper slips peeking above the crest
+            Row(
+                horizontalArrangement = Arrangement.spacedBy((-10).dp),
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
+                ClassicMiniSlip(label = "Ajith", rotationDeg = -11f)
+                ClassicMiniSlip(label = "☕", rotationDeg = 0f, isHighlighted = true)
+                ClassicMiniSlip(label = "Vijay", rotationDeg = 11f)
+            }
+
+            // Double-framed vintage BOOST! crest
             Box(
                 modifier = Modifier
                     .scale(heroPulse)
-                    .shadow(16.dp, RoundedCornerShape(22.dp))
-                    .clip(RoundedCornerShape(22.dp))
+                    .shadow(18.dp, RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .background(
                         Brush.linearGradient(listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold))
                     )
-                    .padding(horizontal = 40.dp, vertical = 16.dp),
-                contentAlignment = Alignment.Center
+                    .border(2.dp, Color(0xFFFFF3C4), RoundedCornerShape(24.dp))
+                    .padding(5.dp)
             ) {
-                Text(
-                    text = "BOOST!",
-                    color = Color.White,
-                    fontSize = 50.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 3.sp
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(19.dp))
+                        .border(1.dp, Color(0xFF5D2E0C).copy(alpha = 0.45f), RoundedCornerShape(19.dp))
+                        .padding(horizontal = 42.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "BOOST!",
+                        color = Color.White,
+                        fontSize = 48.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 4.sp
+                    )
+                }
             }
 
             Spacer(Modifier.height(16.dp))
@@ -277,23 +319,50 @@ fun MainMenuScreen(
             Text(
                 text = BoostStrings.subtitle(isTamil),
                 color = GoldenYellow,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
                 letterSpacing = 1.sp
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = BoostStrings.tagline(isTamil),
-                color = LightCream.copy(alpha = 0.65f),
+                color = LightCream.copy(alpha = 0.75f),
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center
             )
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(26.dp))
 
-        // ── Menu Buttons ─────────────────────────────────────────────────────
+        // ── Classic Mode Divider ─────────────────────────────────────────────
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = WarmBrown.copy(alpha = 0.25f)
+            )
+            Text(
+                text = if (isTamil) "✦ ஆட்டத்தைத் தேர்ந்தெடுக்கவும் ✦" else "✦ CHOOSE GAME MODE ✦",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.2.sp,
+                color = WarmBrown.copy(alpha = 0.75f)
+            )
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = WarmBrown.copy(alpha = 0.25f)
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        // ── Two Primary Classic Mode Cards ───────────────────────────────────
         val menuItems = listOf(
             MenuItemData(
                 title    = BoostStrings.playLocal(isTamil),
@@ -310,22 +379,6 @@ fun MainMenuScreen(
                 badge    = if (isTamil) "மல்டிபிளேயர்" else "ONLINE",
                 badgeColor = Color(0xFF1565C0),
                 onClick  = onPlayOnline
-            ),
-            MenuItemData(
-                title    = BoostStrings.howToPlay(isTamil),
-                subtitle = null,
-                icon     = "📖",
-                badge    = null,
-                badgeColor = Color.Transparent,
-                onClick  = onHowToPlay
-            ),
-            MenuItemData(
-                title    = BoostStrings.settings(isTamil),
-                subtitle = null,
-                icon     = "⚙️",
-                badge    = null,
-                badgeColor = Color.Transparent,
-                onClick  = onSettings
             )
         )
 
@@ -333,26 +386,58 @@ fun MainMenuScreen(
             AnimatedVisibility(
                 visible = itemsVisible,
                 enter   = slideInVertically(
-                    initialOffsetY  = { 60 },
-                    animationSpec   = tween(400, delayMillis = idx * 80)
-                ) + fadeIn(tween(400, delayMillis = idx * 80))
+                    initialOffsetY  = { 50 },
+                    animationSpec   = tween(380, delayMillis = idx * 90)
+                ) + fadeIn(tween(380, delayMillis = idx * 90))
             ) {
-                MenuCardButton(item = item, modifier = Modifier.padding(horizontal = 18.dp))
+                MenuCardButton(item = item, modifier = Modifier.padding(horizontal = 20.dp))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
         }
 
         Spacer(Modifier.weight(1f))
 
-        // Footer
+        // ── Classic Vintage Footer ───────────────────────────────────────────
         Text(
-            text = "BOOST Classic · v1.0 · YuvinaTech",
+            text = "✦  BOOST Classic · v1.0 · YuvinaTech  ✦",
             fontSize = 11.sp,
-            color = WarmBrown.copy(alpha = 0.55f),
+            color = WarmBrown.copy(alpha = 0.6f),
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.8.sp
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ClassicMiniSlip(
+    label: String,
+    rotationDeg: Float,
+    isHighlighted: Boolean = false
+) {
+    Box(
+        modifier = Modifier
+            .rotate(rotationDeg)
+            .shadow(4.dp, RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                if (isHighlighted) Brush.verticalGradient(listOf(Color(0xFFFFF8E1), Color(0xFFFFD54F)))
+                else Brush.verticalGradient(listOf(PaperLight, PaperBeige))
+            )
+            .border(
+                width = 1.dp,
+                color = if (isHighlighted) BrightGold else PaperBorder,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = if (isHighlighted) 15.sp else 11.sp,
+            fontWeight = FontWeight.Black,
+            color = InkBrown
+        )
     }
 }
 
@@ -631,6 +716,7 @@ fun HowToPlayScreen(
 fun SettingsScreen(
     isTamil: Boolean,
     onToggleLanguage: () -> Unit,
+    onHowToPlay: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -733,6 +819,27 @@ fun SettingsScreen(
                         },
                         colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
                     )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                SettingsRow(
+                    icon     = "📖",
+                    title    = BoostStrings.howToPlay(isTamil),
+                    subtitle = if (isTamil) "விதிகள், டோக்கன் & மதிப்பெண் முறை" else "Rules, token lock & scoring"
+                ) {
+                    Button(
+                        onClick = onHowToPlay,
+                        shape  = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow)
+                    ) {
+                        Text(
+                            text = if (isTamil) "பார்க்க" else "VIEW",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                    }
                 }
             }
         }

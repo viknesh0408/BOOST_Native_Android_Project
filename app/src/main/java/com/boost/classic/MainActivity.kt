@@ -128,7 +128,9 @@ fun MainAppNavHost(
                 onlineViewModel.leaveRoom()
                 currentRoute = ScreenRoute.ONLINE_LOBBY
             }
-            ScreenRoute.HOW_TO_PLAY,
+            ScreenRoute.HOW_TO_PLAY -> {
+                currentRoute = ScreenRoute.SETTINGS
+            }
             ScreenRoute.SETTINGS -> {
                 currentRoute = ScreenRoute.MENU
             }
@@ -161,7 +163,6 @@ fun MainAppNavHost(
                     isTamil = isTamil,
                     onPlayLocal = { currentRoute = ScreenRoute.LOCAL_SETUP },
                     onPlayOnline = { currentRoute = ScreenRoute.ONLINE_LOBBY },
-                    onHowToPlay = { currentRoute = ScreenRoute.HOW_TO_PLAY },
                     onSettings = { currentRoute = ScreenRoute.SETTINGS },
                     onToggleLanguage = { localViewModel.toggleLanguage() }
                 )
@@ -279,7 +280,7 @@ fun MainAppNavHost(
             ScreenRoute.HOW_TO_PLAY -> {
                 HowToPlayScreen(
                     isTamil = isTamil,
-                    onBack = { currentRoute = ScreenRoute.MENU }
+                    onBack = { currentRoute = ScreenRoute.SETTINGS }
                 )
             }
 
@@ -287,6 +288,7 @@ fun MainAppNavHost(
                 SettingsScreen(
                     isTamil = isTamil,
                     onToggleLanguage = { localViewModel.toggleLanguage() },
+                    onHowToPlay = { currentRoute = ScreenRoute.HOW_TO_PLAY },
                     onBack = { currentRoute = ScreenRoute.MENU }
                 )
             }
