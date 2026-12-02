@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -103,6 +104,36 @@ fun MainAppNavHost(
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = !isDarkHeaderScreen
             controller.isAppearanceLightNavigationBars = !isFullDarkScreen
+        }
+    }
+
+    // Handle mobile Back button: go 1 step back instead of closing the app
+    BackHandler(enabled = currentRoute != ScreenRoute.MENU && currentRoute != ScreenRoute.SPLASH) {
+        when (currentRoute) {
+            ScreenRoute.LOCAL_SETUP -> {
+                currentRoute = ScreenRoute.MENU
+            }
+            ScreenRoute.LOCAL_GAMEPLAY -> {
+                localViewModel.returnToMenu()
+                currentRoute = ScreenRoute.LOCAL_SETUP
+            }
+            ScreenRoute.ONLINE_LOBBY -> {
+                if (onlineViewModel.roomCode.value != null) {
+                    onlineViewModel.leaveRoom()
+                } else {
+                    currentRoute = ScreenRoute.MENU
+                }
+            }
+            ScreenRoute.ONLINE_GAMEPLAY -> {
+                onlineViewModel.leaveRoom()
+                currentRoute = ScreenRoute.ONLINE_LOBBY
+            }
+            ScreenRoute.HOW_TO_PLAY,
+            ScreenRoute.SETTINGS -> {
+                currentRoute = ScreenRoute.MENU
+            }
+            ScreenRoute.SPLASH,
+            ScreenRoute.MENU -> Unit
         }
     }
 
