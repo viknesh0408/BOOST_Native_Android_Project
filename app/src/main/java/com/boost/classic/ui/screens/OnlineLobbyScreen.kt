@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.boost.classic.data.network.PublicPlayer
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
+import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.components.VoiceChatBar
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.OnlineGameViewModel
@@ -65,6 +66,7 @@ fun OnlineLobbyScreen(
     var isServerConnected by remember { mutableStateOf(false) }
     var joinCodeInput by remember { mutableStateOf("") }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
+    var showLeaveConfirm by remember { mutableStateOf(false) }
 
     // Always connect to the default Render cloud server and poll until connected
     LaunchedEffect(Unit) {
@@ -96,8 +98,12 @@ fun OnlineLobbyScreen(
         ) {
             TextButton(
                 onClick = {
-                    viewModel.leaveRoom()
-                    onBack()
+                    if (roomCode != null) {
+                        showLeaveConfirm = true
+                    } else {
+                        viewModel.leaveRoom()
+                        onBack()
+                    }
                 },
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
@@ -475,5 +481,20 @@ fun OnlineLobbyScreen(
                 )
             }
         }
+    }
+
+    if (showLeaveConfirm) {
+        ConfirmLeaveDialog(
+            title = if (isTamil) "அறையிலிருந்து வெளியேறவா?" else "Leave Room?",
+            message = if (isTamil) "நீங்கள் அறை $roomCode-இல் உள்ளீர்கள். வெளியேறி முகப்புக்குச் செல்லவா?" else "You are currently in room $roomCode. Leave this room and return home?",
+            confirmText = if (isTamil) "வெளியேறு" else "LEAVE",
+            cancelText = if (isTamil) "தொடரவும்" else "STAY",
+            onConfirm = {
+                showLeaveConfirm = false
+                viewModel.leaveRoom()
+                onBack()
+            },
+            onDismiss = { showLeaveConfirm = false }
+        )
     }
 }

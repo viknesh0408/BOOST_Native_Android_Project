@@ -31,6 +31,7 @@ import com.boost.classic.ui.components.BoostTokenBadge
 import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
+import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.HandStackPileView
 import com.boost.classic.ui.components.PlayerTurnInfo
@@ -453,6 +454,7 @@ fun LocalGameplayScreen(
     val nextPlayer = state.players[(state.currentTurnPlayerIndex + 1) % state.totalPlayers]
     val canShoutBoost = !state.isBoostTokenLocked() && currentPlayer.hasThreeMatchingCards()
     val hasMatchWhileTokenLocked = state.isBoostTokenLocked() && currentPlayer.hasThreeMatchingCards()
+    var showExitConfirm by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -490,7 +492,7 @@ fun LocalGameplayScreen(
                 )
             }
             TextButton(
-                onClick = onExit,
+                onClick = { showExitConfirm = true },
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
@@ -724,6 +726,20 @@ fun LocalGameplayScreen(
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    if (showExitConfirm) {
+        ConfirmLeaveDialog(
+            title = if (isTamil) "ஆட்டத்திலிருந்து வெளியேறவா?" else "Exit Match?",
+            message = if (isTamil) "தற்போதைய ஆட்டத்திலிருந்து வெளியேற விரும்புகிறீர்களா? ஆட்டத்தின் முன்னேற்றம் அழிக்கப்படும்." else "Are you sure you want to exit the current match? Your progress will be lost.",
+            confirmText = if (isTamil) "வெளியேறு" else "EXIT",
+            cancelText = if (isTamil) "தொடரவும்" else "STAY",
+            onConfirm = {
+                showExitConfirm = false
+                onExit()
+            },
+            onDismiss = { showExitConfirm = false }
         )
     }
 }

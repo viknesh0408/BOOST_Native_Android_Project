@@ -28,6 +28,7 @@ import com.boost.classic.ui.components.BoostTokenBadge
 import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
+import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.components.FoldedCardView
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
@@ -62,6 +63,7 @@ fun OnlineGameplayScreen(
     val nextPlayerIdx = (publicState.currentTurnPlayerIndex + 1) % publicState.totalPlayers
     val nextPlayer = publicState.players.getOrNull(nextPlayerIdx)
     val isBoostTokenHolder = tokenHolder?.id == myPlayerId
+    var showLeaveConfirm by remember { mutableStateOf(false) }
 
     // Vibrate & chime whenever it becomes this player's turn
     LaunchedEffect(isMyTurn) {
@@ -99,7 +101,7 @@ fun OnlineGameplayScreen(
                 )
             }
             TextButton(
-                onClick = onExit,
+                onClick = { showLeaveConfirm = true },
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
@@ -367,6 +369,20 @@ fun OnlineGameplayScreen(
                 }
             }
         }
+    }
+
+    if (showLeaveConfirm) {
+        ConfirmLeaveDialog(
+            title = if (isTamil) "அறையிலிருந்து வெளியேறவா?" else "Leave Match?",
+            message = if (isTamil) "நீங்கள் இந்த ஆன்லைன் அறையிலிருந்து வெளியேற விரும்புகிறீர்களா?" else "Are you sure you want to leave this online match?",
+            confirmText = if (isTamil) "வெளியேறு" else "LEAVE",
+            cancelText = if (isTamil) "தொடரவும்" else "STAY",
+            onConfirm = {
+                showLeaveConfirm = false
+                onExit()
+            },
+            onDismiss = { showLeaveConfirm = false }
+        )
     }
 }
 

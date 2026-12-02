@@ -1031,3 +1031,97 @@ fun VoiceChatBar(
         }
     }
 }
+
+@Composable
+fun ConfirmLeaveDialog(
+    title: String,
+    message: String,
+    confirmText: String,
+    cancelText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        CartoonCard(
+            containerColor = LightCream,
+            borderColor = InkBrown,
+            cornerRadius = 22.dp,
+            shadowOffset = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(PaperBeige)
+                        .border(2.5.dp, InkBrown, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("🚪", fontSize = 26.sp)
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                Text(
+                    text = title,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Black,
+                    color = InkBrown,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    text = message,
+                    fontSize = 14.sp,
+                    color = WarmBrown,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 20.sp
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CartoonButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                        containerColor = PaperBeige,
+                        contentColor = InkBrown,
+                        height = 48.dp
+                    ) {
+                        Text(
+                            text = cancelText,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp,
+                            color = InkBrown
+                        )
+                    }
+
+                    CartoonButton(
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f),
+                        containerColor = ErrorRed,
+                        contentColor = Color.White,
+                        height = 48.dp
+                    ) {
+                        Text(
+                            text = confirmText,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
