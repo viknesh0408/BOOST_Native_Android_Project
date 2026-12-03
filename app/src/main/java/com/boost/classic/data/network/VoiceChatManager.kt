@@ -55,20 +55,24 @@ class VoiceChatManager {
     val activeSpeakers: StateFlow<Map<String, String>> = _activeSpeakers.asStateFlow()
 
     init {
-        // Periodically expire speaking indicators after 650ms of silence
+        // Periodically expire speaking indicators only when voice chat is active
         scope.launch {
             while (isActive) {
-                val now = System.currentTimeMillis()
-                val active = mutableMapOf<String, String>()
-                lastSpokeAt.forEach { (playerId, ts) ->
-                    if (now - ts < 650L) {
-                        speakerNames[playerId]?.let { name -> active[playerId] = name }
+                if (isCapturing || speakerTracks.isNotEmpty() || _activeSpeakers.value.isNotEmpty()) {
+                    val now = System.currentTimeMillis()
+                    val active = mutableMapOf<String, String>()
+                    lastSpokeAt.forEach { (playerId, ts) ->
+                        if (now - ts < 650L) {
+                            speakerNames[playerId]?.let { name -> active[playerId] = name }
+                        }
                     }
+                    if (_activeSpeakers.value != active) {
+                        _activeSpeakers.value = active
+                    }
+                    delay(180L)
+                } else {
+                    delay(1000L)
                 }
-                if (_activeSpeakers.value != active) {
-                    _activeSpeakers.value = active
-                }
-                delay(180L)
             }
         }
     }

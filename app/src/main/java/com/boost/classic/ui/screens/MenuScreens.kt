@@ -887,24 +887,26 @@ fun SettingsScreen(
                     }
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                if (BuildConfig.ENABLE_IN_APP_UPDATE) {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
-                SettingsRow(
-                    icon     = "🔄",
-                    title    = if (isTamil) "புதிய பதிப்பைச் சரிபார்" else "Check for Updates",
-                    subtitle = updateCheckStatus ?: (if (isTamil) "தற்போதைய பதிப்பு: v${BuildConfig.VERSION_NAME}" else "Current version: v${BuildConfig.VERSION_NAME}")
-                ) {
-                    Button(
-                        onClick = onCheckForUpdate,
-                        shape  = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = WarmBrown)
+                    SettingsRow(
+                        icon     = "🔄",
+                        title    = if (isTamil) "புதிய பதிப்பைச் சரிபார்" else "Check for Updates",
+                        subtitle = updateCheckStatus ?: (if (isTamil) "தற்போதைய பதிப்பு: v${BuildConfig.VERSION_NAME}" else "Current version: v${BuildConfig.VERSION_NAME}")
                     ) {
-                        Text(
-                            text = if (isTamil) "சரிபார்" else "CHECK",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White
-                        )
+                        Button(
+                            onClick = onCheckForUpdate,
+                            shape  = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = WarmBrown)
+                        ) {
+                            Text(
+                                text = if (isTamil) "சரிபார்" else "CHECK",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }

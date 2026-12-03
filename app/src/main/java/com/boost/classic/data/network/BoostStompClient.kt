@@ -5,7 +5,7 @@ import okhttp3.*
 import java.util.concurrent.atomic.AtomicInteger
 
 class BoostStompClient(
-    private val okHttpClient: OkHttpClient = OkHttpClient()
+    private val okHttpClient: OkHttpClient = BoostHttpClientProvider.sharedClient
 ) {
     private var webSocket: WebSocket? = null
     private val gson = Gson()

@@ -9,14 +9,21 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+object BoostHttpClientProvider {
+    val sharedClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(45, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(45, TimeUnit.SECONDS)
+            .pingInterval(25, TimeUnit.SECONDS)
+            .build()
+    }
+}
+
 class BoostApiClient(
     private var baseUrl: String = "https://boost-native-android-project.onrender.com"
 ) {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(45, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .writeTimeout(45, TimeUnit.SECONDS)
-        .build()
+    private val client = BoostHttpClientProvider.sharedClient
     private val gson = Gson()
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
 

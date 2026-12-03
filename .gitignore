@@ -3,6 +3,9 @@
 !BOOST-Classic-debug.apk
 *.aar
 *.aab
+*.jks
+*.keystore
+keystore.properties
 
 # Gradle
 .gradle/

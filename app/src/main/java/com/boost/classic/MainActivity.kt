@@ -157,7 +157,9 @@ fun MainAppNavHost(
                 prefs.edit().putString("client_id", newId).apply()
             }
         onlineViewModel.setClientId(storedClientId)
-        onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = false)
+        if (BuildConfig.ENABLE_IN_APP_UPDATE) {
+            onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = false)
+        }
     }
 
     // Automatically open the online lobby and join the room when launched via a deep link
