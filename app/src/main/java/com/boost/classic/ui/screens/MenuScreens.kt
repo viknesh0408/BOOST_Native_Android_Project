@@ -253,40 +253,32 @@ fun MainMenuScreen(
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(22.dp))
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(21.dp))
                         .background(PaperBeige)
-                        .border(2.dp, InkBrown, RoundedCornerShape(22.dp))
+                        .border(2.dp, InkBrown, RoundedCornerShape(21.dp))
                         .clickable { onProfile() }
-                        .padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+                        .padding(start = 6.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(28.dp)
                             .clip(CircleShape)
                             .background(GoldenYellow)
                             .border(1.5.dp, InkBrown, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = profileAvatar, fontSize = 16.sp)
+                        Text(text = profileAvatar, fontSize = 15.sp)
                     }
-                    Column {
-                        Text(
-                            text = profileName,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 12.sp,
-                            color = InkBrown,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = if (isTamil) "சுயவிவரம் & புள்ளிகள்" else "Profile & Stats",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                            color = WarmBrown,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = profileName,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 12.sp,
+                        color = InkBrown,
+                        maxLines = 1
+                    )
                 }
 
                 IconButton(

@@ -162,7 +162,7 @@ docker run -p 8085:8085 boost-backend:latest
 ### 4. Releasing a New Sideload Version (In-Game Update Checklist)
 Whenever you ship a new sideload APK so existing users receive the in-game update prompt:
 1. Increment `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Update the default `APP_LATEST_VERSION_CODE` and `APP_LATEST_VERSION_NAME` in `backend/src/main/java/com/boost/backend/controller/RoomRestController.java` (or set those environment variables on Render).
+2. Update `APP_LATEST_VERSION_CODE`, `APP_LATEST_VERSION_NAME`, and `APP_RELEASE_NOTES` defaults in `backend/src/main/java/com/boost/backend/controller/RoomRestController.java` (or set those environment variables on Render).
 3. Run backend tests (`cd backend; mvn test; cd ..`) and build the sideload release APK (`.\gradlew.bat testPlaystoreDebugUnitTest assembleSideloadRelease`).
 4. Copy the newly built APK into the repo root so Docker serves the new version:
    ```powershell
