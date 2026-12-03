@@ -198,6 +198,34 @@ Follow these steps to build and upload a compliant **Android App Bundle (`.aab`)
      - `POST_NOTIFICATIONS` — used for daily game reminder notifications.
    - *(Optional for Direct App Links)*: After Google Play App Signing generates your **App signing key certificate SHA-256**, set `APP_SHA256_FINGERPRINT` in Render environment variables so `/.well-known/assetlinks.json` verifies Play Store installs directly.
 
+### 6. Monetization & Google AdMob Setup Guide
+Follow these steps when you are ready to apply for ads and integrate **Google AdMob** into `com.boost.classic`:
+
+1. **Prerequisites**:
+   - A Google Account (account holder must be 18+).
+   - Ideally, publish the `playstore` `.aab` to Google Play first (AdMob lets you test with test IDs before publishing, but requires your app to be listed & reviewed on a supported store like Google Play before serving full live ads).
+2. **Apply & Register the App in AdMob**:
+   - Go to [admob.google.com](https://admob.google.com) and sign up (automatically links Google AdSense & Payments).
+   - Open **Apps → Add app** → select **Android**.
+   - If already on Google Play, choose **Yes** and link `com.boost.classic`; otherwise choose **No** and link the Play Store listing once published.
+   - Save your **AdMob App ID** (`ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy`).
+3. **Create Ad Units**:
+   - In AdMob, open **Ad units → Add ad unit** and create the formats you want:
+     - **Banner** (Home / Lobby screen)
+     - **Interstitial** (shown between matches after the Results screen)
+     - **Rewarded** (optional video ad for bonus career points / streak rewards)
+   - Copy each **Ad Unit ID** (`ca-app-pub-xxxxxxxxxxxxxxxx/zzzzzzzzzz`).
+4. **Integrate the Google Mobile Ads SDK**:
+   - Add `com.google.android.gms:play-services-ads` to `app/build.gradle.kts` (tip: enable ads in the `playstore` flavor and keep `sideload` ad-free, or use a store-independent network like Start.io / AppLovin for sideloaded APKs).
+   - Add `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="YOUR_ADMOB_APP_ID"/>` inside `<application>` in `app/src/main/AndroidManifest.xml`.
+   - **Always use Google's official Test Ad Unit IDs** during development/debug builds—never tap your own live ads or AdMob will suspend the account for invalid traffic.
+   - Add the **User Messaging Platform (UMP) SDK** consent prompt if serving users in the EEA/UK.
+5. **Play Store & Verification Checklist**:
+   - In **Google Play Console → App content → Ads**, declare **"Yes, my app contains ads"**.
+   - Update the **Data safety** form to disclose Advertising ID / diagnostics collected by the Google Mobile Ads SDK.
+   - Host an `app-ads.txt` file on the developer website listed in your Play Store profile so advertisers can verify ownership.
+   - Link the published Play Store listing inside AdMob so your app status moves from *Getting ready* → *Ready*, then complete PIN/tax/bank verification when prompted.
+
 ---
 
 ## 🔒 Security & Anti-Cheat

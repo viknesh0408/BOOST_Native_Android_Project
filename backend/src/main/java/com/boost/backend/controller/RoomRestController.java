@@ -41,14 +41,14 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "22"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.21");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "23"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.22");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
         String releaseNotes = System.getenv().getOrDefault(
                 "APP_RELEASE_NOTES",
-                "• Compact Profile pill on Home Screen\n• Dedicated Profile & Career Stats screen (Avatar & Name)\n• Public Rooms, AI Bots, Quick Reactions & Live 60s Timer");
+                "• 3D paper-flip animation for Home Screen hero slips\n• Cleaner In-Game screen (removed duplicate Boost Token pill)\n• Better text fit for long names on folded paper cards");
         boolean forceUpdate = Boolean.parseBoolean(System.getenv().getOrDefault("APP_FORCE_UPDATE", "false"));
 
         Map<String, Object> info = new HashMap<>();

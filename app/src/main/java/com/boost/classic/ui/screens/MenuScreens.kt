@@ -324,6 +324,20 @@ fun MainMenuScreen(
                 }
             }
             val (leftSlip, rightSlip) = slipThemes[slipThemeIdx]
+            val centerPop = remember { Animatable(1f) }
+            var hasAnimatedTheme by remember { mutableStateOf(false) }
+            LaunchedEffect(slipThemeIdx) {
+                if (!hasAnimatedTheme) {
+                    hasAnimatedTheme = true
+                    return@LaunchedEffect
+                }
+                delay(60L)
+                centerPop.animateTo(1.16f, tween(130, easing = FastOutSlowInEasing))
+                centerPop.animateTo(
+                    1f,
+                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+                )
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy((-10).dp),
@@ -338,17 +352,23 @@ fun MainMenuScreen(
                 ClassicMiniSlip(
                     label = leftSlip,
                     rotationDeg = -11f,
+                    staggerMs = 0L,
                     modifier = Modifier.graphicsLayer { translationY = slipBob1.dp.toPx() }
                 )
                 ClassicMiniSlip(
                     label = "☕",
                     rotationDeg = 0f,
                     isHighlighted = true,
-                    modifier = Modifier.graphicsLayer { translationY = slipBob2.dp.toPx() }
+                    modifier = Modifier.graphicsLayer {
+                        translationY = slipBob2.dp.toPx()
+                        scaleX = centerPop.value
+                        scaleY = centerPop.value
+                    }
                 )
                 ClassicMiniSlip(
                     label = rightSlip,
                     rotationDeg = 11f,
+                    staggerMs = 120L,
                     modifier = Modifier.graphicsLayer { translationY = slipBob1.dp.toPx() }
                 )
             }
@@ -516,11 +536,45 @@ private fun ClassicMiniSlip(
     label: String,
     rotationDeg: Float,
     isHighlighted: Boolean = false,
+    staggerMs: Long = 0L,
     modifier: Modifier = Modifier
 ) {
+    var displayedLabel by remember { mutableStateOf(label) }
+    val flipRotation = remember { Animatable(0f) }
+    val flipScale = remember { Animatable(1f) }
+
+    LaunchedEffect(label) {
+        if (label == displayedLabel) return@LaunchedEffect
+        if (staggerMs > 0L) delay(staggerMs)
+        flipScale.animateTo(1.08f, tween(130, easing = FastOutSlowInEasing))
+        flipRotation.animateTo(90f, tween(150, easing = FastOutLinearInEasing))
+        displayedLabel = label
+        flipRotation.snapTo(-90f)
+        flipRotation.animateTo(
+            0f,
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        )
+        flipScale.animateTo(
+            1f,
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
+            )
+        )
+    }
+
     Box(
         modifier = modifier
             .rotate(rotationDeg)
+            .graphicsLayer {
+                rotationY = flipRotation.value
+                scaleX = flipScale.value
+                scaleY = flipScale.value
+                cameraDistance = 12f * density
+            }
             .shadow(5.dp, RoundedCornerShape(8.dp))
             .clip(RoundedCornerShape(8.dp))
             .background(
@@ -532,14 +586,21 @@ private fun ClassicMiniSlip(
                 color = InkBrown,
                 shape = RoundedCornerShape(8.dp)
             )
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = label,
+            text = displayedLabel,
             fontSize = if (isHighlighted) 15.sp else 11.sp,
             fontWeight = FontWeight.Black,
-            color = InkBrown
+            color = InkBrown,
+            maxLines = 1
         )
     }
 }

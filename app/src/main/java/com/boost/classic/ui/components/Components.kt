@@ -319,11 +319,13 @@ fun FoldedCardView(
             } else {
                 val len = card.actorName.length
                 val textSize = when {
-                    compact && len > 8 -> 10.sp
-                    compact -> 12.sp
-                    len > 10 -> 11.sp
-                    len > 7  -> 13.sp
-                    else     -> 15.sp
+                    compact && len > 11 -> 9.sp
+                    compact && len > 8  -> 10.sp
+                    compact             -> 12.sp
+                    len > 13            -> 9.5.sp
+                    len > 10            -> 10.5.sp
+                    len > 7             -> 12.5.sp
+                    else                -> 15.sp
                 }
                 Text(
                     text = card.actorName,
@@ -331,7 +333,7 @@ fun FoldedCardView(
                     fontWeight = FontWeight.ExtraBold,
                     color = InkBrown,
                     textAlign = TextAlign.Center,
-                    lineHeight = if (compact) 14.sp else 18.sp,
+                    lineHeight = if (compact) 13.sp else 16.sp,
                     maxLines = 2
                 )
             }
@@ -952,13 +954,13 @@ fun VoiceChatBar(
         modifier = modifier
             .fillMaxWidth()
             .cartoonSurface(
-                cornerRadius = 16.dp,
+                cornerRadius = 14.dp,
                 borderWidth = 2.dp,
                 borderColor = InkBrown,
                 shadowOffset = 3.dp,
                 backgroundColor = Color.White
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

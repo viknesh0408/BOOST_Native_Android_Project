@@ -119,7 +119,7 @@ fun OnlineGameplayScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         // Top Header
         Row(
@@ -162,7 +162,7 @@ fun OnlineGameplayScreen(
             trackColor = PaperBorder.copy(alpha = 0.3f)
         )
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
         // BOOST Token Badge
         BoostTokenBadge(
@@ -172,7 +172,7 @@ fun OnlineGameplayScreen(
             isLocked = publicState.isBoostTokenLocked()
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         // Voice Chat Bar
         VoiceChatBar(
@@ -184,7 +184,7 @@ fun OnlineGameplayScreen(
             onToggleSpeaker = { viewModel.toggleSpeaker() }
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         // Active Players Turn Strip
         PlayerTurnStrip(
@@ -311,7 +311,7 @@ fun OnlineGameplayScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
         // My Secret Cards
         Card(
@@ -320,7 +320,7 @@ fun OnlineGameplayScreen(
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(14.dp)) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
@@ -330,32 +330,10 @@ fun OnlineGameplayScreen(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும் (சர்வரால் பாதுகாக்கப்படுகிறது)" else "Only you can see these cards (server-authoritative)",
+                        text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும்" else "Only visible to you",
                         fontSize = 11.sp,
                         color = Color.Gray
                     )
-
-                    if (isBoostTokenHolder) {
-                        Spacer(Modifier.height(8.dp))
-                        val isLocked = publicState.isBoostTokenLocked()
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isLocked) Color(0xFFF0EAE1) else GoldenYellow.copy(alpha = 0.22f))
-                                .border(1.dp, if (isLocked) Color.LightGray else GoldenYellow, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "☕ " + (if (isTamil) "BOOST டோக்கன்" else "BOOST TOKEN") +
-                                        " • " + (if (isLocked) (if (isTamil) "🔒 பூட்டப்பட்டது" else "🔒 LOCKED") else (if (isTamil) "🔓 திறக்கப்பட்டது" else "🔓 UNLOCKED")),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
-                                color = if (isLocked) Color.Gray else InkBrown,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
                 }
 
                 if (isBoostTokenHolder) {
@@ -375,7 +353,7 @@ fun OnlineGameplayScreen(
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
 
                 val secretCards = privateState?.secretCards ?: emptyList()
                 if (secretCards.isEmpty()) {
