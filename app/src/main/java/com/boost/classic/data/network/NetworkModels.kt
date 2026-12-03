@@ -7,7 +7,8 @@ data class CreateRoomRequest(
     @SerializedName("customActors") val customActors: List<String>? = null,
     @SerializedName("clientId") val clientId: String? = null,
     @SerializedName("isPublic") val isPublic: Boolean = false,
-    @SerializedName("roomName") val roomName: String? = null
+    @SerializedName("roomName") val roomName: String? = null,
+    @SerializedName("totalMatches") val totalMatches: Int = 5
 )
 
 data class PublicRoomSummary(
@@ -45,6 +46,7 @@ data class PublicRoomState(
     @SerializedName("hostPlayerId") val hostPlayerId: String,
     @SerializedName("status") val status: String,
     @SerializedName("matchNumber") val matchNumber: Int = 1,
+    @SerializedName("totalMatches") val totalMatches: Int = 5,
     @SerializedName("roundNumber") val roundNumber: Int,
     @SerializedName("boostTokenHolderIndex") val boostTokenHolderIndex: Int,
     @SerializedName("boostTokenReceivedRound") val boostTokenReceivedRound: Int = 1,

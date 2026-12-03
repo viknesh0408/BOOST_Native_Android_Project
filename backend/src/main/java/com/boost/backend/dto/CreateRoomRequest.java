@@ -9,6 +9,7 @@ public class CreateRoomRequest {
     private String clientId;
     private boolean isPublic;
     private String roomName;
+    private int totalMatches = 5;
 
     public String getDisplayName() { return displayName; }
     public void setDisplayName(String displayName) { this.displayName = displayName; }
@@ -22,4 +23,6 @@ public class CreateRoomRequest {
     public void setPublic(boolean isPublic) { this.isPublic = isPublic; }
     public String getRoomName() { return roomName; }
     public void setRoomName(String roomName) { this.roomName = roomName; }
+    public int getTotalMatches() { return totalMatches; }
+    public void setTotalMatches(int totalMatches) { this.totalMatches = totalMatches; }
 }

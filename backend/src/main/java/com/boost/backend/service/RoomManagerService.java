@@ -64,6 +64,10 @@ public class RoomManagerService {
     }
 
     public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors, String clientId, boolean isPublic, String roomName) {
+        return createRoom(hostDisplayName, customActors, clientId, isPublic, roomName, 5);
+    }
+
+    public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors, String clientId, boolean isPublic, String roomName, int totalMatches) {
         String roomCode;
         do {
             roomCode = generateRoomCode();
@@ -78,6 +82,7 @@ public class RoomManagerService {
         GameRoom room = new GameRoom(roomId, roomCode, hostId);
         room.setPublic(isPublic);
         room.setRoomName(safeRoomName);
+        room.setTotalMatches(totalMatches > 0 ? totalMatches : 5);
         room.setCustomActors(customActors);
         Player host = new Player(hostId, safeHost, sessionToken, 0);
         host.setClientId(clientId);
@@ -178,6 +183,9 @@ public class RoomManagerService {
         }
         if (room.getStatus() != RoomStatus.COMPLETED) {
             throw new IllegalStateException("Current match is not completed yet.");
+        }
+        if (room.getMatchNumber() >= room.getTotalMatches()) {
+            throw new IllegalStateException("All " + room.getTotalMatches() + " matches are already completed!");
         }
 
         player.touchActivity();

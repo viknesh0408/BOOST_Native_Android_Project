@@ -58,9 +58,13 @@ public class AuthoritativeGameEngine {
             p.setCards(hand);
         }
 
+        int numPlayers = room.getPlayers().size();
+        int startHolder = (numPlayers > 0) ? ((room.getMatchNumber() - 1) % numPlayers) : 0;
+
         room.setRoundNumber(1);
-        room.setBoostTokenHolderIndex(0);
-        room.setCurrentTurnPlayerIndex(0);
+        room.setBoostTokenHolderIndex(startHolder);
+        room.setBoostTokenReceivedRound(1);
+        room.setCurrentTurnPlayerIndex(startHolder);
         room.setPassesCompletedInCurrentRound(0);
         room.setWinnerPlayerId(null);
         room.setWinningActorName(null);

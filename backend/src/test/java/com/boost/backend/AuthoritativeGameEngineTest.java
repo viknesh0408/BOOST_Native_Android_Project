@@ -190,4 +190,23 @@ class AuthoritativeGameEngineTest {
         assertEquals(List.of("p1", "p3", "p2", "p4"), room.getHandStackOrder());
         assertEquals(RoomStatus.COMPLETED, room.getStatus());
     }
+
+    @Test
+    void testBoostTokenRotatesClockwiseAcrossMatches() {
+        room.setMatchNumber(1);
+        engine.startMatch(room, null);
+        assertEquals(0, room.getBoostTokenHolderIndex());
+        assertEquals(0, room.getCurrentTurnPlayerIndex());
+
+        room.setMatchNumber(2);
+        engine.startMatch(room, null);
+        assertEquals(1, room.getBoostTokenHolderIndex());
+        assertEquals(1, room.getCurrentTurnPlayerIndex());
+        assertTrue(room.isBoostTokenLocked());
+
+        room.setMatchNumber(3);
+        engine.startMatch(room, null);
+        assertEquals(2, room.getBoostTokenHolderIndex());
+        assertEquals(2, room.getCurrentTurnPlayerIndex());
+    }
 }

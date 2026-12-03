@@ -21,8 +21,8 @@ android {
         applicationId = "com.boost.classic"
         minSdk = 24
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.24"
+        versionCode = 26
+        versionName = "1.25"
     }
     signingConfigs {
         create("release") {

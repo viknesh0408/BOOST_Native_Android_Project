@@ -13,6 +13,7 @@ public class PublicRoomStateDto {
     private String hostPlayerId;
     private RoomStatus status;
     private int matchNumber;
+    private int totalMatches;
     private int roundNumber;
     private int boostTokenHolderIndex;
     private int boostTokenReceivedRound;
@@ -67,6 +68,7 @@ public class PublicRoomStateDto {
         dto.hostPlayerId = room.getHostPlayerId();
         dto.status = room.getStatus();
         dto.matchNumber = room.getMatchNumber();
+        dto.totalMatches = room.getTotalMatches();
         dto.roundNumber = room.getRoundNumber();
         dto.boostTokenHolderIndex = room.getBoostTokenHolderIndex();
         dto.boostTokenReceivedRound = room.getBoostTokenReceivedRound();
@@ -100,6 +102,7 @@ public class PublicRoomStateDto {
     public String getHostPlayerId() { return hostPlayerId; }
     public RoomStatus getStatus() { return status; }
     public int getMatchNumber() { return matchNumber; }
+    public int getTotalMatches() { return totalMatches; }
     public int getRoundNumber() { return roundNumber; }
     public int getBoostTokenHolderIndex() { return boostTokenHolderIndex; }
     public int getBoostTokenReceivedRound() { return boostTokenReceivedRound; }

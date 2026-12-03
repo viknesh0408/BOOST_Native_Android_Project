@@ -135,7 +135,7 @@ fun OnlineGameplayScreen(
                     color = WarmBrown
                 )
                 Text(
-                    text = if (isTamil) "அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
+                    text = if (isTamil) "ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} • அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "Match ${publicState.matchNumber}/${publicState.totalMatches} • Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
@@ -671,7 +671,7 @@ fun OnlineBoostAndStackingScreen(
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text(
-                        text = if (isTamil) "🏆 மொத்த புள்ளிகள் (ஆட்டம் ${publicState.matchNumber})" else "🏆 Total Scores (Match ${publicState.matchNumber})",
+                        text = if (isTamil) "🏆 மொத்த புள்ளிகள் (ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches})" else "🏆 Total Scores (Match ${publicState.matchNumber}/${publicState.totalMatches})",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
                         color = WarmBrown
@@ -701,7 +701,37 @@ fun OnlineBoostAndStackingScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            if (isHost) {
+            val hasMoreMatches = publicState.matchNumber < publicState.totalMatches
+            if (!hasMoreMatches) {
+                val seriesChampion = publicState.players.maxByOrNull { it.totalScore }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = GoldenYellow.copy(alpha = 0.25f))
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = if (isTamil) "🎉 தொடர் முடிந்தது!" else "🎉 SERIES COMPLETE!",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 16.sp,
+                            color = InkBrown
+                        )
+                        if (seriesChampion != null) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (isTamil) "🏆 வெற்றியாளர்: ${seriesChampion.displayName} (${seriesChampion.totalScore} PTS)" else "🏆 Champion: ${seriesChampion.displayName} (${seriesChampion.totalScore} PTS)",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp,
+                                color = WarmBrown
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            } else if (isHost) {
                 CartoonButton(
                     onClick = { viewModel.startNextMatch() },
                     modifier = Modifier.fillMaxWidth(),
@@ -710,7 +740,7 @@ fun OnlineBoostAndStackingScreen(
                     height = 52.dp
                 ) {
                     Text(
-                        text = if (isTamil) "அடுத்த ஆட்டம் தொடங்கு (ஆட்டம் ${publicState.matchNumber + 1})" else "▶ Play Next Match (Match ${publicState.matchNumber + 1})",
+                        text = if (isTamil) "அடுத்த ஆட்டம் தொடங்கு (${publicState.matchNumber + 1}/${publicState.totalMatches})" else "▶ Play Next Match (${publicState.matchNumber + 1}/${publicState.totalMatches})",
                         fontWeight = FontWeight.Black,
                         fontSize = 15.sp
                     )

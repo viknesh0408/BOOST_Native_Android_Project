@@ -71,6 +71,7 @@ fun OnlineLobbyScreen(
     var showCustomActors by remember { mutableStateOf(false) }
     var isPublicRoom by remember { mutableStateOf(false) }
     var publicRoomName by remember { mutableStateOf("") }
+    var selectedMatchCount by remember { mutableIntStateOf(5) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
@@ -240,6 +241,54 @@ fun OnlineLobbyScreen(
                         )
                     }
 
+                    Spacer(Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isTamil) "🏆 மொத்த ஆட்டங்கள்" else "🏆 Number of Matches",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = WarmBrown
+                        )
+                        Text(
+                            text = if (isTamil) "$selectedMatchCount ஆட்டங்கள்" else "$selectedMatchCount Matches",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = GoldenYellow
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(5, 10, 20, 30).forEach { count ->
+                            val isSelected = selectedMatchCount == count
+                            Button(
+                                onClick = { selectedMatchCount = count },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isSelected) WarmBrown else PaperLight
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text(
+                                    text = "$count",
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 13.sp,
+                                    color = if (isSelected) Color.White else InkBrown
+                                )
+                            }
+                        }
+                    }
+
                     Spacer(Modifier.height(8.dp))
 
                     Row(
@@ -281,7 +330,7 @@ fun OnlineLobbyScreen(
                                 .distinct()
                                 .takeIf { it.isNotEmpty() }
                             val trimmedRoomName = publicRoomName.trim().takeIf { isPublicRoom && it.isNotEmpty() }
-                            viewModel.createRoom(displayName, parsedActors, isPublicRoom, trimmedRoomName)
+                            viewModel.createRoom(displayName, parsedActors, isPublicRoom, trimmedRoomName, selectedMatchCount)
                         },
                         enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
@@ -434,7 +483,7 @@ fun OnlineLobbyScreen(
                         color = GoldenYellow
                     )
                     Text(
-                        text = if (isTamil) "நண்பர்களிடம் இந்த குறியீட்டைக் கொடுத்து இணையச் சொல்லுங்கள் (3-10 வீரர்கள்)" else "Share this 6-character code with friends on any phone (3–10 players)",
+                        text = if (isTamil) "நண்பர்களிடம் இந்த குறியீட்டைக் கொடுத்து இணையச் சொல்லுங்கள் (3-10 வீரர்கள்) • 🏆 ${publicState?.totalMatches ?: 5} ஆட்டங்கள்" else "Share this 6-character code with friends (3–10 players) • 🏆 ${publicState?.totalMatches ?: 5} Matches",
                         fontSize = 11.sp,
                         color = Color.Gray,
                         textAlign = TextAlign.Center

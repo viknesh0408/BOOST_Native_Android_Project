@@ -20,6 +20,7 @@ public class GameRoom {
 
     // Active Game State
     private int matchNumber = 1;
+    private int totalMatches = 5;
     private List<String> customActors;
     private int roundNumber = 1;
     private int boostTokenHolderIndex = 0;
@@ -163,6 +164,14 @@ public class GameRoom {
 
     public synchronized void setMatchNumber(int matchNumber) {
         this.matchNumber = matchNumber;
+    }
+
+    public synchronized int getTotalMatches() {
+        return totalMatches;
+    }
+
+    public synchronized void setTotalMatches(int totalMatches) {
+        this.totalMatches = Math.max(1, totalMatches);
     }
 
     public synchronized List<String> getCustomActors() {
