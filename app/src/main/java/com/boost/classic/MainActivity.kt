@@ -251,8 +251,13 @@ fun MainAppNavHost(
             }
 
             ScreenRoute.MENU -> {
+                val publicRooms by onlineViewModel.publicRooms.collectAsState()
+                LaunchedEffect(Unit) {
+                    onlineViewModel.refreshPublicRooms()
+                }
                 MainMenuScreen(
                     isTamil = isTamil,
+                    openPublicRoomsCount = publicRooms.size,
                     onPlayLocal = { currentRoute = ScreenRoute.LOCAL_SETUP },
                     onPlayOnline = { currentRoute = ScreenRoute.ONLINE_LOBBY },
                     onSettings = { currentRoute = ScreenRoute.SETTINGS },

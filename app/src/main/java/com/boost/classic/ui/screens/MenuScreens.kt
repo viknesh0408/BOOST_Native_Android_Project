@@ -191,6 +191,7 @@ fun SplashScreen(
 @Composable
 fun MainMenuScreen(
     isTamil: Boolean,
+    openPublicRoomsCount: Int = 0,
     onPlayLocal: () -> Unit,
     onPlayOnline: () -> Unit,
     onSettings: () -> Unit,
@@ -292,13 +293,30 @@ fun MainMenuScreen(
                 animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
                 label = "slipBob2"
             )
+            val slipThemes = remember {
+                listOf("Ajith" to "Vijay", "Dhoni" to "Kohli", "Doraemon" to "Shinchan")
+            }
+            var slipThemeIdx by remember { mutableIntStateOf(0) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(3200L)
+                    slipThemeIdx = (slipThemeIdx + 1) % slipThemes.size
+                }
+            }
+            val (leftSlip, rightSlip) = slipThemes[slipThemeIdx]
+
             Row(
                 horizontalArrangement = Arrangement.spacedBy((-10).dp),
                 verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.padding(bottom = 10.dp)
+                modifier = Modifier
+                    .padding(bottom = 10.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { slipThemeIdx = (slipThemeIdx + 1) % slipThemes.size }
             ) {
                 ClassicMiniSlip(
-                    label = "Ajith",
+                    label = leftSlip,
                     rotationDeg = -11f,
                     modifier = Modifier.graphicsLayer { translationY = slipBob1.dp.toPx() }
                 )
@@ -309,13 +327,13 @@ fun MainMenuScreen(
                     modifier = Modifier.graphicsLayer { translationY = slipBob2.dp.toPx() }
                 )
                 ClassicMiniSlip(
-                    label = "Vijay",
+                    label = rightSlip,
                     rotationDeg = 11f,
                     modifier = Modifier.graphicsLayer { translationY = slipBob1.dp.toPx() }
                 )
             }
 
-            // Double-framed vintage BOOST! crest
+            // Double-framed vintage BOOST! crest with crisp cartoon ink outline
             Box(
                 modifier = Modifier
                     .scale(heroPulse)
@@ -324,8 +342,10 @@ fun MainMenuScreen(
                     .background(
                         Brush.linearGradient(listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold))
                     )
-                    .border(2.dp, Color(0xFFFFF3C4), RoundedCornerShape(24.dp))
-                    .padding(5.dp)
+                    .border(2.5.dp, InkBrown, RoundedCornerShape(24.dp))
+                    .padding(3.dp)
+                    .border(1.5.dp, Color(0xFFFFF3C4), RoundedCornerShape(21.dp))
+                    .padding(4.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -406,8 +426,12 @@ fun MainMenuScreen(
                 title    = BoostStrings.playOnline(isTamil),
                 subtitle = null,
                 icon     = "🌐",
-                badge    = if (isTamil) "மல்டிபிளேயர்" else "ONLINE",
-                badgeColor = Color(0xFF1565C0),
+                badge    = if (openPublicRoomsCount > 0) {
+                    if (isTamil) "● $openPublicRoomsCount திறந்தது" else "● $openPublicRoomsCount OPEN"
+                } else {
+                    if (isTamil) "மல்டிபிளேயர்" else "ONLINE"
+                },
+                badgeColor = if (openPublicRoomsCount > 0) SuccessGreen else Color(0xFF1565C0),
                 onClick  = onPlayOnline
             )
         )
@@ -446,15 +470,15 @@ fun MainMenuScreen(
                         fontWeight = FontWeight.Black,
                         color = WarmBrown
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        StatMiniItem(label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}")
-                        StatMiniItem(label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}")
-                        StatMiniItem(label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}")
-                        StatMiniItem(label = if (isTamil) "சிறந்த தொடர்" else "Best Streak", value = "${stats.bestStreak}")
+                        StatMiniItem(icon = "🎮", label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}", modifier = Modifier.weight(1f))
+                        StatMiniItem(icon = "🥇", label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}", modifier = Modifier.weight(1f))
+                        StatMiniItem(icon = "⭐", label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}", modifier = Modifier.weight(1f))
+                        StatMiniItem(icon = "🔥", label = if (isTamil) "தொடர்" else "Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -475,10 +499,30 @@ fun MainMenuScreen(
 }
 
 @Composable
-private fun StatMiniItem(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun StatMiniItem(
+    icon: String,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(PaperLight)
+            .border(1.5.dp, PaperBorder, RoundedCornerShape(12.dp))
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = icon, fontSize = 13.sp)
+        Spacer(Modifier.height(2.dp))
         Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.Black, color = InkBrown)
-        Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = WarmBrown.copy(alpha = 0.75f))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = WarmBrown.copy(alpha = 0.8f),
+            maxLines = 1
+        )
     }
 }
 
