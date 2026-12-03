@@ -37,7 +37,7 @@ class BoostStompClient(
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                onError?.invoke("WebSocket error: ${t.message}")
+                onError?.invoke("Connection interrupted. Please check your internet and try again.")
                 onDisconnected?.invoke()
             }
         })
@@ -75,13 +75,14 @@ class BoostStompClient(
                             onPrivateStateReceived?.invoke(state)
                         }
                     } catch (e: Exception) {
-                        onError?.invoke("Failed parsing message: ${e.message}")
+                        onError?.invoke("Unable to read live room update. Please try again.")
                     }
                 }
             }
             "ERROR" -> {
                 val msgLine = lines.find { it.startsWith("message:") }
-                val errorMsg = msgLine?.substringAfter("message:")?.trim() ?: "STOMP error"
+                val errorMsg = msgLine?.substringAfter("message:")?.trim()?.takeIf { it.isNotBlank() }
+                    ?: "Could not sync with the room. Please try again."
                 onError?.invoke(errorMsg)
             }
         }

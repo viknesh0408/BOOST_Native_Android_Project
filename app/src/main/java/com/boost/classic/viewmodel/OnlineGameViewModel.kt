@@ -140,7 +140,7 @@ class OnlineGameViewModel(
         }
 
         stompClient.onError = { error ->
-            _errorMessage.value = error
+            _errorMessage.value = friendlyErrorMessage(error)
         }
     }
 
@@ -271,16 +271,34 @@ class OnlineGameViewModel(
     }
 
     private fun friendlyErrorMessage(err: Throwable): String {
-        val msg = err.message ?: ""
+        if (isTransientWakeupError(err)) {
+            return "Server is waking up. Please wait a few seconds and try again."
+        }
+        return friendlyErrorMessage(err.message ?: "")
+    }
+
+    private fun friendlyErrorMessage(rawMsg: String): String {
+        val lower = rawMsg.lowercase()
         return when {
-            isTransientWakeupError(err) ->
+            lower.contains("timeout") || lower.contains("timed out") ||
+                lower.contains("502") || lower.contains("503") || lower.contains("504") ->
                 "Server is waking up. Please wait a few seconds and try again."
-            msg.contains("404") || msg.contains("410") || msg.contains("expired") ->
-                "Room code expired or not found. Ask the host for a new room."
-            msg.contains("Unable to resolve host") || msg.contains("Failed to connect") ->
-                "Unable to reach server. Please check your internet connection and wait a moment."
-            else ->
-                "Please wait a moment and try again."
+            lower.contains("404") || lower.contains("410") || lower.contains("expired") || lower.contains("not found") ->
+                "Room not found or expired. Please check the room code or create a new room."
+            lower.contains("full") ->
+                "This room is already full (max 10 players)."
+            lower.contains("in progress") ->
+                "This match has already started."
+            lower.contains("only the host") || lower.contains("403") ->
+                "Only the room host can do this."
+            lower.contains("unable to resolve host") || lower.contains("failed to connect") ||
+                lower.contains("websocket") || lower.contains("connection") || lower.contains("socket") || lower.contains("eof") ->
+                "Connection interrupted. Please check your internet and try again."
+            lower.contains("server error") || lower.contains("http ") || lower.contains("stomp") ->
+                "Something went wrong on the server. Please try again in a moment."
+            rawMsg.isBlank() ->
+                "Something went wrong. Please wait a moment and try again."
+            else -> rawMsg
         }
     }
 
@@ -311,7 +329,7 @@ class OnlineGameViewModel(
         val token = _sessionToken.value ?: return
         viewModelScope.launch {
             apiClient.startMatch(code, token).onFailure { err ->
-                _errorMessage.value = err.message
+                _errorMessage.value = friendlyErrorMessage(err)
             }
         }
     }
@@ -321,7 +339,7 @@ class OnlineGameViewModel(
         val token = _sessionToken.value ?: return
         viewModelScope.launch {
             apiClient.startNextMatch(code, token).onFailure { err ->
-                _errorMessage.value = err.message
+                _errorMessage.value = friendlyErrorMessage(err)
             }
         }
     }
@@ -331,7 +349,7 @@ class OnlineGameViewModel(
         val token = _sessionToken.value ?: return
         viewModelScope.launch {
             apiClient.addBot(code, token).onFailure { err ->
-                _errorMessage.value = err.message
+                _errorMessage.value = friendlyErrorMessage(err)
             }
         }
     }
@@ -341,7 +359,7 @@ class OnlineGameViewModel(
         val token = _sessionToken.value ?: return
         viewModelScope.launch {
             apiClient.removeBot(code, token, botId).onFailure { err ->
-                _errorMessage.value = err.message
+                _errorMessage.value = friendlyErrorMessage(err)
             }
         }
     }
@@ -351,7 +369,7 @@ class OnlineGameViewModel(
         val token = _sessionToken.value ?: return
         viewModelScope.launch {
             apiClient.kickPlayer(code, token, playerId).onFailure { err ->
-                _errorMessage.value = err.message
+                _errorMessage.value = friendlyErrorMessage(err)
             }
         }
     }

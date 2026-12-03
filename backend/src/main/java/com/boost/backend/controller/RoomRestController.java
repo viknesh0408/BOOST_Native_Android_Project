@@ -41,8 +41,8 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "16"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.15");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "17"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.16");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
