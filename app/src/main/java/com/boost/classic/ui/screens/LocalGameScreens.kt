@@ -788,6 +788,7 @@ fun BoostAnnouncementAndStackingScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -922,6 +923,7 @@ fun ResultsScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

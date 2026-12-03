@@ -514,6 +514,7 @@ fun OnlineBoostAndStackingScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -718,13 +719,12 @@ fun OnlineBoostAndStackingScreen(
                 Spacer(Modifier.height(10.dp))
             }
 
-            Button(
+            CartoonButton(
                 onClick = onFinish,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = WarmBrown),
-                shape = RoundedCornerShape(14.dp)
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = WarmBrown,
+                contentColor = Color.White,
+                height = 52.dp
             ) {
                 Text(
                     text = BoostStrings.returnHome(isTamil),
