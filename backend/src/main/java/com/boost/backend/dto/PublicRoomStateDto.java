@@ -20,6 +20,7 @@ public class PublicRoomStateDto {
     private int turnSecondsRemaining;
     private String winnerPlayerId;
     private String winningActorName;
+    private String closeReason;
     private List<String> handStackOrder;
     private List<PublicPlayerDto> players;
 
@@ -101,6 +102,8 @@ public class PublicRoomStateDto {
     public int getTurnSecondsRemaining() { return turnSecondsRemaining; }
     public String getWinnerPlayerId() { return winnerPlayerId; }
     public String getWinningActorName() { return winningActorName; }
+    public String getCloseReason() { return closeReason; }
+    public void setCloseReason(String closeReason) { this.closeReason = closeReason; }
     public List<String> getHandStackOrder() { return handStackOrder; }
     public List<PublicPlayerDto> getPlayers() { return players; }
 }

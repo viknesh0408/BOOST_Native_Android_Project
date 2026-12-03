@@ -469,16 +469,36 @@ public class RoomManagerService {
             }
             if (toKick.isEmpty()) continue;
 
-            for (Player p : toKick) {
-                removePlayerRecord(room, p);
+            boolean hostKicked = toKick.stream().anyMatch(p -> p.getId().equals(room.getHostPlayerId()));
+            if (hostKicked) {
+                closeRoomWithReason(room, "Host left the room due to inactivity. Everyone has been removed.");
+            } else {
+                for (Player p : toKick) {
+                    removePlayerRecord(room, p);
+                }
+                finalizeRoomAfterRemovals(room);
             }
-            finalizeRoomAfterRemovals(room);
         }
     }
 
     private void kickPlayerFromRoom(GameRoom room, Player player) {
+        if (player.getId().equals(room.getHostPlayerId())) {
+            closeRoomWithReason(room, "Host left the room. Everyone has been removed.");
+            return;
+        }
         removePlayerRecord(room, player);
         finalizeRoomAfterRemovals(room);
+    }
+
+    private void closeRoomWithReason(GameRoom room, String reason) {
+        for (Player p : room.getPlayers()) {
+            removePlayerRecord(room, p);
+        }
+        PublicRoomStateDto dto = PublicRoomStateDto.fromRoom(room);
+        dto.setCloseReason(reason);
+        messagingTemplate.convertAndSend("/topic/room/" + room.getRoomCode() + "/public", dto);
+        roomsByCode.remove(room.getRoomCode());
+        roomsById.remove(room.getId());
     }
 
     private void removePlayerRecord(GameRoom room, Player player) {

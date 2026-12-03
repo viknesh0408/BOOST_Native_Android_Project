@@ -116,7 +116,9 @@ class OnlineGameViewModel(
         stompClient.onPublicStateReceived = { state ->
             val myId = _myPlayerId.value
             if (myId != null && state.players.none { it.id == myId }) {
-                handleKickedFromRoom("You were removed from the room due to inactivity.")
+                val reason = state.closeReason?.takeIf { it.isNotBlank() }
+                    ?: "You were removed from the room due to inactivity."
+                handleKickedFromRoom(reason)
             } else {
                 _publicRoomState.value = state
             }

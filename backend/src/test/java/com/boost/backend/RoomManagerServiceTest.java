@@ -138,4 +138,22 @@ class RoomManagerServiceTest {
         assertEquals(p2First.getId(), p2Second.getId());
         assertEquals(p2First.getSessionToken(), p2Second.getSessionToken());
     }
+
+    @Test
+    void testHostLeavingRemovesEveryoneAndClosesRoom() {
+        GameRoom room = roomManager.createRoom("Host", null, "client-host");
+        String code = room.getRoomCode();
+        String hostToken = room.getPlayers().get(0).getSessionToken();
+
+        Player p2 = roomManager.joinRoom(code, "Player 2", "client-p2");
+        Player p3 = roomManager.joinRoom(code, "Player 3", "client-p3");
+        assertEquals(3, room.getPlayers().size());
+
+        assertTrue(roomManager.leaveRoom(code, hostToken));
+        assertTrue(room.getPlayers().isEmpty());
+        assertFalse(roomManager.isRoomJoinable(code));
+        assertThrows(NoSuchElementException.class, () -> roomManager.getRoom(code));
+        assertFalse(roomManager.removePlayerBySessionToken(p2.getSessionToken()));
+        assertFalse(roomManager.removePlayerBySessionToken(p3.getSessionToken()));
+    }
 }

@@ -43,6 +43,7 @@ data class PublicRoomState(
     @SerializedName("turnSecondsRemaining") val turnSecondsRemaining: Int = 60,
     @SerializedName("winnerPlayerId") val winnerPlayerId: String?,
     @SerializedName("winningActorName") val winningActorName: String?,
+    @SerializedName("closeReason") val closeReason: String? = null,
     @SerializedName("handStackOrder") val handStackOrder: List<String>,
     @SerializedName("players") val players: List<PublicPlayer>
 ) {
