@@ -54,9 +54,9 @@ data class PublicPlayer(
     @SerializedName("id") val id: String,
     @SerializedName("displayName") val displayName: String,
     @SerializedName("seatPosition") val seatPosition: Int,
-    @SerializedName("isReady") val isReady: Boolean,
-    @SerializedName("isConnected") val isConnected: Boolean,
-    @SerializedName("isBot") val isBot: Boolean = false,
+    @SerializedName(value = "isReady", alternate = ["ready"]) val isReady: Boolean,
+    @SerializedName(value = "isConnected", alternate = ["connected"]) val isConnected: Boolean,
+    @SerializedName(value = "isBot", alternate = ["bot"]) val isBot: Boolean = false,
     @SerializedName("cardCount") val cardCount: Int,
     @SerializedName("totalScore") val totalScore: Int = 0
 )

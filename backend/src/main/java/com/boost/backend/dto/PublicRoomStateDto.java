@@ -2,6 +2,7 @@ package com.boost.backend.dto;
 
 import com.boost.backend.model.GameRoom;
 import com.boost.backend.model.RoomStatus;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -48,8 +49,11 @@ public class PublicRoomStateDto {
         public String getId() { return id; }
         public String getDisplayName() { return displayName; }
         public int getSeatPosition() { return seatPosition; }
+        @JsonProperty("isReady")
         public boolean isReady() { return isReady; }
+        @JsonProperty("isConnected")
         public boolean isConnected() { return isConnected; }
+        @JsonProperty("isBot")
         public boolean isBot() { return isBot; }
         public int getCardCount() { return cardCount; }
         public int getTotalScore() { return totalScore; }

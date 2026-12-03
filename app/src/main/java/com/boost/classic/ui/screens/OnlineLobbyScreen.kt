@@ -91,6 +91,7 @@ fun OnlineLobbyScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(18.dp)
     ) {
         // Top Navigation Bar
@@ -446,7 +447,7 @@ fun OnlineLobbyScreen(
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(
                             onClick = { viewModel.addBot() },
-                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                            modifier = Modifier.fillMaxWidth().requiredHeight(44.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Text(
@@ -467,38 +468,38 @@ fun OnlineLobbyScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
+                CartoonButton(
                     onClick = { viewModel.toggleReady(!isReady) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isReady) SuccessGreen else WarmBrown
-                    ),
-                    shape = RoundedCornerShape(14.dp)
+                    modifier = Modifier.weight(1f),
+                    containerColor = if (isReady) SuccessGreen else WarmBrown,
+                    contentColor = Color.White,
+                    height = 52.dp
                 ) {
                     Text(
                         text = if (isReady) (if (isTamil) "தயார் ✓" else "READY ✓") else (if (isTamil) "தயாராகுங்கள்" else "SET READY"),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
                 if (isHost) {
-                    Button(
+                    CartoonButton(
                         onClick = { viewModel.startMatch() },
                         enabled = players.size >= 3,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = Modifier.weight(1f),
+                        containerColor = GoldenYellow,
+                        contentColor = InkBrown,
+                        height = 52.dp
                     ) {
                         Text(
                             text = if (isTamil) "தொடங்கு (${players.size}/3+)" else "START MATCH",
                             color = InkBrown,
                             fontWeight = FontWeight.Black,
-                            fontSize = 15.sp
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
