@@ -17,6 +17,38 @@ object PlayerStatsPrefs {
     private const val KEY_POINTS = "total_points"
     private const val KEY_CUR_STREAK = "current_streak"
     private const val KEY_BEST_STREAK = "best_streak"
+    private const val KEY_AVATAR = "profile_avatar"
+    private const val ONLINE_PREFS = "boost_online_prefs"
+    private const val KEY_DISPLAY_NAME = "display_name"
+
+    val avatarOptions = listOf("🦁", "🐯", "🦅", "☕", "🎮", "🔥")
+
+    fun getAvatar(context: Context): String =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_AVATAR, "🦁") ?: "🦁"
+
+    fun setAvatar(context: Context, avatar: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_AVATAR, avatar).apply()
+    }
+
+    fun getDisplayName(context: Context): String =
+        context.getSharedPreferences(ONLINE_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_DISPLAY_NAME, "Player 1")
+            ?.takeIf { it.isNotBlank() } ?: "Player 1"
+
+    fun setDisplayName(context: Context, name: String) {
+        val clean = name.trim().ifBlank { "Player 1" }
+        context.getSharedPreferences(ONLINE_PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DISPLAY_NAME, clean).apply()
+    }
+
+    fun resetStats(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_MATCHES, 0)
+            .putInt(KEY_WINS, 0)
+            .putInt(KEY_POINTS, 0)
+            .putInt(KEY_CUR_STREAK, 0)
+            .putInt(KEY_BEST_STREAK, 0)
+            .apply()
+    }
 
     fun getStats(context: Context): PlayerCareerStats {
         val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

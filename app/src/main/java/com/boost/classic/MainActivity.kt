@@ -128,6 +128,7 @@ enum class ScreenRoute {
     LOCAL_GAMEPLAY,
     ONLINE_LOBBY,
     ONLINE_GAMEPLAY,
+    PROFILE,
     HOW_TO_PLAY,
     SETTINGS
 }
@@ -185,6 +186,7 @@ fun MainAppNavHost(
         (currentRoute == ScreenRoute.LOCAL_GAMEPLAY && localGameState?.phase == GamePhase.HANDOFF_PRIVACY)
     val isDarkHeaderScreen = isFullDarkScreen ||
         currentRoute == ScreenRoute.MENU ||
+        currentRoute == ScreenRoute.PROFILE ||
         currentRoute == ScreenRoute.HOW_TO_PLAY ||
         currentRoute == ScreenRoute.SETTINGS
 
@@ -221,6 +223,7 @@ fun MainAppNavHost(
             ScreenRoute.HOW_TO_PLAY -> {
                 currentRoute = ScreenRoute.SETTINGS
             }
+            ScreenRoute.PROFILE,
             ScreenRoute.SETTINGS -> {
                 currentRoute = ScreenRoute.MENU
             }
@@ -260,8 +263,15 @@ fun MainAppNavHost(
                     openPublicRoomsCount = publicRooms.size,
                     onPlayLocal = { currentRoute = ScreenRoute.LOCAL_SETUP },
                     onPlayOnline = { currentRoute = ScreenRoute.ONLINE_LOBBY },
-                    onSettings = { currentRoute = ScreenRoute.SETTINGS },
-                    onToggleLanguage = { localViewModel.toggleLanguage() }
+                    onProfile = { currentRoute = ScreenRoute.PROFILE },
+                    onSettings = { currentRoute = ScreenRoute.SETTINGS }
+                )
+            }
+
+            ScreenRoute.PROFILE -> {
+                ProfileScreen(
+                    isTamil = isTamil,
+                    onBack = { currentRoute = ScreenRoute.MENU }
                 )
             }
 

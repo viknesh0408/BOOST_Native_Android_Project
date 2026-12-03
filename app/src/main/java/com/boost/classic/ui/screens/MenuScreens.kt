@@ -31,7 +31,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.BuildConfig
+import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
+import com.boost.classic.ui.components.ConfirmLeaveDialog
+import com.boost.classic.ui.components.PlayerStatsPrefs
 import com.boost.classic.ui.components.SettingsPrefs
 import com.boost.classic.ui.components.cartoonSurface
 import com.boost.classic.ui.i18n.BoostStrings
@@ -194,8 +197,8 @@ fun MainMenuScreen(
     openPublicRoomsCount: Int = 0,
     onPlayLocal: () -> Unit,
     onPlayOnline: () -> Unit,
-    onSettings: () -> Unit,
-    onToggleLanguage: () -> Unit
+    onProfile: () -> Unit,
+    onSettings: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "menuGlow")
     val heroPulse by infiniteTransition.animateFloat(
@@ -239,26 +242,51 @@ fun MainMenuScreen(
                 .padding(top = 10.dp, bottom = 28.dp, start = 20.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar: Language switcher (left) + Settings gear icon (right)
+            // Top bar: Classic Cartoon Profile pill (left) + Settings gear icon (right)
+            val context = LocalContext.current
+            val profileAvatar = remember { PlayerStatsPrefs.getAvatar(context) }
+            val profileName = remember { PlayerStatsPrefs.getDisplayName(context) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick = onToggleLanguage,
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .border(1.dp, GoldenYellow.copy(alpha = 0.3f), RoundedCornerShape(20.dp)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(PaperBeige)
+                        .border(2.dp, InkBrown, RoundedCornerShape(22.dp))
+                        .clickable { onProfile() }
+                        .padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "🌐 " + BoostStrings.languageToggle(isTamil),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = GoldenYellow
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(GoldenYellow)
+                            .border(1.5.dp, InkBrown, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = profileAvatar, fontSize = 16.sp)
+                    }
+                    Column {
+                        Text(
+                            text = profileName,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp,
+                            color = InkBrown,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (isTamil) "சுயவிவரம் & புள்ளிகள்" else "Profile & Stats",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            color = WarmBrown,
+                            maxLines = 1
+                        )
+                    }
                 }
 
                 IconButton(
@@ -447,41 +475,6 @@ fun MainMenuScreen(
                 MenuCardButton(item = item, modifier = Modifier.padding(horizontal = 20.dp))
             }
             Spacer(Modifier.height(14.dp))
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        val context = LocalContext.current
-        val stats = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getStats(context) }
-        if (stats.matchesPlayed > 0) {
-            CartoonCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                containerColor = Color.White,
-                borderColor = InkBrown,
-                cornerRadius = 16.dp,
-                shadowOffset = 3.dp
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    Text(
-                        text = if (isTamil) "🏆 உங்கள் சாதனைகள்" else "🏆 My Career Stats",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Black,
-                        color = WarmBrown
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        StatMiniItem(icon = "🎮", label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}", modifier = Modifier.weight(1f))
-                        StatMiniItem(icon = "🥇", label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}", modifier = Modifier.weight(1f))
-                        StatMiniItem(icon = "⭐", label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}", modifier = Modifier.weight(1f))
-                        StatMiniItem(icon = "🔥", label = if (isTamil) "தொடர்" else "Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
-                    }
-                }
-            }
         }
 
         Spacer(Modifier.weight(1f))
@@ -1064,5 +1057,263 @@ private fun SettingsRow(
             }
         }
         control()
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  PROFILE & CAREER STATS SCREEN (Classic Cartoon Design)
+// ─────────────────────────────────────────────────────────────────────────────
+@Composable
+fun ProfileScreen(
+    isTamil: Boolean,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var selectedAvatar by remember { mutableStateOf(PlayerStatsPrefs.getAvatar(context)) }
+    var displayName by remember { mutableStateOf(PlayerStatsPrefs.getDisplayName(context)) }
+    var stats by remember { mutableStateOf(PlayerStatsPrefs.getStats(context)) }
+    var savedNotice by remember { mutableStateOf(false) }
+    var showResetConfirm by remember { mutableStateOf(false) }
+
+    val winRatePct = if (stats.matchesPlayed > 0) {
+        (stats.boostWins * 100) / stats.matchesPlayed
+    } else 0
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LightCream)
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Classic Cartoon Header
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF120803), DeepBrown, Color(0xFF4A2010))))
+                .statusBarsPadding()
+                .padding(top = 12.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                ) {
+                    Text(
+                        text = "← " + if (isTamil) "பின்னால்" else "BACK",
+                        color = GoldenYellow,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(78.dp)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(BrightGold, GoldenYellow)))
+                    .border(3.dp, InkBrown, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = selectedAvatar, fontSize = 40.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = displayName.ifBlank { "Player 1" },
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                color = Color.White
+            )
+            Text(
+                text = if (isTamil) "பூஸ்ட் வீரர் சுயவிவரம்" else "Boost Player Profile",
+                fontSize = 12.sp,
+                color = GoldenYellow.copy(alpha = 0.9f),
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Avatar Picker & Display Name Card
+        CartoonCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            containerColor = Color.White,
+            borderColor = InkBrown,
+            cornerRadius = 18.dp,
+            shadowOffset = 4.dp
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = if (isTamil) "🎭 அவதாரம் தேர்வு" else "🎭 Choose Avatar",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp,
+                    color = WarmBrown
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PlayerStatsPrefs.avatarOptions.forEach { avatar ->
+                        val isSelected = avatar == selectedAvatar
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isSelected) BrightGold else PaperLight)
+                                .border(if (isSelected) 2.5.dp else 1.5.dp, InkBrown, RoundedCornerShape(12.dp))
+                                .clickable {
+                                    selectedAvatar = avatar
+                                    PlayerStatsPrefs.setAvatar(context, avatar)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = avatar, fontSize = 22.sp)
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = if (isTamil) "👤 உங்கள் பெயர்" else "👤 Display Name",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp,
+                    color = WarmBrown
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = displayName,
+                        onValueChange = {
+                            if (it.length <= 20) {
+                                displayName = it
+                                savedNotice = false
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    CartoonButton(
+                        onClick = {
+                            PlayerStatsPrefs.setDisplayName(context, displayName)
+                            displayName = PlayerStatsPrefs.getDisplayName(context)
+                            savedNotice = true
+                        },
+                        containerColor = GoldenYellow,
+                        contentColor = InkBrown,
+                        height = 50.dp,
+                        modifier = Modifier.width(86.dp)
+                    ) {
+                        Text(
+                            text = if (isTamil) "சேமி" else "SAVE",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+                if (savedNotice) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (isTamil) "✓ பெயர் சேமிக்கப்பட்டது!" else "✓ Name saved!",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SuccessGreen
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Career Statistics Card
+        CartoonCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            containerColor = Color.White,
+            borderColor = InkBrown,
+            cornerRadius = 18.dp,
+            shadowOffset = 4.dp
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isTamil) "🏆 உங்கள் சாதனைகள்" else "🏆 Career Statistics",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp,
+                        color = InkBrown
+                    )
+                    if (stats.matchesPlayed > 0) {
+                        TextButton(
+                            onClick = { showResetConfirm = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text(
+                                text = if (isTamil) "மீட்டமை" else "Reset",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = WarmBrown
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatMiniItem(icon = "🎮", label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}", modifier = Modifier.weight(1f))
+                    StatMiniItem(icon = "🥇", label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}", modifier = Modifier.weight(1f))
+                    StatMiniItem(icon = "📈", label = if (isTamil) "வெற்றி %" else "Win Rate", value = "$winRatePct%", modifier = Modifier.weight(1f))
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatMiniItem(icon = "⭐", label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}", modifier = Modifier.weight(1f))
+                    StatMiniItem(icon = "⚡", label = if (isTamil) "தற்போது" else "Streak", value = "${stats.currentStreak}", modifier = Modifier.weight(1f))
+                    StatMiniItem(icon = "🔥", label = if (isTamil) "சிறந்தது" else "Best Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+    }
+
+    if (showResetConfirm) {
+        ConfirmLeaveDialog(
+            title = if (isTamil) "புள்ளிகளை மீட்டமைக்கவா?" else "Reset Career Stats?",
+            message = if (isTamil) "உங்கள் அனைத்து ஆட்டப் புள்ளிகளும் அழிக்கப்படும்." else "Are you sure you want to clear all saved career statistics?",
+            confirmText = if (isTamil) "மீட்டமை" else "RESET",
+            cancelText = if (isTamil) "ரத்து" else "CANCEL",
+            onConfirm = {
+                PlayerStatsPrefs.resetStats(context)
+                stats = PlayerStatsPrefs.getStats(context)
+                showResetConfirm = false
+            },
+            onDismiss = { showResetConfirm = false }
+        )
     }
 }
