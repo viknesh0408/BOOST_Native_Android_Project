@@ -381,28 +381,6 @@ public class RoomManagerService {
         messagingTemplate.convertAndSend("/topic/room/" + room.getRoomCode() + "/voice", outgoing);
     }
 
-    public synchronized Player reconnect(String sessionToken) {
-        PlayerSessionInfo info = sessions.get(sessionToken);
-        if (info == null) {
-            throw new SecurityException("Session expired or invalid.");
-        }
-
-        GameRoom room = roomsByCode.get(info.roomCode);
-        if (room == null) {
-            throw new IllegalStateException("Room no longer exists.");
-        }
-
-        Player player = room.findById(info.playerId)
-                .orElseThrow(() -> new IllegalStateException("Player not in room."));
-
-        player.setConnected(true);
-        player.touchActivity();
-        broadcastPublicState(room);
-        sendPrivateState(info.roomCode, player);
-
-        return player;
-    }
-
     public void registerWebSocketSession(String wsSessionId, String sessionToken) {
         if (wsSessionId == null || sessionToken == null || sessionToken.isBlank()) return;
         wsSessionToToken.put(wsSessionId, sessionToken);

@@ -181,20 +181,6 @@ public class RoomRestController {
         return ResponseEntity.ok(Map.of("status", "left"));
     }
 
-    @PostMapping("/players/reconnect")
-    public ResponseEntity<Map<String, Object>> reconnect(@RequestHeader("X-Session-Token") String sessionToken) {
-        Player player = roomManager.reconnect(sessionToken);
-        return ResponseEntity.ok(Map.of(
-                "status", "reconnected",
-                "playerId", player.getId(),
-                "displayName", player.getDisplayName()));
-    }
-
-    @GetMapping("/matches/history")
-    public ResponseEntity<List<Map<String, Object>>> getMatchHistory() {
-        return ResponseEntity.ok(List.of());
-    }
-
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(NoSuchElementException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
