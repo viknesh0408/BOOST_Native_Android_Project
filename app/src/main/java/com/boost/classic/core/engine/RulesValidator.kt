@@ -52,10 +52,11 @@ object RulesValidator {
             return ValidationResult.Invalid("Cannot declare BOOST during ${state.phase}.")
         }
 
-        // Traditional rule: BOOST cannot be shouted while the BOOST token is locked for a player's 1st round.
-        // The round must complete and unlock the BOOST token before anyone can shout BOOST.
-        if (state.isBoostTokenLocked()) {
-            return ValidationResult.Invalid("Cannot shout BOOST while the BOOST token is locked! Complete this round to unlock the token first.")
+        // Shouting BOOST is locked only during Round 1 of each match.
+        // Starting from Round 2, any player with 3 matching cards can shout BOOST
+        // even if the BOOST token was just passed to a new holder.
+        if (state.isBoostShoutLocked()) {
+            return ValidationResult.Invalid("Cannot shout BOOST during Round 1! Complete Round 1 to unlock BOOST.")
         }
 
         val player = state.getPlayer(playerId)

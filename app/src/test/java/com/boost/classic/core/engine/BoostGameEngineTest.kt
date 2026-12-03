@@ -427,26 +427,20 @@ class BoostGameEngineTest {
             phase = GamePhase.TURN_ACTIVE
         )
 
-        // Attempting to declare BOOST during Round 1 (token locked) must be rejected
+        // Attempting to declare BOOST during Round 1 must be rejected
         try {
             engine.declareBoost(round1State, "p0")
-            fail("Should reject BOOST while BOOST token is locked")
+            fail("Should reject BOOST during Round 1")
         } catch (e: IllegalArgumentException) {
-            assertTrue(e.message?.contains("locked") == true)
+            assertTrue(e.message?.contains("Round 1") == true)
         }
 
-        // In Round 2, if a new player just received the token (boostTokenReceivedRound = 2), token is locked -> still rejected!
-        val round2LockedState = round1State.copy(roundNumber = 2, boostTokenHolderIndex = 1, boostTokenReceivedRound = 2)
-        try {
-            engine.declareBoost(round2LockedState, "p0")
-            fail("Should reject BOOST while BOOST token is locked in Round 2")
-        } catch (e: IllegalArgumentException) {
-            assertTrue(e.message?.contains("locked") == true)
-        }
-
-        // Once unlocked (roundNumber > boostTokenReceivedRound), declaration succeeds
-        val round2UnlockedState = round1State.copy(roundNumber = 2, boostTokenHolderIndex = 1, boostTokenReceivedRound = 1)
-        val victoryState = engine.declareBoost(round2UnlockedState, "p0")
+        // In Round 2+, even if a new player just received the token (boostTokenReceivedRound = 2, token passing locked),
+        // other players CAN still shout BOOST!
+        val round2TokenLockedState = round1State.copy(roundNumber = 2, boostTokenHolderIndex = 1, boostTokenReceivedRound = 2)
+        assertTrue(round2TokenLockedState.isBoostTokenLocked())
+        assertFalse(round2TokenLockedState.isBoostShoutLocked())
+        val victoryState = engine.declareBoost(round2TokenLockedState, "p0")
         assertEquals(GamePhase.BOOST_DECLARED, victoryState.phase)
         assertEquals("p0", victoryState.winnerPlayerId)
     }

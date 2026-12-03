@@ -41,14 +41,14 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "24"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.23");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "25"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.24");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
         String releaseNotes = System.getenv().getOrDefault(
                 "APP_RELEASE_NOTES",
-                "• Smooth minimal ink-roll animation for Home Screen hero slips\n• Fixed-width paper slips (no horizontal jump)\n• Cleaner In-Game screen & better card text fit");
+                "• Fixed BOOST shout rule: locked only in Round 1 of each match\n• In Round 2+, players can shout BOOST even when the token passes to a new holder\n• Token holder still cannot pass the token on their 1st round holding it");
         boolean forceUpdate = Boolean.parseBoolean(System.getenv().getOrDefault("APP_FORCE_UPDATE", "false"));
 
         Map<String, Object> info = new HashMap<>();

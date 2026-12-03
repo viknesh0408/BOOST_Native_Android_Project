@@ -433,8 +433,8 @@ fun OnlineGameplayScreen(
                     )
                 }
 
-                // If holding 3 matching cards -> SHOUT BOOST! (Only when BOOST token is unlocked)
-                if (!publicState.isBoostTokenLocked() && privateState?.hasThreeMatchingCards == true) {
+                // If holding 3 matching cards -> SHOUT BOOST! (Locked only during Round 1 of the match)
+                if (!publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
                     Spacer(Modifier.height(12.dp))
                     CartoonButton(
                         onClick = { viewModel.declareBoost() },
@@ -451,10 +451,10 @@ fun OnlineGameplayScreen(
                             letterSpacing = 1.sp
                         )
                     }
-                } else if (publicState.isBoostTokenLocked() && privateState?.hasThreeMatchingCards == true) {
+                } else if (publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = if (isTamil) "✨ 3 ஒரே பெயர் கிடைத்துள்ளது! BOOST டோக்கன் இந்த சுற்று முடிந்து திறக்கப்பட்ட பிறகே BOOST கூவலாம்." else "✨ 3 Matching cards! You can shout BOOST once the BOOST token's current round completes & unlocks.",
+                        text = if (isTamil) "✨ 3 ஒரே பெயர் கிடைத்துள்ளது! முதல் சுற்று (Round 1) முடிந்தவுடன் BOOST கூவலாம்." else "✨ 3 Matching cards! Complete Round 1 to unlock shouting BOOST.",
                         fontSize = 11.sp,
                         color = GoldenYellow,
                         fontWeight = FontWeight.Bold,

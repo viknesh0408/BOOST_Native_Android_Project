@@ -145,6 +145,16 @@ class AuthoritativeGameEngineTest {
 
         // Attempting to declare BOOST in round 1 must throw IllegalStateException
         assertThrows(IllegalStateException.class, () -> engine.declareBoost(room, "p1"));
+
+        // In Round 2+, even if the token was just passed to a new holder (isBoostTokenLocked() == true),
+        // another player CAN shout BOOST!
+        room.setRoundNumber(2);
+        room.setBoostTokenHolderIndex(1);
+        room.setBoostTokenReceivedRound(2);
+        assertTrue(room.isBoostTokenLocked());
+        assertFalse(room.isBoostShoutLocked());
+        engine.declareBoost(room, "p1");
+        assertEquals(RoomStatus.BOOST_DECLARED, room.getStatus());
     }
 
     @Test

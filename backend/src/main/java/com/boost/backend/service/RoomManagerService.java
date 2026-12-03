@@ -444,7 +444,7 @@ public class RoomManagerService {
                 if (idx >= 0 && idx < players.size()) {
                     Player cur = players.get(idx);
                     if (cur.isBot()) {
-                        if (!room.isBoostTokenLocked() && cur.hasThreeMatchingCards()) {
+                        if (!room.isBoostShoutLocked() && cur.hasThreeMatchingCards()) {
                             gameEngine.declareBoost(room, cur.getId());
                             broadcastPublicState(room);
                         } else {

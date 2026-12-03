@@ -59,6 +59,7 @@ data class PublicRoomState(
     @SerializedName("players") val players: List<PublicPlayer>
 ) {
     fun isBoostTokenLocked(): Boolean = roundNumber <= boostTokenReceivedRound
+    fun isBoostShoutLocked(): Boolean = roundNumber <= 1
 }
 
 data class PublicPlayer(

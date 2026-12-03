@@ -146,10 +146,11 @@ public class AuthoritativeGameEngine {
             throw new IllegalStateException("Cannot declare BOOST during status " + room.getStatus());
         }
 
-        // Traditional rule: BOOST cannot be shouted while the BOOST token is locked for a player's 1st round.
-        // The current round must complete and unlock the BOOST token first.
-        if (room.isBoostTokenLocked()) {
-            throw new IllegalStateException("Cannot shout BOOST while the BOOST token is locked! Complete this round to unlock the token first.");
+        // Shouting BOOST is locked only during Round 1 of each match.
+        // Starting from Round 2, any player with 3 matching cards can shout BOOST
+        // even if the BOOST token was passed to a new holder (who still cannot pass the token in their 1st round).
+        if (room.isBoostShoutLocked()) {
+            throw new IllegalStateException("Cannot shout BOOST during Round 1! Complete Round 1 to unlock BOOST.");
         }
 
         Player player = room.findById(playerId)

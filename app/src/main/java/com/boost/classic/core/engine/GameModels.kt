@@ -86,6 +86,13 @@ data class GameState(
      */
     fun isBoostTokenLocked(): Boolean = roundNumber <= boostTokenReceivedRound
 
+    /**
+     * Shouting BOOST is locked only during Round 1 of each match.
+     * Starting from Round 2, any player with 3 matching cards can shout BOOST
+     * even if the BOOST token was passed to a new holder.
+     */
+    fun isBoostShoutLocked(): Boolean = roundNumber <= 1
+
     fun getWinner(): Player? = winnerPlayerId?.let { id -> players.find { it.id == id } }
 
     fun getRankedPlayers(): List<Player> {

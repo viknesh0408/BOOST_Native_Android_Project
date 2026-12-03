@@ -201,6 +201,15 @@ public class GameRoom {
         return roundNumber <= boostTokenReceivedRound;
     }
 
+    /**
+     * Shouting BOOST is locked only during Round 1 of each match.
+     * Starting from Round 2, any player with 3 matching cards can shout BOOST
+     * even if the BOOST token was just passed and is locked from being re-passed.
+     */
+    public synchronized boolean isBoostShoutLocked() {
+        return roundNumber <= 1;
+    }
+
     public synchronized int getCurrentTurnPlayerIndex() {
         return currentTurnPlayerIndex;
     }
