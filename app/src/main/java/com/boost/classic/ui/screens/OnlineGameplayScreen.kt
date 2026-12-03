@@ -396,38 +396,21 @@ fun OnlineGameplayScreen(
                         secretCards.forEach { c ->
                             val cardModel = Card(id = c.id, actorName = c.actorName)
                             val isNewCard = c.id == newlyReceivedCardId
-                            Column(
+                            FoldedCardView(
+                                card = cardModel,
+                                isSelected = selectedCardId == c.id,
                                 modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                if (isNewCard) {
-                                    Text(
-                                        text = if (isTamil) "✨ புதியது" else "✨ NEW",
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = WarmBrown,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(BrightGold)
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                    Spacer(Modifier.height(3.dp))
-                                }
-                                FoldedCardView(
-                                    card = cardModel,
-                                    isSelected = selectedCardId == c.id,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    compact = isHoldingFour,
-                                    isSelectable = isMyTurn,
-                                    isFolded = false,
-                                    onClick = {
-                                        if (isMyTurn) {
-                                            SoundEffects.playCardSelect(context)
-                                            viewModel.selectCard(c.id)
-                                        }
+                                compact = isHoldingFour,
+                                isSelectable = isMyTurn,
+                                isFolded = false,
+                                badgeText = if (isNewCard) (if (isTamil) "புதிய" else "NEW") else null,
+                                onClick = {
+                                    if (isMyTurn) {
+                                        SoundEffects.playCardSelect(context)
+                                        viewModel.selectCard(c.id)
                                     }
-                                )
-                            }
+                                }
+                            )
                         }
                     }
                 }

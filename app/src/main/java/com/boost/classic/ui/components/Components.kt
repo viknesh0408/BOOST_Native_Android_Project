@@ -200,6 +200,7 @@ fun FoldedCardView(
     isSelectable: Boolean = true,
     isFolded: Boolean = false,
     compact: Boolean = false,
+    badgeText: String? = null,
     onClick: () -> Unit = {}
 ) {
     // Animated elevation
@@ -341,6 +342,27 @@ fun FoldedCardView(
                 fontSize = if (compact) 8.sp else 10.sp,
                 color = GoldenYellow.copy(alpha = 0.7f)
             )
+        }
+
+        if (!badgeText.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(BrightGold)
+                    .border(1.dp, InkBrown, RoundedCornerShape(5.dp))
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+            ) {
+                Text(
+                    text = badgeText,
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Black,
+                    color = InkBrown,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
 }
