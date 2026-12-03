@@ -59,6 +59,7 @@ fun OnlineLobbyScreen(
     val isMicEnabled by viewModel.isMicEnabled.collectAsState()
     val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
     val activeSpeakers by viewModel.activeSpeakers.collectAsState()
+    val publicRooms by viewModel.publicRooms.collectAsState()
 
     var displayName by remember { 
         mutableStateOf(prefs.getString("display_name", "Player 1") ?: "Player 1") 
@@ -68,6 +69,7 @@ fun OnlineLobbyScreen(
     var joinCodeInput by remember { mutableStateOf("") }
     var customActorsText by remember { mutableStateOf("") }
     var showCustomActors by remember { mutableStateOf(false) }
+    var isPublicRoom by remember { mutableStateOf(false) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
@@ -79,6 +81,12 @@ fun OnlineLobbyScreen(
                 isServerConnected = success
             }
             kotlinx.coroutines.delay(if (isServerConnected) 15000L else 3000L)
+        }
+    }
+
+    LaunchedEffect(isServerConnected, roomCode) {
+        if (isServerConnected && roomCode == null) {
+            viewModel.refreshPublicRooms()
         }
     }
 
@@ -200,6 +208,27 @@ fun OnlineLobbyScreen(
                     }
 
                     if (showCustomActors) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            com.boost.classic.ui.components.ActorThemePacks.packs.forEach { pack ->
+                                OutlinedButton(
+                                    onClick = { customActorsText = pack.actors.joinToString("\n") },
+                                    modifier = Modifier.weight(1f).height(32.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = "${pack.icon} ${if (isTamil) pack.titleTa else pack.titleEn}",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = WarmBrown,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                         OutlinedTextField(
                             value = customActorsText,
                             onValueChange = { customActorsText = it },
@@ -209,7 +238,26 @@ fun OnlineLobbyScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isTamil) "🌐 பொது அறை (எவரும் இணையலாம்)" else "🌐 Public Room (Open Match)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = WarmBrown
+                        )
+                        Switch(
+                            checked = isPublicRoom,
+                            onCheckedChange = { isPublicRoom = it }
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
 
                     CartoonButton(
                         onClick = {
@@ -218,7 +266,7 @@ fun OnlineLobbyScreen(
                                 .filter { it.isNotEmpty() }
                                 .distinct()
                                 .takeIf { it.isNotEmpty() }
-                            viewModel.createRoom(displayName, parsedActors)
+                            viewModel.createRoom(displayName, parsedActors, isPublicRoom)
                         },
                         enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
@@ -270,6 +318,66 @@ fun OnlineLobbyScreen(
                             color = WarmBrown,
                             fontSize = 15.sp
                         )
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider()
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isTamil) "🌐 திறந்த பொது அறைகள்" else "🌐 Open Public Rooms",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            color = InkBrown
+                        )
+                        TextButton(
+                            onClick = { viewModel.refreshPublicRooms() },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text(if (isTamil) "↻ புதுப்பி" else "↻ Refresh", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmBrown)
+                        }
+                    }
+
+                    if (publicRooms.isEmpty()) {
+                        Text(
+                            text = if (isTamil) "தற்போது பொது அறைகள் இல்லை." else "No open public rooms right now.",
+                            fontSize = 11.sp,
+                            color = Color.Gray
+                        )
+                    } else {
+                        Spacer(Modifier.height(6.dp))
+                        publicRooms.forEach { pub ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(PaperBeige.copy(alpha = 0.45f))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("${pub.hostName} • ${pub.roomCode}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
+                                    Text("${pub.playerCount}/${pub.maxPlayers} players", fontSize = 11.sp, color = WarmBrown)
+                                }
+                                Button(
+                                    onClick = { viewModel.joinRoom(pub.roomCode, displayName) },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Text(if (isTamil) "இணை" else "JOIN", fontSize = 11.sp, fontWeight = FontWeight.Black, color = InkBrown)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -430,13 +538,16 @@ fun OnlineLobbyScreen(
                                     maxLines = 1,
                                     softWrap = false
                                 )
-                                if (isHost && p.isBot) {
+                                if (isHost && !isMe) {
                                     TextButton(
-                                        onClick = { viewModel.removeBot(p.id) },
+                                        onClick = {
+                                            if (p.isBot) viewModel.removeBot(p.id)
+                                            else viewModel.kickPlayer(p.id)
+                                        },
                                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                                         modifier = Modifier.height(26.dp)
                                     ) {
-                                        Text("✕", color = ErrorRed, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                                        Text("✕", color = WarmBrown, fontWeight = FontWeight.Black, fontSize = 13.sp)
                                     }
                                 }
                             }

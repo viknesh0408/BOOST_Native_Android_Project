@@ -2,6 +2,7 @@ package com.boost.backend.service;
 
 import com.boost.backend.dto.PrivatePlayerStateDto;
 import com.boost.backend.dto.PublicRoomStateDto;
+import com.boost.backend.dto.PublicRoomSummaryDto;
 import com.boost.backend.dto.QuickReactionDto;
 import com.boost.backend.dto.VoicePacketDto;
 import com.boost.backend.engine.AuthoritativeGameEngine;
@@ -55,6 +56,10 @@ public class RoomManagerService {
     }
 
     public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors, String clientId) {
+        return createRoom(hostDisplayName, customActors, clientId, false);
+    }
+
+    public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors, String clientId, boolean isPublic) {
         String roomCode;
         do {
             roomCode = generateRoomCode();
@@ -65,6 +70,7 @@ public class RoomManagerService {
         String sessionToken = UUID.randomUUID().toString();
 
         GameRoom room = new GameRoom(roomId, roomCode, hostId);
+        room.setPublic(isPublic);
         room.setCustomActors(customActors);
         Player host = new Player(hostId, hostDisplayName.isBlank() ? "Host Player" : hostDisplayName.trim(), sessionToken, 0);
         host.setClientId(clientId);
@@ -228,6 +234,56 @@ public class RoomManagerService {
             }
             broadcastPublicState(room);
         });
+    }
+
+    public synchronized void kickPlayerByHost(String roomCode, String sessionToken, String targetPlayerId) {
+        GameRoom room = getRoom(roomCode);
+        Player requester = room.findBySessionToken(sessionToken)
+                .orElseThrow(() -> new SecurityException("Invalid session token"));
+        if (!requester.getId().equals(room.getHostPlayerId())) {
+            throw new SecurityException("Only the host can kick players.");
+        }
+        if (room.getStatus() != RoomStatus.WAITING && room.getStatus() != RoomStatus.READY) {
+            throw new IllegalStateException("Cannot kick players while match is in progress.");
+        }
+        if (requester.getId().equals(targetPlayerId)) {
+            throw new IllegalArgumentException("Host cannot kick themselves.");
+        }
+        requester.touchActivity();
+        room.findById(targetPlayerId).ifPresent(target -> {
+            removePlayerRecord(room, target);
+            if (room.areAllPlayersReady()) {
+                room.setStatus(RoomStatus.READY);
+            } else {
+                room.setStatus(RoomStatus.WAITING);
+            }
+            broadcastPublicState(room);
+        });
+    }
+
+    public synchronized List<PublicRoomSummaryDto> listPublicRooms() {
+        long now = System.currentTimeMillis();
+        List<PublicRoomSummaryDto> result = new ArrayList<>();
+        for (GameRoom room : new ArrayList<>(roomsByCode.values())) {
+            if (isRoomExpired(room, now)) {
+                expireRoom(room);
+                continue;
+            }
+            if (room.isPublic()
+                    && (room.getStatus() == RoomStatus.WAITING || room.getStatus() == RoomStatus.READY)
+                    && room.getPlayers().size() < room.getMaxPlayers()) {
+                String hostName = room.findById(room.getHostPlayerId())
+                        .map(Player::getDisplayName)
+                        .orElse("Host");
+                result.add(new PublicRoomSummaryDto(
+                        room.getRoomCode(),
+                        hostName,
+                        room.getPlayers().size(),
+                        room.getMaxPlayers()
+                ));
+            }
+        }
+        return result;
     }
 
     public void relayReaction(String roomCode, QuickReactionDto incoming) {

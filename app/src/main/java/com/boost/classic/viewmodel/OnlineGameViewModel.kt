@@ -63,6 +63,9 @@ class OnlineGameViewModel(
     private val _latestReaction = MutableStateFlow<QuickReaction?>(null)
     val latestReaction: StateFlow<QuickReaction?> = _latestReaction.asStateFlow()
 
+    private val _publicRooms = MutableStateFlow<List<PublicRoomSummary>>(emptyList())
+    val publicRooms: StateFlow<List<PublicRoomSummary>> = _publicRooms.asStateFlow()
+
     private val voiceChatManager = VoiceChatManager()
     private var heartbeatJob: Job? = null
     @Volatile
@@ -186,16 +189,16 @@ class OnlineGameViewModel(
         _errorMessage.value = null
     }
 
-    fun createRoom(displayName: String, customActors: List<String>? = null) {
+    fun createRoom(displayName: String, customActors: List<String>? = null, isPublic: Boolean = false) {
         if (_isLoading.value) return
         viewModelScope.launch {
             _errorMessage.value = null
             _isLoading.value = true
             _connectionStatus.value = "Waking up server, please wait..."
-            var result = apiClient.createRoom(displayName, customActors, clientId)
+            var result = apiClient.createRoom(displayName, customActors, clientId, isPublic)
             if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
                 kotlinx.coroutines.delay(2500L)
-                result = apiClient.createRoom(displayName, customActors, clientId)
+                result = apiClient.createRoom(displayName, customActors, clientId, isPublic)
             }
             _isLoading.value = false
             result.onSuccess { resp ->
@@ -339,6 +342,24 @@ class OnlineGameViewModel(
         viewModelScope.launch {
             apiClient.removeBot(code, token, botId).onFailure { err ->
                 _errorMessage.value = err.message
+            }
+        }
+    }
+
+    fun kickPlayer(playerId: String) {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        viewModelScope.launch {
+            apiClient.kickPlayer(code, token, playerId).onFailure { err ->
+                _errorMessage.value = err.message
+            }
+        }
+    }
+
+    fun refreshPublicRooms() {
+        viewModelScope.launch {
+            apiClient.getPublicRooms().onSuccess { rooms ->
+                _publicRooms.value = rooms
             }
         }
     }

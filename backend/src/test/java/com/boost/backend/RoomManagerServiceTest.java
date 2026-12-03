@@ -156,4 +156,24 @@ class RoomManagerServiceTest {
         assertFalse(roomManager.removePlayerBySessionToken(p2.getSessionToken()));
         assertFalse(roomManager.removePlayerBySessionToken(p3.getSessionToken()));
     }
+
+    @Test
+    void testPublicRoomsListAndHostKickPlayer() {
+        GameRoom priv = roomManager.createRoom("PrivateHost", null, "c1", false);
+        GameRoom pub = roomManager.createRoom("PublicHost", null, "c2", true);
+        String pubCode = pub.getRoomCode();
+        String hostToken = pub.getPlayers().get(0).getSessionToken();
+
+        var publicRooms = roomManager.listPublicRooms();
+        assertEquals(1, publicRooms.size());
+        assertEquals(pubCode, publicRooms.get(0).getRoomCode());
+        assertNotEquals(priv.getRoomCode(), publicRooms.get(0).getRoomCode());
+
+        Player p2 = roomManager.joinRoom(pubCode, "Player 2", "c3");
+        assertEquals(2, pub.getPlayers().size());
+
+        roomManager.kickPlayerByHost(pubCode, hostToken, p2.getId());
+        assertEquals(1, pub.getPlayers().size());
+        assertFalse(pub.findById(p2.getId()).isPresent());
+    }
 }

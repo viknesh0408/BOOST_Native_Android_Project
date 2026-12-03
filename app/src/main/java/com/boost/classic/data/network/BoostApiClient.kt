@@ -71,9 +71,9 @@ class BoostApiClient(
             executeRequest(request, AppUpdateInfo::class.java)
         }
 
-    suspend fun createRoom(displayName: String, customActors: List<String>? = null, clientId: String? = null): Result<CreateRoomResponse> =
+    suspend fun createRoom(displayName: String, customActors: List<String>? = null, clientId: String? = null, isPublic: Boolean = false): Result<CreateRoomResponse> =
         withContext(Dispatchers.IO) {
-            val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors, clientId)).toRequestBody(jsonMedia)
+            val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors, clientId, isPublic)).toRequestBody(jsonMedia)
             val request = Request.Builder()
                 .url("$baseUrl/api/rooms")
                 .post(reqBody)
@@ -209,6 +209,44 @@ class BoostApiClient(
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) Result.success(Unit)
                     else Result.failure(IOException("Server error: ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun kickPlayer(roomCode: String, sessionToken: String, playerId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/$roomCode/kick?playerId=$playerId")
+                .header("X-Session-Token", sessionToken)
+                .post("".toRequestBody(null))
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) Result.success(Unit)
+                    else Result.failure(IOException("Server error: ${response.code}"))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun getPublicRooms(): Result<List<PublicRoomSummary>> =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/public")
+                .get()
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string()
+                    if (response.isSuccessful && body != null) {
+                        val arr = gson.fromJson(body, Array<PublicRoomSummary>::class.java)
+                        Result.success(arr.toList())
+                    } else {
+                        Result.failure(IOException("HTTP ${response.code}"))
+                    }
                 }
             } catch (e: Exception) {
                 Result.failure(e)

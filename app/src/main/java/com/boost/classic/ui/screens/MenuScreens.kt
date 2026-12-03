@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.BuildConfig
+import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.SettingsPrefs
 import com.boost.classic.ui.components.cartoonSurface
 import com.boost.classic.ui.i18n.BoostStrings
@@ -424,6 +425,41 @@ fun MainMenuScreen(
             Spacer(Modifier.height(14.dp))
         }
 
+        Spacer(Modifier.height(14.dp))
+
+        val context = LocalContext.current
+        val stats = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getStats(context) }
+        if (stats.matchesPlayed > 0) {
+            CartoonCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                containerColor = Color.White,
+                borderColor = InkBrown,
+                cornerRadius = 16.dp,
+                shadowOffset = 3.dp
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Text(
+                        text = if (isTamil) "🏆 உங்கள் சாதனைகள்" else "🏆 My Career Stats",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        color = WarmBrown
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StatMiniItem(label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}")
+                        StatMiniItem(label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}")
+                        StatMiniItem(label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}")
+                        StatMiniItem(label = if (isTamil) "சிறந்த தொடர்" else "Best Streak", value = "${stats.bestStreak}")
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.weight(1f))
 
         // ── Classic Vintage Footer ───────────────────────────────────────────
@@ -435,6 +471,14 @@ fun MainMenuScreen(
             letterSpacing = 0.8.sp
         )
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun StatMiniItem(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.Black, color = InkBrown)
+        Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = WarmBrown.copy(alpha = 0.75f))
     }
 }
 

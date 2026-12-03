@@ -317,6 +317,28 @@ fun LocalSetupScreen(
                     color = Color.Gray
                 )
                 Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.boost.classic.ui.components.ActorThemePacks.packs.forEach { pack ->
+                        OutlinedButton(
+                            onClick = { actorNamesText = pack.actors.take(playerCount).joinToString("\n") },
+                            modifier = Modifier.weight(1f).height(32.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = "${pack.icon} ${if (isTamil) pack.titleTa else pack.titleEn}",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = WarmBrown,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = actorNamesText,
                     onValueChange = { actorNamesText = it },
@@ -916,6 +938,12 @@ fun ResultsScreen(
     val leaderboard = tournamentState.getLeaderboard()
     val isMultiMatch = tournamentState.totalMatches > 1
     val isFinished = tournamentState.isTournamentFinished || !isMultiMatch
+    val context = LocalContext.current
+
+    LaunchedEffect(state.winnerPlayerId, tournamentState.currentMatchNumber) {
+        val topPts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(1, state.totalPlayers)
+        com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchResult(context, rank = 1, points = topPts)
+    }
 
     Column(
         modifier = Modifier

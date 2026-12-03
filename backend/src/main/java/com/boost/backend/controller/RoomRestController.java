@@ -41,8 +41,8 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "14"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.13");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "15"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.14");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
@@ -82,7 +82,8 @@ public class RoomRestController {
         String name = (request != null && request.getDisplayName() != null) ? request.getDisplayName() : "Host";
         List<String> actors = (request != null) ? request.getCustomActors() : null;
         String clientId = (request != null) ? request.getClientId() : null;
-        GameRoom room = roomManager.createRoom(name, actors, clientId);
+        boolean isPublic = request != null && request.isPublic();
+        GameRoom room = roomManager.createRoom(name, actors, clientId, isPublic);
         Player host = room.getPlayers().get(0);
 
         return ResponseEntity.ok(new CreateRoomResponse(
@@ -90,6 +91,11 @@ public class RoomRestController {
                 room.getRoomCode(),
                 host.getId(),
                 host.getSessionToken()));
+    }
+
+    @GetMapping("/rooms/public")
+    public ResponseEntity<List<PublicRoomSummaryDto>> listPublicRooms() {
+        return ResponseEntity.ok(roomManager.listPublicRooms());
     }
 
     @PostMapping("/rooms/join")
@@ -155,6 +161,15 @@ public class RoomRestController {
             @RequestParam String botId) {
         roomManager.removeBot(code, sessionToken, botId);
         return ResponseEntity.ok(Map.of("status", "removed"));
+    }
+
+    @PostMapping("/rooms/{code}/kick")
+    public ResponseEntity<Map<String, Object>> kickPlayer(
+            @PathVariable String code,
+            @RequestHeader("X-Session-Token") String sessionToken,
+            @RequestParam String playerId) {
+        roomManager.kickPlayerByHost(code, sessionToken, playerId);
+        return ResponseEntity.ok(Map.of("status", "kicked"));
     }
 
     @PostMapping("/rooms/{code}/leave")

@@ -58,6 +58,7 @@ fun OnlineGameplayScreen(
     val activeSpeakers by viewModel.activeSpeakers.collectAsState()
     val latestReaction by viewModel.latestReaction.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
+    val context = LocalContext.current
 
     var secondsLeft by remember(publicState.currentTurnPlayerIndex, publicState.roundNumber, publicState.passesCompletedInCurrentRound) {
         mutableIntStateOf(publicState.turnSecondsRemaining.coerceIn(0, 60))
@@ -73,13 +74,28 @@ fun OnlineGameplayScreen(
     LaunchedEffect(latestReaction?.timestamp) {
         val r = latestReaction ?: return@LaunchedEffect
         visibleReaction = r
+        if (r.senderId != myPlayerId) {
+            SoundEffects.playCardSelect(context)
+        }
         kotlinx.coroutines.delay(3000L)
         if (visibleReaction?.timestamp == r.timestamp) {
             visibleReaction = null
         }
     }
 
-    val context = LocalContext.current
+    val secretCardIds = privateState?.secretCards?.map { it.id } ?: emptyList()
+    var previousCardIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var newlyReceivedCardId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(secretCardIds) {
+        if (previousCardIds.isNotEmpty()) {
+            val added = secretCardIds.firstOrNull { it !in previousCardIds }
+            if (added != null) {
+                newlyReceivedCardId = added
+            }
+        }
+        previousCardIds = secretCardIds.toSet()
+    }
+
     val myPlayer = publicState.players.find { it.id == myPlayerId }
     val isMyTurn = myPlayer != null && myPlayer.seatPosition == publicState.currentTurnPlayerIndex
     val tokenHolder = publicState.players.getOrNull(publicState.boostTokenHolderIndex)
@@ -379,20 +395,39 @@ fun OnlineGameplayScreen(
                     ) {
                         secretCards.forEach { c ->
                             val cardModel = Card(id = c.id, actorName = c.actorName)
-                            FoldedCardView(
-                                card = cardModel,
-                                isSelected = selectedCardId == c.id,
+                            val isNewCard = c.id == newlyReceivedCardId
+                            Column(
                                 modifier = Modifier.weight(1f),
-                                compact = isHoldingFour,
-                                isSelectable = isMyTurn,
-                                isFolded = false,
-                                onClick = {
-                                    if (isMyTurn) {
-                                        SoundEffects.playCardSelect(context)
-                                        viewModel.selectCard(c.id)
-                                    }
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                if (isNewCard) {
+                                    Text(
+                                        text = if (isTamil) "✨ புதியது" else "✨ NEW",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = WarmBrown,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(BrightGold)
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                    Spacer(Modifier.height(3.dp))
                                 }
-                            )
+                                FoldedCardView(
+                                    card = cardModel,
+                                    isSelected = selectedCardId == c.id,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    compact = isHoldingFour,
+                                    isSelectable = isMyTurn,
+                                    isFolded = false,
+                                    onClick = {
+                                        if (isMyTurn) {
+                                            SoundEffects.playCardSelect(context)
+                                            viewModel.selectCard(c.id)
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -506,6 +541,17 @@ fun OnlineBoostAndStackingScreen(
     LaunchedEffect(publicState.winnerPlayerId) {
         triggerBoostShoutVibration(context)
         SoundEffects.playBoostShout(context)
+    }
+
+    LaunchedEffect(publicState.status, publicState.matchNumber) {
+        if (publicState.status == "COMPLETED" && myPlayerId != null) {
+            val rankIdx = publicState.handStackOrder.indexOf(myPlayerId)
+            if (rankIdx >= 0) {
+                val rank = rankIdx + 1
+                val pts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rank, publicState.players.size)
+                com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchResult(context, rank, pts)
+            }
+        }
     }
 
     Column(
