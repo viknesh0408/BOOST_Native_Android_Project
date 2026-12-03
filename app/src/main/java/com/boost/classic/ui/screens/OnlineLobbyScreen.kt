@@ -70,6 +70,7 @@ fun OnlineLobbyScreen(
     var customActorsText by remember { mutableStateOf("") }
     var showCustomActors by remember { mutableStateOf(false) }
     var isPublicRoom by remember { mutableStateOf(false) }
+    var publicRoomName by remember { mutableStateOf("") }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
@@ -85,8 +86,9 @@ fun OnlineLobbyScreen(
     }
 
     LaunchedEffect(isServerConnected, roomCode) {
-        if (isServerConnected && roomCode == null) {
+        while (isServerConnected && roomCode == null) {
             viewModel.refreshPublicRooms()
+            kotlinx.coroutines.delay(5000L)
         }
     }
 
@@ -257,6 +259,18 @@ fun OnlineLobbyScreen(
                         )
                     }
 
+                    if (isPublicRoom) {
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = publicRoomName,
+                            onValueChange = { if (it.length <= 28) publicRoomName = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text(if (isTamil) "அறையின் பெயர் (எ.கா. Chennai Boys)" else "Room Name (e.g. Chennai Boys)", fontSize = 12.sp) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+
                     Spacer(Modifier.height(10.dp))
 
                     CartoonButton(
@@ -266,7 +280,8 @@ fun OnlineLobbyScreen(
                                 .filter { it.isNotEmpty() }
                                 .distinct()
                                 .takeIf { it.isNotEmpty() }
-                            viewModel.createRoom(displayName, parsedActors, isPublicRoom)
+                            val trimmedRoomName = publicRoomName.trim().takeIf { isPublicRoom && it.isNotEmpty() }
+                            viewModel.createRoom(displayName, parsedActors, isPublicRoom, trimmedRoomName)
                         },
                         enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
@@ -364,8 +379,17 @@ fun OnlineLobbyScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("${pub.hostName} • ${pub.roomCode}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
-                                    Text("${pub.playerCount}/${pub.maxPlayers} players", fontSize = 11.sp, color = WarmBrown)
+                                    Text(
+                                        text = pub.roomName?.takeIf { it.isNotBlank() } ?: "${pub.hostName}'s Room",
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 13.sp,
+                                        color = InkBrown
+                                    )
+                                    Text(
+                                        text = "${pub.hostName} • ${pub.roomCode} • ${pub.playerCount}/${pub.maxPlayers} players",
+                                        fontSize = 11.sp,
+                                        color = WarmBrown
+                                    )
                                 }
                                 Button(
                                     onClick = { viewModel.joinRoom(pub.roomCode, displayName) },
@@ -394,8 +418,9 @@ fun OnlineLobbyScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = if (isTamil) "அறை குறியீடு (ROOM CODE)" else "ONLINE ROOM CODE",
-                        fontSize = 11.sp,
+                        text = publicState?.roomName?.takeIf { it.isNotBlank() }
+                            ?: (if (isTamil) "அறை குறியீடு (ROOM CODE)" else "ONLINE ROOM CODE"),
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 1.sp,
                         color = WarmBrown

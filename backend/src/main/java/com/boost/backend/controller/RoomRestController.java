@@ -41,8 +41,8 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "15"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.14");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "16"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.15");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
@@ -83,7 +83,8 @@ public class RoomRestController {
         List<String> actors = (request != null) ? request.getCustomActors() : null;
         String clientId = (request != null) ? request.getClientId() : null;
         boolean isPublic = request != null && request.isPublic();
-        GameRoom room = roomManager.createRoom(name, actors, clientId, isPublic);
+        String roomName = (request != null) ? request.getRoomName() : null;
+        GameRoom room = roomManager.createRoom(name, actors, clientId, isPublic, roomName);
         Player host = room.getPlayers().get(0);
 
         return ResponseEntity.ok(new CreateRoomResponse(

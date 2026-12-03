@@ -71,9 +71,9 @@ class BoostApiClient(
             executeRequest(request, AppUpdateInfo::class.java)
         }
 
-    suspend fun createRoom(displayName: String, customActors: List<String>? = null, clientId: String? = null, isPublic: Boolean = false): Result<CreateRoomResponse> =
+    suspend fun createRoom(displayName: String, customActors: List<String>? = null, clientId: String? = null, isPublic: Boolean = false, roomName: String? = null): Result<CreateRoomResponse> =
         withContext(Dispatchers.IO) {
-            val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors, clientId, isPublic)).toRequestBody(jsonMedia)
+            val reqBody = gson.toJson(CreateRoomRequest(displayName, customActors, clientId, isPublic, roomName)).toRequestBody(jsonMedia)
             val request = Request.Builder()
                 .url("$baseUrl/api/rooms")
                 .post(reqBody)

@@ -189,16 +189,16 @@ class OnlineGameViewModel(
         _errorMessage.value = null
     }
 
-    fun createRoom(displayName: String, customActors: List<String>? = null, isPublic: Boolean = false) {
+    fun createRoom(displayName: String, customActors: List<String>? = null, isPublic: Boolean = false, roomName: String? = null) {
         if (_isLoading.value) return
         viewModelScope.launch {
             _errorMessage.value = null
             _isLoading.value = true
             _connectionStatus.value = "Waking up server, please wait..."
-            var result = apiClient.createRoom(displayName, customActors, clientId, isPublic)
+            var result = apiClient.createRoom(displayName, customActors, clientId, isPublic, roomName)
             if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
                 kotlinx.coroutines.delay(2500L)
-                result = apiClient.createRoom(displayName, customActors, clientId, isPublic)
+                result = apiClient.createRoom(displayName, customActors, clientId, isPublic, roomName)
             }
             _isLoading.value = false
             result.onSuccess { resp ->

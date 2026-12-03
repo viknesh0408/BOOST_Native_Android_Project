@@ -6,11 +6,13 @@ data class CreateRoomRequest(
     @SerializedName("displayName") val displayName: String,
     @SerializedName("customActors") val customActors: List<String>? = null,
     @SerializedName("clientId") val clientId: String? = null,
-    @SerializedName("isPublic") val isPublic: Boolean = false
+    @SerializedName("isPublic") val isPublic: Boolean = false,
+    @SerializedName("roomName") val roomName: String? = null
 )
 
 data class PublicRoomSummary(
     @SerializedName("roomCode") val roomCode: String,
+    @SerializedName("roomName") val roomName: String? = null,
     @SerializedName("hostName") val hostName: String,
     @SerializedName("playerCount") val playerCount: Int,
     @SerializedName("maxPlayers") val maxPlayers: Int
@@ -39,6 +41,7 @@ data class JoinRoomResponse(
 
 data class PublicRoomState(
     @SerializedName("roomCode") val roomCode: String,
+    @SerializedName("roomName") val roomName: String? = null,
     @SerializedName("hostPlayerId") val hostPlayerId: String,
     @SerializedName("status") val status: String,
     @SerializedName("matchNumber") val matchNumber: Int = 1,

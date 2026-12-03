@@ -11,6 +11,7 @@ public class GameRoom {
     private final String roomCode;
     private String hostPlayerId;
     private boolean isPublic;
+    private String roomName;
     private RoomStatus status;
     private final int maxPlayers = 10;
     private final int minPlayers = 3;
@@ -60,6 +61,14 @@ public class GameRoom {
 
     public synchronized void setPublic(boolean isPublic) {
         this.isPublic = isPublic;
+    }
+
+    public synchronized String getRoomName() {
+        return roomName;
+    }
+
+    public synchronized void setRoomName(String roomName) {
+        this.roomName = roomName;
     }
 
     public synchronized RoomStatus getStatus() {

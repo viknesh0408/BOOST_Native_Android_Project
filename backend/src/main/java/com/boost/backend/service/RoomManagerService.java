@@ -60,6 +60,10 @@ public class RoomManagerService {
     }
 
     public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors, String clientId, boolean isPublic) {
+        return createRoom(hostDisplayName, customActors, clientId, isPublic, null);
+    }
+
+    public synchronized GameRoom createRoom(String hostDisplayName, List<String> customActors, String clientId, boolean isPublic, String roomName) {
         String roomCode;
         do {
             roomCode = generateRoomCode();
@@ -68,11 +72,14 @@ public class RoomManagerService {
         String roomId = UUID.randomUUID().toString();
         String hostId = "player_" + UUID.randomUUID().toString().substring(0, 8);
         String sessionToken = UUID.randomUUID().toString();
+        String safeHost = hostDisplayName.isBlank() ? "Host Player" : hostDisplayName.trim();
+        String safeRoomName = (roomName != null && !roomName.isBlank()) ? roomName.trim() : (safeHost + "'s Room");
 
         GameRoom room = new GameRoom(roomId, roomCode, hostId);
         room.setPublic(isPublic);
+        room.setRoomName(safeRoomName);
         room.setCustomActors(customActors);
-        Player host = new Player(hostId, hostDisplayName.isBlank() ? "Host Player" : hostDisplayName.trim(), sessionToken, 0);
+        Player host = new Player(hostId, safeHost, sessionToken, 0);
         host.setClientId(clientId);
         host.setReady(true);
         room.addPlayer(host);
@@ -277,6 +284,7 @@ public class RoomManagerService {
                         .orElse("Host");
                 result.add(new PublicRoomSummaryDto(
                         room.getRoomCode(),
+                        room.getRoomName(),
                         hostName,
                         room.getPlayers().size(),
                         room.getMaxPlayers()

@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 public class PublicRoomStateDto {
     private String roomCode;
+    private String roomName;
     private String hostPlayerId;
     private RoomStatus status;
     private int matchNumber;
@@ -62,6 +63,7 @@ public class PublicRoomStateDto {
     public static PublicRoomStateDto fromRoom(GameRoom room) {
         PublicRoomStateDto dto = new PublicRoomStateDto();
         dto.roomCode = room.getRoomCode();
+        dto.roomName = room.getRoomName();
         dto.hostPlayerId = room.getHostPlayerId();
         dto.status = room.getStatus();
         dto.matchNumber = room.getMatchNumber();
@@ -94,6 +96,7 @@ public class PublicRoomStateDto {
     }
 
     public String getRoomCode() { return roomCode; }
+    public String getRoomName() { return roomName; }
     public String getHostPlayerId() { return hostPlayerId; }
     public RoomStatus getStatus() { return status; }
     public int getMatchNumber() { return matchNumber; }
