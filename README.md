@@ -139,12 +139,16 @@ mvn spring-boot:run
 ### 2. Build & Test the Android App
 Requires **Android SDK Platform 35**:
 ```powershell
-.\gradlew.bat compileDebugKotlin testDebugUnitTest assembleDebug
+.\gradlew.bat testPlaystoreDebugUnitTest assembleSideloadRelease bundlePlaystoreRelease
 ```
-> **Important Note on APK Output Path:**  
+The app uses two product flavors (`distribution` dimension):
+- **`sideload`**: Includes `REQUEST_INSTALL_PACKAGES` and the in-game APK self-updater for GitHub/Render distribution.
+- **`playstore`**: Excludes `REQUEST_INSTALL_PACKAGES` and disables in-game APK sideloading to comply with Google Play Store policies.
+
+> **Important Note on Build Output Paths:**  
 > `app/build.gradle.kts` sets `layout.buildDirectory` outside OneDrive to `C:/Users/vikne/AppData/Local/AndroidBuilds/BoostClassic/app`.  
-> After `assembleDebug`, the generated APK is at:  
-> `C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\apk\debug\app-debug.apk`
+> - **Sideload Release APK:** `C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\apk\sideload\release\app-sideload-release.apk`
+> - **Play Store Release AAB:** `C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\bundle\playstoreRelease\app-playstore-release.aab`
 
 ### 3. Docker & Render Cloud Deployment
 The root [Dockerfile](Dockerfile) builds the Spring Boot JAR and copies `BOOST-Classic-debug.apk` into `/app/boost-latest.apk`. [render.yaml](render.yaml) is configured with `autoDeploy: true` on `main`.
@@ -155,16 +159,44 @@ docker build -t boost-backend:latest .
 docker run -p 8085:8085 boost-backend:latest
 ```
 
-### 4. Releasing a New App Version (In-Game Update Checklist)
-Whenever you ship a new Android build so existing users receive the in-game update prompt:
+### 4. Releasing a New Sideload Version (In-Game Update Checklist)
+Whenever you ship a new sideload APK so existing users receive the in-game update prompt:
 1. Increment `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Update the default `APP_LATEST_VERSION_CODE` and `APP_LATEST_VERSION_NAME` in `backend/src/main/java/com/boost/backend/controller/RoomRestController.java` (or set those environment variables on Render).
-3. Run backend tests (`cd backend; mvn test; cd ..`) and Android build/tests (`.\gradlew.bat compileDebugKotlin testDebugUnitTest assembleDebug`).
+3. Run backend tests (`cd backend; mvn test; cd ..`) and build the sideload release APK (`.\gradlew.bat testPlaystoreDebugUnitTest assembleSideloadRelease`).
 4. Copy the newly built APK into the repo root so Docker serves the new version:
    ```powershell
-   Copy-Item -Path "C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\apk\debug\app-debug.apk" -Destination "BOOST-Classic-debug.apk" -Force
+   Copy-Item -Path "C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\apk\sideload\release\app-sideload-release.apk" -Destination "BOOST-Classic-debug.apk" -Force
    ```
 5. Commit and push to `origin main` (Render will auto-deploy).
+
+### 5. Google Play Store Upload Guide
+Follow these steps to build and upload a compliant **Android App Bundle (`.aab`)** to Google Play Console:
+
+1. **Generate a Release Upload Keystore** (one-time setup; keep the `.jks` file and passwords private—never commit them to Git):
+   ```powershell
+   keytool -genkey -v -keystore boost-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias boost
+   ```
+2. **Create `keystore.properties`** in the project root (already ignored in `.gitignore`):
+   ```properties
+   storeFile=boost-upload.jks
+   storePassword=YOUR_STORE_PASSWORD
+   keyAlias=boost
+   keyPassword=YOUR_KEY_PASSWORD
+   ```
+3. **Run Lint & Build the Signed Play Store Bundle**:
+   ```powershell
+   .\gradlew.bat testPlaystoreDebugUnitTest lintPlaystoreRelease bundlePlaystoreRelease
+   ```
+   The R8-shrunk `.aab` is generated at:
+   `C:\Users\vikne\AppData\Local\AndroidBuilds\BoostClassic\app\outputs\bundle\playstoreRelease\app-playstore-release.aab`
+4. **Upload to Google Play Console**:
+   - Open **Google Play Console** → select your app (package `com.boost.classic`) → **Release** → **Internal testing** or **Production** → **Create new release**.
+   - Upload `app-playstore-release.aab`.
+   - In **App content / Data safety**, declare:
+     - `RECORD_AUDIO` — used only for optional multiplayer voice chat.
+     - `POST_NOTIFICATIONS` — used for daily game reminder notifications.
+   - *(Optional for Direct App Links)*: After Google Play App Signing generates your **App signing key certificate SHA-256**, set `APP_SHA256_FINGERPRINT` in Render environment variables so `/.well-known/assetlinks.json` verifies Play Store installs directly.
 
 ---
 
