@@ -34,6 +34,7 @@ import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.components.FoldedCardView
+import com.boost.classic.ui.components.GameNoticeBanner
 import com.boost.classic.ui.components.HandStackPileView
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
@@ -328,12 +329,9 @@ fun LocalSetupScreen(
         }
 
         if (!errorMessage.isNullOrBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = errorMessage ?: "",
-                color = ErrorRed,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
+            Spacer(Modifier.height(8.dp))
+            GameNoticeBanner(
+                message = errorMessage ?: ""
             )
         }
 
@@ -483,6 +481,7 @@ fun LocalGameplayScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         // Top Header

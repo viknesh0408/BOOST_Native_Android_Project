@@ -117,7 +117,7 @@ fun CartoonButton(
 
     Box(
         modifier = modifier
-            .height(height)
+            .requiredHeight(height)
             .scale(scale)
             .drawBehind {
                 val radiusPx = cornerRadius.toPx()
@@ -1122,6 +1122,65 @@ fun ConfirmLeaveDialog(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun GameNoticeBanner(
+    message: String,
+    isLoadingNotice: Boolean = false,
+    onDismiss: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .cartoonSurface(
+                cornerRadius = 16.dp,
+                borderWidth = 2.dp,
+                borderColor = InkBrown,
+                shadowOffset = 3.dp,
+                backgroundColor = if (isLoadingNotice) PaperLight else PaperBeige
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(GoldenYellow)
+                .border(1.5.dp, InkBrown, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = if (isLoadingNotice) "⏳" else "📣", fontSize = 15.sp)
+        }
+        Text(
+            text = message,
+            color = InkBrown,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 18.sp,
+            modifier = Modifier.weight(1f)
+        )
+        if (onDismiss != null) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White)
+                    .border(1.5.dp, InkBrown, RoundedCornerShape(8.dp))
+                    .clickable { onDismiss() }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "OK",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = InkBrown
+                )
             }
         }
     }

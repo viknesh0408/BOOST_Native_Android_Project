@@ -30,6 +30,7 @@ import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.components.FoldedCardView
+import com.boost.classic.ui.components.GameNoticeBanner
 import com.boost.classic.ui.components.PlayerTurnInfo
 import com.boost.classic.ui.components.PlayerTurnStrip
 import com.boost.classic.ui.components.SoundEffects
@@ -56,6 +57,7 @@ fun OnlineGameplayScreen(
     val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
     val activeSpeakers by viewModel.activeSpeakers.collectAsState()
     val latestReaction by viewModel.latestReaction.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
 
     var secondsLeft by remember(publicState.currentTurnPlayerIndex, publicState.roundNumber, publicState.passesCompletedInCurrentRound) {
         mutableIntStateOf(publicState.turnSecondsRemaining.coerceIn(0, 60))
@@ -100,6 +102,7 @@ fun OnlineGameplayScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         // Top Header
@@ -241,6 +244,14 @@ fun OnlineGameplayScreen(
         }
 
         // Floating quick reaction toast + Quick Reactions Bar
+        if (!errorMessage.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            GameNoticeBanner(
+                message = errorMessage ?: "",
+                onDismiss = { viewModel.clearError() }
+            )
+        }
+
         visibleReaction?.let { rx ->
             Spacer(Modifier.height(6.dp))
             Box(

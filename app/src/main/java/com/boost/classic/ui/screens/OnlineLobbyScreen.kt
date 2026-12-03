@@ -32,6 +32,7 @@ import com.boost.classic.data.network.PublicPlayer
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.ConfirmLeaveDialog
+import com.boost.classic.ui.components.GameNoticeBanner
 import com.boost.classic.ui.components.VoiceChatBar
 import com.boost.classic.ui.theme.*
 import com.boost.classic.viewmodel.OnlineGameViewModel
@@ -538,25 +539,11 @@ fun OnlineLobbyScreen(
             Spacer(Modifier.height(14.dp))
             val isWakeupMsg = errorMessage?.contains("waking up", ignoreCase = true) == true ||
                 errorMessage?.contains("Please wait", ignoreCase = true) == true
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isWakeupMsg) GoldenYellow.copy(alpha = 0.16f) else ErrorRed.copy(alpha = 0.08f)
-                ),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    if (isWakeupMsg) GoldenYellow.copy(alpha = 0.45f) else ErrorRed.copy(alpha = 0.3f)
-                )
-            ) {
-                Text(
-                    text = (if (isWakeupMsg) "⏳ " else "⚠️ ") + (errorMessage ?: ""),
-                    color = if (isWakeupMsg) InkBrown else ErrorRed,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(14.dp)
-                )
-            }
+            GameNoticeBanner(
+                message = errorMessage ?: "",
+                isLoadingNotice = isWakeupMsg,
+                onDismiss = if (isWakeupMsg) null else ({ viewModel.clearError() })
+            )
         }
     }
 

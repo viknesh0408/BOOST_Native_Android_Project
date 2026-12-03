@@ -182,6 +182,10 @@ class OnlineGameViewModel(
         _availableUpdate.value = null
     }
 
+    fun clearError() {
+        _errorMessage.value = null
+    }
+
     fun createRoom(displayName: String, customActors: List<String>? = null) {
         if (_isLoading.value) return
         viewModelScope.launch {
