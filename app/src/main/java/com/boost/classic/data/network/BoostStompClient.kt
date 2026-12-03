@@ -20,6 +20,8 @@ class BoostStompClient(
     var onError: ((String) -> Unit)? = null
 
     fun connect(wsUrl: String) {
+        webSocket?.close(1000, "Reconnecting")
+        webSocket = null
         val request = Request.Builder().url(wsUrl).build()
         webSocket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {

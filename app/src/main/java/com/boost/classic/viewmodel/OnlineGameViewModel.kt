@@ -321,6 +321,8 @@ class OnlineGameViewModel(
         val token = _sessionToken.value ?: return
         viewModelScope.launch {
             apiClient.toggleReady(code, token, ready)
+                .onSuccess { fetchRoomStatus(code) }
+                .onFailure { err -> _errorMessage.value = friendlyErrorMessage(err) }
         }
     }
 
