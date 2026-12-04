@@ -115,27 +115,37 @@ fun SplashScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(32.dp)
         ) {
-            // Main logo
-            Box(
-                modifier = Modifier
-                    .scale(scale * glowPulse)
-                    .shadow(24.dp, RoundedCornerShape(28.dp))
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold)
-                        )
-                    )
-                    .padding(horizontal = 44.dp, vertical = 22.dp),
+            // Main logo (responsive sizing prevents wrapping/overlap on narrow or large-font devices)
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "BOOST!",
-                    color = Color.White,
-                    fontSize = 56.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 4.sp
-                )
+                val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val logoFontSp = ((maxWidth.value * 0.145f) / fontScale).coerceIn(32f, 52f)
+                Box(
+                    modifier = Modifier
+                        .scale(scale * glowPulse)
+                        .shadow(24.dp, RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold)
+                            )
+                        )
+                        .border(2.5.dp, BrightGold.copy(alpha = 0.7f), RoundedCornerShape(28.dp))
+                        .padding(horizontal = 32.dp, vertical = 18.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "BOOST!",
+                        color = Color.White,
+                        fontSize = logoFontSp.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 3.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
             Spacer(Modifier.height(28.dp))

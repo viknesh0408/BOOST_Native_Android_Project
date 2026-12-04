@@ -4,6 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -112,15 +114,16 @@ fun OnlineGameplayScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightCream)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(LightCream)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
         // Top Header
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -259,7 +262,7 @@ fun OnlineGameplayScreen(
             }
         }
 
-        // Floating quick reaction toast + Quick Reactions Bar
+        // Error banner + Quick Reactions Bar
         if (!errorMessage.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))
             GameNoticeBanner(
@@ -268,30 +271,19 @@ fun OnlineGameplayScreen(
             )
         }
 
-        visibleReaction?.let { rx ->
-            Spacer(Modifier.height(6.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(PaperBeige)
-                    .border(1.5.dp, InkBrown, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "${rx.emoji} ${rx.senderName}: ${rx.label ?: ""}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = InkBrown
-                )
-            }
-        }
-
         Spacer(Modifier.height(8.dp))
 
+        // Classic Cartoon Quick Reaction Pill Bar
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(2.dp, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color.White)
+                .border(1.5.dp, InkBrown.copy(alpha = 0.75f), RoundedCornerShape(20.dp))
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             listOf(
                 "🔥" to "Fire!",
@@ -300,13 +292,25 @@ fun OnlineGameplayScreen(
                 "☕" to "BOOST!",
                 "😂" to "Haha!"
             ).forEach { (emoji, label) ->
-                OutlinedButton(
-                    onClick = { viewModel.sendReaction(emoji, label) },
-                    modifier = Modifier.weight(1f).height(34.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                    shape = RoundedCornerShape(10.dp)
+                val isActive = visibleReaction?.senderId == myPlayerId && visibleReaction?.emoji == emoji
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isActive) BrightGold else PaperLight)
+                        .border(
+                            width = if (isActive) 1.5.dp else 1.dp,
+                            color = if (isActive) InkBrown else InkBrown.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        .clickable {
+                            triggerStackTapVibration(context)
+                            viewModel.sendReaction(emoji, label)
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(emoji, fontSize = 15.sp)
+                    Text(text = emoji, fontSize = 17.sp)
                 }
             }
         }
@@ -460,6 +464,64 @@ fun OnlineGameplayScreen(
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
+                }
+            }
+        }
+    }
+
+        // Floating Animated Quick Reaction Bubble (overlay — never shifts gameplay layout)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = visibleReaction != null,
+            enter = androidx.compose.animation.fadeIn(tween(180)) +
+                androidx.compose.animation.slideInVertically(
+                    initialOffsetY = { -it / 2 },
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                ) +
+                androidx.compose.animation.scaleIn(initialScale = 0.85f),
+            exit = androidx.compose.animation.fadeOut(tween(220)) +
+                androidx.compose.animation.slideOutVertically(targetOffsetY = { -it / 2 }),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 56.dp, start = 20.dp, end = 20.dp)
+        ) {
+            visibleReaction?.let { rx ->
+                Row(
+                    modifier = Modifier
+                        .shadow(10.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Brush.horizontalGradient(listOf(DeepBrown, Color(0xFF4A2010))))
+                        .border(2.dp, GoldenYellow, RoundedCornerShape(24.dp))
+                        .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(GoldenYellow)
+                            .border(1.5.dp, InkBrown, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = rx.emoji, fontSize = 16.sp)
+                    }
+                    Text(
+                        text = rx.senderName,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        color = GoldenYellow,
+                        maxLines = 1
+                    )
+                    if (!rx.label.isNullOrBlank()) {
+                        Text(
+                            text = rx.label,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
