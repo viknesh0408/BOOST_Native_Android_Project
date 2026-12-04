@@ -1080,17 +1080,16 @@ private fun SettingsRow(
 @Composable
 fun ProfileScreen(
     isTamil: Boolean,
+    onOpenHistory: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     var selectedAvatar by remember { mutableStateOf(PlayerStatsPrefs.getAvatar(context)) }
     var displayName by remember { mutableStateOf(PlayerStatsPrefs.getDisplayName(context)) }
     var stats by remember { mutableStateOf(PlayerStatsPrefs.getStats(context)) }
-    var matchHistory by remember { mutableStateOf(PlayerStatsPrefs.getMatchHistory(context)) }
-    var historyFilter by remember { mutableStateOf("ALL") }
+    val historyCount = remember { PlayerStatsPrefs.getMatchHistory(context).size }
     var savedNotice by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
-    var showClearHistoryConfirm by remember { mutableStateOf(false) }
 
     val winRatePct = if (stats.matchesPlayed > 0) {
         (stats.boostWins * 100) / stats.matchesPlayed
@@ -1318,120 +1317,59 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Match History Card
-        val filteredHistory = remember(matchHistory, historyFilter) {
-            when (historyFilter) {
-                "LOCAL" -> matchHistory.filter { it.mode == "LOCAL" }
-                "ONLINE" -> matchHistory.filter { it.mode == "ONLINE" }
-                else -> matchHistory
-            }
-        }
-
-        CartoonCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            containerColor = Color.White,
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 4.dp
+        // Match History Entry Button
+        CartoonButton(
+            onClick = onOpenHistory,
+            containerColor = GoldenYellow,
+            contentColor = InkBrown,
+            height = 58.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Text(text = "📜", fontSize = 20.sp)
                     Text(
-                        text = if (isTamil) "📜 ஆட்ட வரலாறு" else "📜 Match History",
+                        text = if (isTamil) "ஆட்ட வரலாறு" else "Match History",
                         fontWeight = FontWeight.Black,
                         fontSize = 15.sp,
                         color = InkBrown
                     )
-                    if (matchHistory.isNotEmpty()) {
-                        TextButton(
-                            onClick = { showClearHistoryConfirm = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            modifier = Modifier.height(28.dp)
-                        ) {
-                            Text(
-                                text = if (isTamil) "அழி" else "Clear",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = WarmBrown
-                            )
-                        }
-                    }
                 }
-
-                if (matchHistory.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val filters = listOf(
-                            "ALL" to if (isTamil) "அனைத்தும்" else "All",
-                            "LOCAL" to if (isTamil) "உள்ளூர்" else "Local",
-                            "ONLINE" to if (isTamil) "ஆன்லைன்" else "Online"
-                        )
-                        filters.forEach { (key, label) ->
-                            val selected = historyFilter == key
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) BrightGold else PaperLight)
-                                    .border(
-                                        width = if (selected) 2.dp else 1.dp,
-                                        color = InkBrown,
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                    .clickable { historyFilter = key }
-                                    .padding(vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
-                                    color = InkBrown
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                if (filteredHistory.isEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(PaperLight)
-                            .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.White.copy(alpha = 0.85f))
+                            .border(1.5.dp, InkBrown, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (matchHistory.isEmpty()) {
-                                if (isTamil) "இதுவரை ஆட்டங்கள் எதுவும் பதிவு செய்யப்படவில்லை."
-                                else "No matches recorded yet. Play a local or online match to see your history!"
-                            } else {
-                                if (isTamil) "இந்த பிரிவில் ஆட்டங்கள் இல்லை."
-                                else "No matches found for this filter."
-                            },
+                            text = "$historyCount",
                             fontSize = 12.sp,
-                            color = WarmBrown,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
                         )
                     }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        filteredHistory.forEach { entry ->
-                            MatchHistoryRow(entry = entry, isTamil = isTamil)
-                        }
-                    }
+                    Text(
+                        text = "→",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkBrown
+                    )
                 }
             }
         }
@@ -1452,6 +1390,179 @@ fun ProfileScreen(
             },
             onDismiss = { showResetConfirm = false }
         )
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  MATCH HISTORY SCREEN (Dedicated Page)
+// ─────────────────────────────────────────────────────────────────────────────
+@Composable
+fun MatchHistoryScreen(
+    isTamil: Boolean,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var matchHistory by remember { mutableStateOf(PlayerStatsPrefs.getMatchHistory(context)) }
+    var historyFilter by remember { mutableStateOf("ALL") }
+    var showClearHistoryConfirm by remember { mutableStateOf(false) }
+
+    val filteredHistory = remember(matchHistory, historyFilter) {
+        when (historyFilter) {
+            "LOCAL" -> matchHistory.filter { it.mode == "LOCAL" }
+            "ONLINE" -> matchHistory.filter { it.mode == "ONLINE" }
+            else -> matchHistory
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LightCream)
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Classic Cartoon Header
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF120803), DeepBrown, Color(0xFF4A2010))))
+                .statusBarsPadding()
+                .padding(top = 12.dp, bottom = 22.dp, start = 20.dp, end = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                ) {
+                    Text(
+                        text = "← " + if (isTamil) "பின்னால்" else "BACK",
+                        color = GoldenYellow,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (matchHistory.isNotEmpty()) {
+                    TextButton(
+                        onClick = { showClearHistoryConfirm = true },
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                    ) {
+                        Text(
+                            text = if (isTamil) "அழி" else "CLEAR",
+                            color = GoldenYellow,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = if (isTamil) "📜 ஆட்ட வரலாறு" else "📜 Match History",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Black,
+                color = Color.White
+            )
+            Text(
+                text = if (isTamil) "சமீபத்திய உள்ளூர் & ஆன்லைன் ஆட்டங்கள்" else "Recent Local & Online Matches",
+                fontSize = 12.sp,
+                color = GoldenYellow.copy(alpha = 0.9f),
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        if (matchHistory.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val filters = listOf(
+                    "ALL" to if (isTamil) "அனைத்தும்" else "All",
+                    "LOCAL" to if (isTamil) "உள்ளூர்" else "Local",
+                    "ONLINE" to if (isTamil) "ஆன்லைன்" else "Online"
+                )
+                filters.forEach { (key, label) ->
+                    val selected = historyFilter == key
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) BrightGold else Color.White)
+                            .border(
+                                width = if (selected) 2.5.dp else 1.5.dp,
+                                color = InkBrown,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable { historyFilter = key }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
+                            color = InkBrown
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+        }
+
+        if (filteredHistory.isEmpty()) {
+            CartoonCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                containerColor = Color.White,
+                borderColor = InkBrown,
+                cornerRadius = 18.dp,
+                shadowOffset = 4.dp
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (matchHistory.isEmpty()) {
+                            if (isTamil) "இதுவரை ஆட்டங்கள் எதுவும் பதிவு செய்யப்படவில்லை."
+                            else "No matches recorded yet. Play a local or online match to see your history!"
+                        } else {
+                            if (isTamil) "இந்த பிரிவில் ஆட்டங்கள் இல்லை."
+                            else "No matches found for this filter."
+                        },
+                        fontSize = 13.sp,
+                        color = WarmBrown,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                filteredHistory.forEach { entry ->
+                    MatchHistoryRow(entry = entry, isTamil = isTamil)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
     }
 
     if (showClearHistoryConfirm) {

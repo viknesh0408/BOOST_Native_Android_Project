@@ -129,6 +129,7 @@ enum class ScreenRoute {
     ONLINE_LOBBY,
     ONLINE_GAMEPLAY,
     PROFILE,
+    MATCH_HISTORY,
     HOW_TO_PLAY,
     SETTINGS
 }
@@ -187,6 +188,7 @@ fun MainAppNavHost(
     val isDarkHeaderScreen = isFullDarkScreen ||
         currentRoute == ScreenRoute.MENU ||
         currentRoute == ScreenRoute.PROFILE ||
+        currentRoute == ScreenRoute.MATCH_HISTORY ||
         currentRoute == ScreenRoute.HOW_TO_PLAY ||
         currentRoute == ScreenRoute.SETTINGS
 
@@ -222,6 +224,9 @@ fun MainAppNavHost(
             }
             ScreenRoute.HOW_TO_PLAY -> {
                 currentRoute = ScreenRoute.SETTINGS
+            }
+            ScreenRoute.MATCH_HISTORY -> {
+                currentRoute = ScreenRoute.PROFILE
             }
             ScreenRoute.PROFILE,
             ScreenRoute.SETTINGS -> {
@@ -271,7 +276,15 @@ fun MainAppNavHost(
             ScreenRoute.PROFILE -> {
                 ProfileScreen(
                     isTamil = isTamil,
+                    onOpenHistory = { currentRoute = ScreenRoute.MATCH_HISTORY },
                     onBack = { currentRoute = ScreenRoute.MENU }
+                )
+            }
+
+            ScreenRoute.MATCH_HISTORY -> {
+                MatchHistoryScreen(
+                    isTamil = isTamil,
+                    onBack = { currentRoute = ScreenRoute.PROFILE }
                 )
             }
 
