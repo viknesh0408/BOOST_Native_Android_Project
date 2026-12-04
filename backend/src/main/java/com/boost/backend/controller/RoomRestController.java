@@ -41,14 +41,14 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "30"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.29");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "31"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.30");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
         String releaseNotes = System.getenv().getOrDefault(
                 "APP_RELEASE_NOTES",
-                "• Fixed SHOUT BOOST to unlock only on your active turn\n• Fixed daily notification timing (Morning/Afternoon/Evening/Night)\n• Added Badges, Daily Streak, Saved Slip Packs, Recent Players & In-Game Mute");
+                "• Expandable Career Statistics & Badges cards in Profile\n• Fixed emoji reaction replaying at the start of next matches");
         boolean forceUpdate = Boolean.parseBoolean(System.getenv().getOrDefault("APP_FORCE_UPDATE", "false"));
 
         Map<String, Object> info = new HashMap<>();

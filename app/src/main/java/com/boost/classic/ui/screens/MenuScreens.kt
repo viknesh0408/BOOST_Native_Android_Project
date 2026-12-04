@@ -1265,7 +1265,8 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Career Statistics Card
+        // Career Statistics Card (Expandable)
+        var statsExpanded by remember { mutableStateOf(false) }
         CartoonCard(
             modifier = Modifier.padding(horizontal = 16.dp),
             containerColor = Color.White,
@@ -1275,7 +1276,9 @@ fun ProfileScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { statsExpanded = !statsExpanded },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1285,61 +1288,98 @@ fun ProfileScreen(
                         fontSize = 15.sp,
                         color = InkBrown
                     )
-                    if (stats.matchesPlayed > 0) {
-                        TextButton(
-                            onClick = { showResetConfirm = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            modifier = Modifier.height(28.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PaperLight)
+                                .border(1.dp, InkBrown.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = if (isTamil) "மீட்டமை" else "Reset",
+                                text = "${stats.boostWins}W / ${stats.matchesPlayed}",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Black,
                                 color = WarmBrown
                             )
                         }
+                        Text(
+                            text = if (statsExpanded) "▲" else "▼",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = WarmBrown
+                        )
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
+                AnimatedVisibility(visible = statsExpanded) {
+                    Column {
+                        Spacer(Modifier.height(12.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatMiniItem(icon = "🎮", label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}", modifier = Modifier.weight(1f))
-                    StatMiniItem(icon = "🥇", label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}", modifier = Modifier.weight(1f))
-                    StatMiniItem(icon = "📈", label = if (isTamil) "வெற்றி %" else "Win Rate", value = "$winRatePct%", modifier = Modifier.weight(1f))
-                }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            StatMiniItem(icon = "🎮", label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = "🥇", label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = "📈", label = if (isTamil) "வெற்றி %" else "Win Rate", value = "$winRatePct%", modifier = Modifier.weight(1f))
+                        }
 
-                Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatMiniItem(icon = "⭐", label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}", modifier = Modifier.weight(1f))
-                    StatMiniItem(icon = "⚡", label = if (isTamil) "தற்போது" else "Streak", value = "${stats.currentStreak}", modifier = Modifier.weight(1f))
-                    StatMiniItem(icon = "🔥", label = if (isTamil) "சிறந்தது" else "Best Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
-                }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            StatMiniItem(icon = "⭐", label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = "⚡", label = if (isTamil) "தற்போது" else "Streak", value = "${stats.currentStreak}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = "🔥", label = if (isTamil) "சிறந்தது" else "Best Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
+                        }
 
-                Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatMiniItem(icon = "📅", label = if (isTamil) "தினசரி" else "Daily Streak", value = "${stats.dailyPlayStreak}d", modifier = Modifier.weight(1f))
-                    StatMiniItem(icon = "🌟", label = if (isTamil) "சிறந்த நாள்" else "Best Daily", value = "${stats.bestDailyPlayStreak}d", modifier = Modifier.weight(1f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            StatMiniItem(icon = "📅", label = if (isTamil) "தினசரி" else "Daily Streak", value = "${stats.dailyPlayStreak}d", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = "🌟", label = if (isTamil) "சிறந்த நாள்" else "Best Daily", value = "${stats.bestDailyPlayStreak}d", modifier = Modifier.weight(1f))
+                        }
+
+                        if (stats.matchesPlayed > 0) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TextButton(
+                                    onClick = { showResetConfirm = true },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(28.dp)
+                                ) {
+                                    Text(
+                                        text = if (isTamil) "புள்ளிகளை மீட்டமை" else "Reset Stats",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = WarmBrown
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
 
         Spacer(Modifier.height(16.dp))
 
-        // Achievements & Badges Card
+        // Achievements & Badges Card (Expandable)
         val badges = remember(stats) { PlayerStatsPrefs.getEarnedBadges(context) }
         val unlockedCount = badges.count { it.unlocked }
+        var badgesExpanded by remember { mutableStateOf(false) }
         CartoonCard(
             modifier = Modifier.padding(horizontal = 16.dp),
             containerColor = Color.White,
@@ -1349,7 +1389,9 @@ fun ProfileScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { badgesExpanded = !badgesExpanded },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1359,51 +1401,75 @@ fun ProfileScreen(
                         fontSize = 15.sp,
                         color = InkBrown
                     )
-                    Text(
-                        text = "$unlockedCount/${badges.size}",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 12.sp,
-                        color = WarmBrown
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                badges.chunked(2).forEach { rowBadges ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        rowBadges.forEach { badge ->
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (badge.unlocked) GoldenYellow.copy(alpha = 0.2f) else PaperLight)
-                                    .border(
-                                        width = if (badge.unlocked) 1.5.dp else 1.dp,
-                                        color = if (badge.unlocked) InkBrown else InkBrown.copy(alpha = 0.25f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    .padding(10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PaperLight)
+                                .border(1.dp, InkBrown.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "$unlockedCount/${badges.size}",
+                                fontWeight = FontWeight.Black,
+                                fontSize = 11.sp,
+                                color = WarmBrown
+                            )
+                        }
+                        Text(
+                            text = if (badgesExpanded) "▲" else "▼",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = WarmBrown
+                        )
+                    }
+                }
+
+                AnimatedVisibility(visible = badgesExpanded) {
+                    Column {
+                        Spacer(Modifier.height(12.dp))
+                        badges.chunked(2).forEach { rowBadges ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = if (badge.unlocked) badge.icon else "🔒",
-                                    fontSize = 22.sp
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = if (isTamil) badge.titleTa else badge.titleEn,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = if (badge.unlocked) InkBrown else WarmBrown.copy(alpha = 0.7f),
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    text = if (isTamil) badge.descTa else badge.descEn,
-                                    fontSize = 9.sp,
-                                    color = WarmBrown.copy(alpha = if (badge.unlocked) 0.9f else 0.55f),
-                                    textAlign = TextAlign.Center
-                                )
+                                rowBadges.forEach { badge ->
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (badge.unlocked) GoldenYellow.copy(alpha = 0.2f) else PaperLight)
+                                            .border(
+                                                width = if (badge.unlocked) 1.5.dp else 1.dp,
+                                                color = if (badge.unlocked) InkBrown else InkBrown.copy(alpha = 0.25f),
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(
+                                            text = if (badge.unlocked) badge.icon else "🔒",
+                                            fontSize = 22.sp
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = if (isTamil) badge.titleTa else badge.titleEn,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = if (badge.unlocked) InkBrown else WarmBrown.copy(alpha = 0.7f),
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = if (isTamil) badge.descTa else badge.descEn,
+                                            fontSize = 9.sp,
+                                            color = WarmBrown.copy(alpha = if (badge.unlocked) 0.9f else 0.55f),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

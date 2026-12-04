@@ -78,13 +78,17 @@ fun OnlineGameplayScreen(
     var visibleReaction by remember { mutableStateOf<com.boost.classic.data.network.QuickReaction?>(null) }
     LaunchedEffect(latestReaction?.timestamp) {
         val r = latestReaction ?: return@LaunchedEffect
-        if (reactionsMuted && r.senderId != myPlayerId) return@LaunchedEffect
+        if (reactionsMuted && r.senderId != myPlayerId) {
+            viewModel.clearLatestReaction()
+            return@LaunchedEffect
+        }
         visibleReaction = r
         SoundEffects.playReactionPop(context)
         kotlinx.coroutines.delay(3000L)
         if (visibleReaction?.timestamp == r.timestamp) {
             visibleReaction = null
         }
+        viewModel.clearLatestReaction()
     }
 
     val secretCardIds = privateState?.secretCards?.map { it.id } ?: emptyList()

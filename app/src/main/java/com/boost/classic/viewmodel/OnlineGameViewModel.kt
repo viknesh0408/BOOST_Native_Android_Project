@@ -123,7 +123,11 @@ class OnlineGameViewModel(
                     ?: "You were removed from the room due to inactivity."
                 handleKickedFromRoom(reason)
             } else {
+                val prevMatch = _publicRoomState.value?.matchNumber
                 _publicRoomState.value = state
+                if (prevMatch != null && state.matchNumber != prevMatch) {
+                    _latestReaction.value = null
+                }
             }
         }
 
@@ -388,6 +392,10 @@ class OnlineGameViewModel(
         val code = _roomCode.value ?: return
         val token = _sessionToken.value ?: return
         stompClient.sendReaction("/app/room/$code/reaction", token, emoji, label)
+    }
+
+    fun clearLatestReaction() {
+        _latestReaction.value = null
     }
 
     fun downloadAndInstallUpdate(context: android.content.Context, downloadUrl: String) {
