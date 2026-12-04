@@ -943,6 +943,28 @@ fun ResultsScreen(
     LaunchedEffect(state.winnerPlayerId, tournamentState.currentMatchNumber) {
         val topPts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(1, state.totalPlayers)
         com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchResult(context, rank = 1, points = topPts)
+        val rankings = rankedPlayers.mapIndexed { idx, player ->
+            val rank = idx + 1
+            com.boost.classic.ui.components.MatchPlayerResult(
+                name = player.name,
+                rank = rank,
+                points = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rank, state.totalPlayers)
+            )
+        }
+        com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchHistory(
+            context,
+            com.boost.classic.ui.components.MatchHistoryEntry(
+                mode = "LOCAL",
+                myRank = 1,
+                pointsEarned = topPts,
+                winnerName = state.getWinner()?.name ?: rankedPlayers.firstOrNull()?.name ?: "Winner",
+                winningActorName = state.winningActorName,
+                playerCount = state.totalPlayers,
+                matchNumber = tournamentState.currentMatchNumber,
+                totalMatches = tournamentState.totalMatches,
+                rankings = rankings
+            )
+        )
     }
 
     Column(
