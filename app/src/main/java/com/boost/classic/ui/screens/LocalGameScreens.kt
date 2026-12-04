@@ -5,6 +5,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -68,6 +69,9 @@ fun LocalSetupScreen(
     var actorNamesText by remember {
         mutableStateOf(viewModel.defaultTamilActors.take(3).joinToString("\n"))
     }
+    var savedPacks by remember { mutableStateOf(com.boost.classic.ui.components.PlayerStatsPrefs.getCustomSlipPacks(context)) }
+    var showSavePackDialog by remember { mutableStateOf(false) }
+    var newPackName by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -304,11 +308,16 @@ fun LocalSetupScreen(
                         color = WarmBrown
                     )
                     TextButton(
-                        onClick = { actorNamesText = viewModel.defaultTamilActors.take(playerCount).joinToString("\n") },
+                        onClick = { showSavePackDialog = true },
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                         modifier = Modifier.height(26.dp)
                     ) {
-                        Text("↺ " + BoostStrings.presetTamilActors(isTamil), color = GoldenYellow, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(
+                            text = if (isTamil) "💾 சேமி" else "💾 Save Pack",
+                            color = WarmBrown,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
                     }
                 }
                 Text(
@@ -335,6 +344,43 @@ fun LocalSetupScreen(
                                 color = WarmBrown,
                                 maxLines = 1
                             )
+                        }
+                    }
+                }
+                if (savedPacks.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        savedPacks.forEach { pack ->
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(PaperBeige)
+                                    .border(1.dp, InkBrown.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                    .clickable { actorNamesText = pack.actors.take(playerCount.coerceAtLeast(pack.actors.size)).joinToString("\n") }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = "⭐ ${pack.name}",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkBrown
+                                )
+                                Text(
+                                    text = "✕",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = WarmBrown,
+                                    modifier = Modifier.clickable {
+                                        com.boost.classic.ui.components.PlayerStatsPrefs.deleteCustomSlipPack(context, pack.id)
+                                        savedPacks = com.boost.classic.ui.components.PlayerStatsPrefs.getCustomSlipPacks(context)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -381,6 +427,56 @@ fun LocalSetupScreen(
         }
 
         Spacer(Modifier.height(16.dp))
+    }
+
+    if (showSavePackDialog) {
+        AlertDialog(
+            onDismissRequest = { showSavePackDialog = false },
+            containerColor = LightCream,
+            title = {
+                Text(
+                    text = if (isTamil) "தனிப்பயன் தொகுப்பை சேமி" else "Save Custom Slip Pack",
+                    fontWeight = FontWeight.Black,
+                    color = InkBrown
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = if (isTamil) "இந்த பெயர்களின் தொகுப்புக்கு ஒரு பெயர் கொடுக்கவும்:" else "Give this list of names a pack name to reuse in Local & Online games:",
+                        fontSize = 12.sp,
+                        color = WarmBrown
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = newPackName,
+                        onValueChange = { if (it.length <= 24) newPackName = it },
+                        singleLine = true,
+                        placeholder = { Text(if (isTamil) "எ.கா. நண்பர்கள் / IPL" else "e.g. Friends / IPL") },
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val actors = actorNamesText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                        com.boost.classic.ui.components.PlayerStatsPrefs.saveCustomSlipPack(context, newPackName, actors)
+                        savedPacks = com.boost.classic.ui.components.PlayerStatsPrefs.getCustomSlipPacks(context)
+                        newPackName = ""
+                        showSavePackDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow)
+                ) {
+                    Text(if (isTamil) "சேமி" else "SAVE", color = InkBrown, fontWeight = FontWeight.Black)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSavePackDialog = false }) {
+                    Text(if (isTamil) "ரத்து" else "CANCEL", color = WarmBrown, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 }
 
@@ -533,13 +629,34 @@ fun LocalGameplayScreen(
                     color = Color.Gray
                 )
             }
-            TextButton(
-                onClick = { showExitConfirm = true },
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
+            var soundEnabled by remember { mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.isSoundEnabled(context)) }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(if (isTamil) "வெளியேறு" else "EXIT", color = WarmBrown, fontWeight = FontWeight.Bold)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White)
+                        .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .clickable {
+                            soundEnabled = !soundEnabled
+                            com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
+                            if (soundEnabled) SoundEffects.playButtonTap(context)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = if (soundEnabled) "🔊" else "🔇", fontSize = 16.sp)
+                }
+                TextButton(
+                    onClick = { showExitConfirm = true },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White)
+                ) {
+                    Text(if (isTamil) "வெளியேறு" else "EXIT", color = WarmBrown, fontWeight = FontWeight.Bold)
+                }
             }
         }
 

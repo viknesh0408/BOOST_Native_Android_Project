@@ -147,7 +147,7 @@ class AuthoritativeGameEngineTest {
         assertThrows(IllegalStateException.class, () -> engine.declareBoost(room, "p1"));
 
         // In Round 2+, even if the token was just passed to a new holder (isBoostTokenLocked() == true),
-        // another player CAN shout BOOST!
+        // the current turn player with 3 matching cards CAN shout BOOST!
         room.setRoundNumber(2);
         room.setBoostTokenHolderIndex(1);
         room.setBoostTokenReceivedRound(2);
@@ -155,6 +155,19 @@ class AuthoritativeGameEngineTest {
         assertFalse(room.isBoostShoutLocked());
         engine.declareBoost(room, "p1");
         assertEquals(RoomStatus.BOOST_DECLARED, room.getStatus());
+    }
+
+    @Test
+    void testOutOfTurn_BoostDeclarationRejected() {
+        engine.startMatch(room, null);
+        room.setRoundNumber(2);
+        room.setCurrentTurnPlayerIndex(0); // p1's turn
+
+        Player p2 = room.getPlayers().get(1);
+        p2.setCards(List.of(new Card("c1", "Vijay"), new Card("c2", "Vijay"), new Card("c3", "Vijay")));
+
+        // p2 cannot shout BOOST when it is p1's turn
+        assertThrows(IllegalStateException.class, () -> engine.declareBoost(room, "p2"));
     }
 
     @Test

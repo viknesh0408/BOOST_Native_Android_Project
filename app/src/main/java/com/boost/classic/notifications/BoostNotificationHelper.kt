@@ -19,7 +19,7 @@ import java.util.Calendar
 
 /**
  * Schedules and delivers 4 daily BOOST Classic game reminders (10:00, 13:30, 17:30, 20:30)
- * rotating through 12 English & Tanglish messages.
+ * using time-of-day specific pools (Morning, Afternoon, Evening, Night).
  */
 object BoostNotificationScheduler {
     const val CHANNEL_ID = "boost_daily_reminders"
@@ -35,54 +35,95 @@ object BoostNotificationScheduler {
         DailyTime(hour = 20, minute = 30)
     )
 
-    private val NOTIFICATION_POOL = listOf(
+    private val MORNING_MESSAGES = listOf(
         NotificationMessage(
-            title = "☕ Morning BOOST!",
-            body = "Coffee kudichacha? Friends kooda oru quick BOOST match podalama!"
+            title = "☀️ Morning BOOST!",
+            body = "Good morning! Coffee kudichacha? Friends kooda oru quick BOOST match podalama!"
         ),
         NotificationMessage(
-            title = "🃏 3 Matching Cards Ready?",
-            body = "Ajith, Vijay, Rajini — yaaru first BOOST kathura nu paarkalam!"
+            title = "☕ Fresh Start, Fast Hands!",
+            body = "Morning vibes! 3 same actor papers vandha udane BOOST nu kathunga!"
         ),
         NotificationMessage(
-            title = "🔥 Squad Assemble!",
-            body = "Bore adikkutha? 3–10 friends-a serthu Boost vilayadunga!"
+            title = "🌅 Rise & Play BOOST!",
+            body = "School bench 90s memories! Start your morning with a quick 5-min BOOST round!"
         ),
         NotificationMessage(
-            title = "⚡ Fastest Hand Wins!",
-            body = "Last-la kai vecha 100 pts dhaan! First BOOST kathuna 400+ pts!"
+            title = "🃏 Morning Squad Check!",
+            body = "Ajith, Vijay, Rajini — inniku yaaru first BOOST kathura nu paarkalam!"
         ),
         NotificationMessage(
-            title = "☕ BOOST Token Unlocked!",
-            body = "Token kaiyila irukka? Marakkama next player-ku pass pannunga!"
+            title = "🚀 Morning Online Room!",
+            body = "6-digit room code share panni friends kooda live-aa morning match aadunga!"
+        )
+    )
+
+    private val AFTERNOON_MESSAGES = listOf(
+        NotificationMessage(
+            title = "🎉 Lunch Break BOOST!",
+            body = "Lunch mudinjutha? 5 mins break-la oru quick BOOST match vilayadunga!"
+        ),
+        NotificationMessage(
+            title = "☀️ Afternoon Bore Adikkutha?",
+            body = "3–10 friends-a serthu oru chill afternoon BOOST round podalama!"
+        ),
+        NotificationMessage(
+            title = "⚡ Fastest Hand Challenge!",
+            body = "Afternoon energy check! Last-la kai vecha 100 pts dhaan — fastest hand wins!"
         ),
         NotificationMessage(
             title = "📱 Pass Phone or Play Online!",
-            body = "Local-la oru phone-layum aadalam, Online-la room create panniyum aadalam!"
+            body = "Lunch break-la oru phone-layum aadalam, Online room-layum sernthu aadalam!"
         ),
         NotificationMessage(
-            title = "🏆 90s Childhood Memories!",
-            body = "School bench paper game vibes! Open Boost & relive the fun!"
+            title = "☕ BOOST Token Pass!",
+            body = "Afternoon match time! Token kaiyila irukka? Next player-ku pass pannunga!"
+        )
+    )
+
+    private val EVENING_MESSAGES = listOf(
+        NotificationMessage(
+            title = "🌆 Evening Tea & BOOST!",
+            body = "Evening tea kudichacha? Friends kooda oru fun BOOST match podalama!"
+        ),
+        NotificationMessage(
+            title = "🔥 Squad Assemble!",
+            body = "Work & class mudinjutha? 3–10 friends-a serthu BOOST vilayadunga!"
         ),
         NotificationMessage(
             title = "🤝 Hand Stack Challenge!",
-            body = "Yaaru slow-aa kai veikkaranga nu test pannalama? Start a match now!"
+            body = "Evening hangout time! Yaaru slow-aa kai veikkaranga nu test pannalama?"
         ),
         NotificationMessage(
-            title = "🎉 Lunch Break BOOST!",
-            body = "5 mins break irukka? Quick-aa oru round BOOST vilayadunga!"
+            title = "🏆 90s Childhood Vibes!",
+            body = "Evening nostalgia! Open BOOST Classic & relive the school paper game fun!"
         ),
+        NotificationMessage(
+            title = "✨ Match 3 & Shout BOOST!",
+            body = "Evening tournament start pannalama? 3 matching slips vandha BOOST kathunga!"
+        )
+    )
+
+    private val NIGHT_MESSAGES = listOf(
         NotificationMessage(
             title = "🌙 Night Time Classic Fun!",
             body = "Dinner mudinjutha? Family kooda oru classic BOOST match podunga!"
         ),
         NotificationMessage(
-            title = "✨ Match 3 & Shout BOOST!",
-            body = "3 same actor papers vandha udane BOOST nu kathunga — stack your hands!"
+            title = "🌟 Bedtime Quick Match!",
+            body = "Thoonga poradhu munnadi oru 5-min BOOST round vilayaditu polama!"
         ),
         NotificationMessage(
-            title = "🚀 Online Room Ready!",
-            body = "6-digit room code share panni friends kooda live-aa vilayadunga!"
+            title = "🎮 Late Night Squad Room!",
+            body = "Friends ellam online-la irukkangala? Room code anuppi night match podunga!"
+        ),
+        NotificationMessage(
+            title = "👑 Night Series Champion!",
+            body = "Dinner-ku apram 5-match series aadi inniku Champion yaaru nu paarkalam!"
+        ),
+        NotificationMessage(
+            title = "🃏 Last Round Before Sleep!",
+            body = "3 matching cards ready-aa? One quick BOOST match with family & friends!"
         )
     )
 
@@ -151,9 +192,17 @@ object BoostNotificationScheduler {
 
         createNotificationChannel(context)
 
-        val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        val poolIdx = (dayOfYear * DAILY_TIMES.size + slotIndex) % NOTIFICATION_POOL.size
-        val message = NOTIFICATION_POOL[poolIdx]
+        val now = Calendar.getInstance()
+        val currentHour = now.get(Calendar.HOUR_OF_DAY)
+        val dayOfYear = now.get(Calendar.DAY_OF_YEAR)
+        val pool = when (currentHour) {
+            in 5..11 -> MORNING_MESSAGES
+            in 12..15 -> AFTERNOON_MESSAGES
+            in 16..18 -> EVENING_MESSAGES
+            else -> NIGHT_MESSAGES
+        }
+        val poolIdx = (dayOfYear + slotIndex) % pool.size
+        val message = pool[poolIdx]
 
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

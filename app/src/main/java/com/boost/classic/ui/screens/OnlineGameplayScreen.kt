@@ -72,13 +72,15 @@ fun OnlineGameplayScreen(
         }
     }
 
+    var reactionsMuted by remember { mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.isReactionsMuted(context)) }
+    var soundEnabled by remember { mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.isSoundEnabled(context)) }
+
     var visibleReaction by remember { mutableStateOf<com.boost.classic.data.network.QuickReaction?>(null) }
     LaunchedEffect(latestReaction?.timestamp) {
         val r = latestReaction ?: return@LaunchedEffect
+        if (reactionsMuted && r.senderId != myPlayerId) return@LaunchedEffect
         visibleReaction = r
-        if (r.senderId != myPlayerId) {
-            SoundEffects.playCardSelect(context)
-        }
+        SoundEffects.playReactionPop(context)
         kotlinx.coroutines.delay(3000L)
         if (visibleReaction?.timestamp == r.timestamp) {
             visibleReaction = null
@@ -143,13 +145,33 @@ fun OnlineGameplayScreen(
                     color = Color.Gray
                 )
             }
-            TextButton(
-                onClick = { showLeaveConfirm = true },
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(if (isTamil) "வெளியேறு" else "LEAVE", color = WarmBrown, fontWeight = FontWeight.Bold)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White)
+                        .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .clickable {
+                            soundEnabled = !soundEnabled
+                            com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
+                            if (soundEnabled) SoundEffects.playButtonTap(context)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = if (soundEnabled) "🔊" else "🔇", fontSize = 16.sp)
+                }
+                TextButton(
+                    onClick = { showLeaveConfirm = true },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White)
+                ) {
+                    Text(if (isTamil) "வெளியேறு" else "LEAVE", color = WarmBrown, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
@@ -281,8 +303,8 @@ fun OnlineGameplayScreen(
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.White)
                 .border(1.5.dp, InkBrown.copy(alpha = 0.75f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 8.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             listOf(
@@ -290,19 +312,21 @@ fun OnlineGameplayScreen(
                 "⚡" to (if (isTamil) "வேகம்!" else "Hurry!"),
                 "👀" to "Hmm...",
                 "☕" to "BOOST!",
-                "😂" to "Haha!"
+                "😂" to "Haha!",
+                "👏" to (if (isTamil) "சூப்பர்!" else "Nice!"),
+                "😭" to (if (isTamil) "அச்சச்சோ!" else "Oh no!")
             ).forEach { (emoji, label) ->
                 val isActive = visibleReaction?.senderId == myPlayerId && visibleReaction?.emoji == emoji
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(34.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(if (isActive) BrightGold else PaperLight)
                         .border(
                             width = if (isActive) 1.5.dp else 1.dp,
                             color = if (isActive) InkBrown else InkBrown.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         )
                         .clickable {
                             triggerStackTapVibration(context)
@@ -310,8 +334,27 @@ fun OnlineGameplayScreen(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = emoji, fontSize = 17.sp)
+                    Text(text = emoji, fontSize = 15.sp)
                 }
+            }
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (reactionsMuted) Color(0xFFFFEBEE) else PaperBeige)
+                    .border(
+                        width = 1.dp,
+                        color = InkBrown.copy(alpha = 0.3f),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .clickable {
+                        reactionsMuted = !reactionsMuted
+                        com.boost.classic.ui.components.SettingsPrefs.setReactionsMuted(context, reactionsMuted)
+                        if (reactionsMuted) visibleReaction = null
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = if (reactionsMuted) "🔕" else "🔔", fontSize = 14.sp)
             }
         }
 
@@ -437,8 +480,8 @@ fun OnlineGameplayScreen(
                     )
                 }
 
-                // If holding 3 matching cards -> SHOUT BOOST! (Locked only during Round 1 of the match)
-                if (!publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
+                // If holding 3 matching cards -> SHOUT BOOST! (Only on your turn, and locked during Round 1)
+                if (isMyTurn && !publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
                     Spacer(Modifier.height(12.dp))
                     CartoonButton(
                         onClick = { viewModel.declareBoost() },
@@ -455,6 +498,15 @@ fun OnlineGameplayScreen(
                             letterSpacing = 1.sp
                         )
                     }
+                } else if (!isMyTurn && !publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = if (isTamil) "✨ 3 ஒரே பெயர் கிடைத்துள்ளது! உங்கள் முறை வரும்போது BOOST கூவலாம்." else "✨ 3 Matching cards! Wait for your turn to shout BOOST.",
+                        fontSize = 11.sp,
+                        color = GoldenYellow,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
                 } else if (publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -597,6 +649,10 @@ fun OnlineBoostAndStackingScreen(
                         rankings = rankings
                     )
                 )
+                val otherHumans = publicState.players
+                    .filter { it.id != myPlayerId && !it.isBot }
+                    .map { it.displayName }
+                com.boost.classic.ui.components.PlayerStatsPrefs.recordRecentPlayers(context, otherHumans)
             }
         }
     }

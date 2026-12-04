@@ -9,7 +9,26 @@ data class PlayerCareerStats(
     val boostWins: Int = 0,
     val totalPoints: Int = 0,
     val currentStreak: Int = 0,
-    val bestStreak: Int = 0
+    val bestStreak: Int = 0,
+    val dailyPlayStreak: Int = 0,
+    val bestDailyPlayStreak: Int = 0,
+    val lastPlayedDay: String = ""
+)
+
+data class SavedSlipPack(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val name: String,
+    val actors: List<String>
+)
+
+data class BoostBadge(
+    val id: String,
+    val icon: String,
+    val titleEn: String,
+    val titleTa: String,
+    val descEn: String,
+    val descTa: String,
+    val unlocked: Boolean
 )
 
 data class MatchPlayerResult(
@@ -40,9 +59,16 @@ object PlayerStatsPrefs {
     private const val KEY_POINTS = "total_points"
     private const val KEY_CUR_STREAK = "current_streak"
     private const val KEY_BEST_STREAK = "best_streak"
+    private const val KEY_DAILY_STREAK = "daily_play_streak"
+    private const val KEY_BEST_DAILY_STREAK = "best_daily_play_streak"
+    private const val KEY_LAST_PLAYED_DAY = "last_played_day"
     private const val KEY_AVATAR = "profile_avatar"
     private const val KEY_MATCH_HISTORY = "match_history_json"
+    private const val KEY_CUSTOM_PACKS = "custom_slip_packs_json"
+    private const val KEY_RECENT_PLAYERS = "recent_players_json"
     private const val MAX_HISTORY_ENTRIES = 50
+    private const val MAX_CUSTOM_PACKS = 8
+    private const val MAX_RECENT_PLAYERS = 12
     private const val ONLINE_PREFS = "boost_online_prefs"
     private const val KEY_DISPLAY_NAME = "display_name"
 
@@ -74,6 +100,9 @@ object PlayerStatsPrefs {
             .putInt(KEY_POINTS, 0)
             .putInt(KEY_CUR_STREAK, 0)
             .putInt(KEY_BEST_STREAK, 0)
+            .putInt(KEY_DAILY_STREAK, 0)
+            .putInt(KEY_BEST_DAILY_STREAK, 0)
+            .remove(KEY_LAST_PLAYED_DAY)
             .apply()
     }
 
@@ -84,7 +113,10 @@ object PlayerStatsPrefs {
             boostWins = p.getInt(KEY_WINS, 0),
             totalPoints = p.getInt(KEY_POINTS, 0),
             currentStreak = p.getInt(KEY_CUR_STREAK, 0),
-            bestStreak = p.getInt(KEY_BEST_STREAK, 0)
+            bestStreak = p.getInt(KEY_BEST_STREAK, 0),
+            dailyPlayStreak = p.getInt(KEY_DAILY_STREAK, 0),
+            bestDailyPlayStreak = p.getInt(KEY_BEST_DAILY_STREAK, 0),
+            lastPlayedDay = p.getString(KEY_LAST_PLAYED_DAY, "") ?: ""
         )
     }
 
@@ -97,12 +129,30 @@ object PlayerStatsPrefs {
         val curStreak = if (won) p.getInt(KEY_CUR_STREAK, 0) + 1 else 0
         val bestStreak = maxOf(p.getInt(KEY_BEST_STREAK, 0), curStreak)
 
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val cal = java.util.Calendar.getInstance()
+        val today = fmt.format(cal.time)
+        cal.add(java.util.Calendar.DAY_OF_YEAR, -1)
+        val yesterday = fmt.format(cal.time)
+
+        val prevDay = p.getString(KEY_LAST_PLAYED_DAY, "") ?: ""
+        val prevDailyStreak = p.getInt(KEY_DAILY_STREAK, 0)
+        val newDailyStreak = when (prevDay) {
+            today -> prevDailyStreak.coerceAtLeast(1)
+            yesterday -> prevDailyStreak + 1
+            else -> 1
+        }
+        val bestDailyStreak = maxOf(p.getInt(KEY_BEST_DAILY_STREAK, 0), newDailyStreak)
+
         p.edit()
             .putInt(KEY_MATCHES, matches)
             .putInt(KEY_WINS, wins)
             .putInt(KEY_POINTS, totalPts)
             .putInt(KEY_CUR_STREAK, curStreak)
             .putInt(KEY_BEST_STREAK, bestStreak)
+            .putInt(KEY_DAILY_STREAK, newDailyStreak)
+            .putInt(KEY_BEST_DAILY_STREAK, bestDailyStreak)
+            .putString(KEY_LAST_PLAYED_DAY, today)
             .apply()
     }
 
@@ -134,5 +184,119 @@ object PlayerStatsPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .remove(KEY_MATCH_HISTORY)
             .apply()
+    }
+
+    fun getCustomSlipPacks(context: Context): List<SavedSlipPack> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_CUSTOM_PACKS, null) ?: return emptyList()
+        return try {
+            val type = object : TypeToken<List<SavedSlipPack>>() {}.type
+            gson.fromJson<List<SavedSlipPack>>(raw, type) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveCustomSlipPack(context: Context, name: String, actors: List<String>) {
+        val cleanName = name.trim().take(24)
+        val cleanActors = actors.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleanName.isEmpty() || cleanActors.size < 3) return
+        val current = getCustomSlipPacks(context)
+            .filterNot { it.name.equals(cleanName, ignoreCase = true) }
+            .toMutableList()
+        current.add(0, SavedSlipPack(name = cleanName, actors = cleanActors))
+        val trimmed = if (current.size > MAX_CUSTOM_PACKS) current.subList(0, MAX_CUSTOM_PACKS) else current
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CUSTOM_PACKS, gson.toJson(trimmed))
+            .apply()
+    }
+
+    fun deleteCustomSlipPack(context: Context, packId: String) {
+        val updated = getCustomSlipPacks(context).filterNot { it.id == packId }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CUSTOM_PACKS, gson.toJson(updated))
+            .apply()
+    }
+
+    fun getRecentPlayers(context: Context): List<String> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_RECENT_PLAYERS, null) ?: return emptyList()
+        return try {
+            val type = object : TypeToken<List<String>>() {}.type
+            gson.fromJson<List<String>>(raw, type) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun recordRecentPlayers(context: Context, names: List<String>) {
+        val cleanNew = names.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleanNew.isEmpty()) return
+        val merged = (cleanNew + getRecentPlayers(context)).distinct().take(MAX_RECENT_PLAYERS)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_RECENT_PLAYERS, gson.toJson(merged))
+            .apply()
+    }
+
+    fun getEarnedBadges(context: Context): List<BoostBadge> {
+        val stats = getStats(context)
+        val history = getMatchHistory(context)
+        val hasOnlineWin = history.any { it.mode == "ONLINE" && it.myRank == 1 }
+        return listOf(
+            BoostBadge(
+                id = "first_boost",
+                icon = "🏆",
+                titleEn = "First BOOST!",
+                titleTa = "முதல் வெற்றி!",
+                descEn = "Win your first match",
+                descTa = "முதல் ஆட்டத்தில் வெற்றி",
+                unlocked = stats.boostWins >= 1
+            ),
+            BoostBadge(
+                id = "streak_3",
+                icon = "⚡",
+                titleEn = "Hot Streak",
+                titleTa = "தொடர் வெற்றி",
+                descEn = "3 wins in a row",
+                descTa = "தொடர்ந்து 3 வெற்றிகள்",
+                unlocked = stats.bestStreak >= 3
+            ),
+            BoostBadge(
+                id = "online_champ",
+                icon = "🌐",
+                titleEn = "Online Winner",
+                titleTa = "ஆன்லைன் வெற்றி",
+                descEn = "Win an online match",
+                descTa = "ஆன்லைன் ஆட்டத்தில் வெற்றி",
+                unlocked = hasOnlineWin
+            ),
+            BoostBadge(
+                id = "veteran_10",
+                icon = "🎮",
+                titleEn = "10 Matches",
+                titleTa = "10 ஆட்டங்கள்",
+                descEn = "Play 10 matches",
+                descTa = "10 ஆட்டங்கள் விளையாடு",
+                unlocked = stats.matchesPlayed >= 10
+            ),
+            BoostBadge(
+                id = "points_1000",
+                icon = "⭐",
+                titleEn = "1,000 Club",
+                titleTa = "1,000 புள்ளிகள்",
+                descEn = "Earn 1,000+ points",
+                descTa = "1,000+ புள்ளிகள் பெறு",
+                unlocked = stats.totalPoints >= 1000
+            ),
+            BoostBadge(
+                id = "daily_3",
+                icon = "📅",
+                titleEn = "3-Day Regular",
+                titleTa = "3 நாள் தொடர்ச்சி",
+                descEn = "Play 3 days in a row",
+                descTa = "தொடர்ந்து 3 நாட்கள் ஆடு",
+                unlocked = stats.bestDailyPlayStreak >= 3
+            )
+        )
     }
 }

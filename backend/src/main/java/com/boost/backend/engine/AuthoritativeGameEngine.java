@@ -160,6 +160,10 @@ public class AuthoritativeGameEngine {
         Player player = room.findById(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Player not found"));
 
+        if (player.getSeatPosition() != room.getCurrentTurnPlayerIndex()) {
+            throw new IllegalStateException("Wait for your turn to shout BOOST!");
+        }
+
         if (!player.hasThreeMatchingCards()) {
             throw new SecurityException("Cheat prevention: Player " + player.getDisplayName() + " does not hold 3 matching cards!");
         }

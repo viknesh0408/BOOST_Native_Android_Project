@@ -22,6 +22,17 @@ object SoundEffects {
         playNotes(listOf(Note(freq = 520.0, durationMs = 22, volume = 0.12)))
     }
 
+    /** Cheerful 2-note pop for quick emoji reactions. */
+    fun playReactionPop(context: Context) {
+        if (!SettingsPrefs.isSoundEnabled(context) || SettingsPrefs.isReactionsMuted(context)) return
+        playNotes(
+            listOf(
+                Note(freq = 740.0, durationMs = 26, volume = 0.13),
+                Note(freq = 987.77, durationMs = 45, volume = 0.15)
+            )
+        )
+    }
+
     /** Crisp minimal tick when selecting a paper slip or BOOST token. */
     fun playCardSelect(context: Context) {
         if (!SettingsPrefs.isSoundEnabled(context)) return

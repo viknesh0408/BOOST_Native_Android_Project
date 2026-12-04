@@ -1322,6 +1322,92 @@ fun ProfileScreen(
                     StatMiniItem(icon = "⚡", label = if (isTamil) "தற்போது" else "Streak", value = "${stats.currentStreak}", modifier = Modifier.weight(1f))
                     StatMiniItem(icon = "🔥", label = if (isTamil) "சிறந்தது" else "Best Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
                 }
+
+                Spacer(Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatMiniItem(icon = "📅", label = if (isTamil) "தினசரி" else "Daily Streak", value = "${stats.dailyPlayStreak}d", modifier = Modifier.weight(1f))
+                    StatMiniItem(icon = "🌟", label = if (isTamil) "சிறந்த நாள்" else "Best Daily", value = "${stats.bestDailyPlayStreak}d", modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Achievements & Badges Card
+        val badges = remember(stats) { PlayerStatsPrefs.getEarnedBadges(context) }
+        val unlockedCount = badges.count { it.unlocked }
+        CartoonCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            containerColor = Color.White,
+            borderColor = InkBrown,
+            cornerRadius = 18.dp,
+            shadowOffset = 4.dp
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isTamil) "🏅 சாதனை பேட்ஜ்கள்" else "🏅 Badges & Achievements",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp,
+                        color = InkBrown
+                    )
+                    Text(
+                        text = "$unlockedCount/${badges.size}",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 12.sp,
+                        color = WarmBrown
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                badges.chunked(2).forEach { rowBadges ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowBadges.forEach { badge ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (badge.unlocked) GoldenYellow.copy(alpha = 0.2f) else PaperLight)
+                                    .border(
+                                        width = if (badge.unlocked) 1.5.dp else 1.dp,
+                                        color = if (badge.unlocked) InkBrown else InkBrown.copy(alpha = 0.25f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .padding(10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = if (badge.unlocked) badge.icon else "🔒",
+                                    fontSize = 22.sp
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = if (isTamil) badge.titleTa else badge.titleEn,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = if (badge.unlocked) InkBrown else WarmBrown.copy(alpha = 0.7f),
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = if (isTamil) badge.descTa else badge.descEn,
+                                    fontSize = 9.sp,
+                                    color = WarmBrown.copy(alpha = if (badge.unlocked) 0.9f else 0.55f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -1492,6 +1578,47 @@ fun MatchHistoryScreen(
         Spacer(Modifier.height(16.dp))
 
         if (matchHistory.isNotEmpty()) {
+            val localMatches = matchHistory.filter { it.mode == "LOCAL" }
+            val onlineMatches = matchHistory.filter { it.mode == "ONLINE" }
+            val onlineWins = onlineMatches.count { it.myRank == 1 }
+            val avgRank = matchHistory.map { it.myRank }.average()
+
+            CartoonCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                containerColor = Color.White,
+                borderColor = InkBrown,
+                cornerRadius = 16.dp,
+                shadowOffset = 3.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatMiniItem(
+                        icon = "📱",
+                        label = if (isTamil) "உள்ளூர்" else "Local",
+                        value = "${localMatches.size}",
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatMiniItem(
+                        icon = "🌐",
+                        label = if (isTamil) "ஆன்லைன்" else "Online",
+                        value = "${onlineWins}W/${onlineMatches.size}",
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatMiniItem(
+                        icon = "📊",
+                        label = if (isTamil) "சராசரி" else "Avg Rank",
+                        value = "#${String.format(java.util.Locale.US, "%.1f", avgRank)}",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -211,6 +212,7 @@ fun OnlineLobbyScreen(
                     }
 
                     if (showCustomActors) {
+                        val savedPacks = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getCustomSlipPacks(context) }
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -229,6 +231,33 @@ fun OnlineLobbyScreen(
                                         color = WarmBrown,
                                         maxLines = 1
                                     )
+                                }
+                            }
+                        }
+                        if (savedPacks.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 6.dp)
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                savedPacks.forEach { pack ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(PaperBeige)
+                                            .border(1.dp, InkBrown.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                            .clickable { customActorsText = pack.actors.joinToString("\n") }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "⭐ ${pack.name}",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = InkBrown
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -454,6 +483,48 @@ fun OnlineLobbyScreen(
                     }
                 }
             }
+
+            val recentPlayers = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getRecentPlayers(context) }
+            if (recentPlayers.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(
+                            text = if (isTamil) "👥 சமீபத்தில் ஆடியவர்கள்" else "👥 Recent Online Players",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            color = WarmBrown
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            recentPlayers.forEach { name ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(PaperLight)
+                                        .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = "👤 $name",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkBrown
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         } else {
             // In room -> Lobby
             Card(
@@ -512,13 +583,14 @@ fun OnlineLobbyScreen(
                         Button(
                             onClick = {
                                 val code = roomCode ?: ""
+                                val matchesCount = publicState?.totalMatches ?: 5
                                 val inviteLink = "https://boost-native-android-project.onrender.com/join/$code"
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "Join my Boost game!")
+                                    putExtra(Intent.EXTRA_SUBJECT, "Join my Boost Classic game!")
                                     putExtra(
                                         Intent.EXTRA_TEXT,
-                                        "Join my Boost online game!\nRoom Code: $code\nTap to join: $inviteLink"
+                                        "☕ Join my BOOST Classic online match!\nRoom Code: $code ($matchesCount-Match Series)\nTap to join: $inviteLink"
                                     )
                                 }
                                 context.startActivity(Intent.createChooser(shareIntent, "Share Room Code"))
