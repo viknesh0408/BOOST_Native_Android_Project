@@ -211,6 +211,115 @@ public class HomeController {
         return ResponseEntity.ok(json);
     }
 
+    @GetMapping(value = {"/privacy-policy", "/privacy"}, produces = MediaType.TEXT_HTML_VALUE)
+    public String privacyPolicy() {
+        return """
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Privacy Policy - BOOST Classic</title>
+                <style>
+                    body {
+                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                        background: #FFF8E7;
+                        color: #29190F;
+                        margin: 0;
+                        padding: 24px 16px;
+                        line-height: 1.6;
+                    }
+                    .container {
+                        max-width: 720px;
+                        margin: 0 auto;
+                        background: #FFFFFF;
+                        border-radius: 20px;
+                        border: 3px solid #1A0F05;
+                        box-shadow: 0 6px 0 #1A0F05;
+                        padding: 28px;
+                    }
+                    h1 {
+                        margin: 0 0 6px 0;
+                        font-size: 28px;
+                        color: #57351F;
+                    }
+                    .meta {
+                        font-size: 13px;
+                        color: #7A5C48;
+                        margin-bottom: 20px;
+                        font-weight: 600;
+                    }
+                    h2 {
+                        font-size: 17px;
+                        color: #57351F;
+                        margin: 22px 0 8px 0;
+                        border-bottom: 2px solid #FFE8A0;
+                        padding-bottom: 4px;
+                    }
+                    p, li {
+                        font-size: 14px;
+                        color: #3D281A;
+                    }
+                    ul {
+                        padding-left: 20px;
+                        margin: 8px 0;
+                    }
+                    .highlight {
+                        background: #FFF4DB;
+                        border: 1.5px solid #E7A83E;
+                        border-radius: 12px;
+                        padding: 12px 16px;
+                        margin: 16px 0;
+                        font-size: 13px;
+                    }
+                    a {
+                        color: #8B4513;
+                        font-weight: 700;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <h1>☕ Privacy Policy — BOOST Classic</h1>
+                    <div class="meta">Package: com.boost.classic • Effective Date: December 6, 2026</div>
+
+                    <div class="highlight">
+                        <strong>Summary:</strong> BOOST Classic is a casual card game. We do not sell your data, run third-party ad trackers, or require account registration.
+                    </div>
+
+                    <h2>1. Information Stored Locally on Your Device</h2>
+                    <p>BOOST Classic stores your gameplay preferences and progress locally on your device using Android SharedPreferences:</p>
+                    <ul>
+                        <li>Your chosen display name and avatar emoji</li>
+                        <li>Career statistics, daily play streak, badges, and match history</li>
+                        <li>Saved custom slip packs and recent online opponent display names</li>
+                        <li>App settings (sound effects, haptics, language, and notification preferences)</li>
+                    </ul>
+                    <p>You can clear your statistics or match history anytime inside the app's Profile / Match History screens, or by uninstalling the app.</p>
+
+                    <h2>2. Online Multiplayer Data</h2>
+                    <p>When you create or join an online multiplayer room, the app sends your chosen display name and an anonymous, randomly generated client identifier (UUID) to our game server solely to manage active rooms, player turns, quick reactions, and reconnects. Room state is temporary and kept in memory only while a room is active.</p>
+
+                    <h2>3. Microphone Permission (Optional Voice Chat)</h2>
+                    <p>The <code>RECORD_AUDIO</code> permission is requested only if you choose to enable the optional in-game microphone during an online match. Live voice audio is relayed in real time to other players in your current room and is <strong>never recorded or stored</strong> on our servers.</p>
+
+                    <h2>4. Notifications</h2>
+                    <p>If you grant the <code>POST_NOTIFICATIONS</code> permission, BOOST Classic schedules optional local daily game reminders on your device. You can disable these anytime in the app's Settings screen or in your Android system settings.</p>
+
+                    <h2>5. Third-Party Sharing &amp; Advertising</h2>
+                    <p>BOOST Classic does not sell, rent, or trade personal information to third parties and does not use third-party advertising SDKs.</p>
+
+                    <h2>6. Children's Privacy</h2>
+                    <p>BOOST Classic does not knowingly collect personal information such as email addresses, phone numbers, or real-world identities from children. Display names are user-chosen nicknames.</p>
+
+                    <h2>7. Contact Us</h2>
+                    <p>If you have any questions about this Privacy Policy or data handling, contact us at <a href="mailto:viknesh0408@gmail.com">viknesh0408@gmail.com</a>.</p>
+                </div>
+            </body>
+            </html>
+            """;
+    }
+
     @GetMapping(value = "/health", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> rootHealth() {
         Map<String, Object> status = new HashMap<>();
