@@ -31,13 +31,23 @@ public class AuthoritativeGameEngine {
             throw new IllegalStateException("Exceeds maximum allowed players.");
         }
 
-        List<String> pool = (customActors != null && customActors.size() >= room.getPlayers().size())
-                ? customActors
-                : DEFAULT_ACTORS;
+        List<String> chosenActors;
+        List<String> lockedSeriesActors = room.getSeriesActors();
+        if (room.getMatchNumber() > 1
+                && lockedSeriesActors != null
+                && lockedSeriesActors.size() == room.getPlayers().size()) {
+            // Keep the exact same actors across all matches in the cumulative series
+            chosenActors = new ArrayList<>(lockedSeriesActors);
+        } else {
+            List<String> pool = (customActors != null && customActors.size() >= room.getPlayers().size())
+                    ? customActors
+                    : DEFAULT_ACTORS;
 
-        List<String> chosenActors = new ArrayList<>(pool);
-        Collections.shuffle(chosenActors, random);
-        chosenActors = chosenActors.subList(0, room.getPlayers().size());
+            chosenActors = new ArrayList<>(pool);
+            Collections.shuffle(chosenActors, random);
+            chosenActors = new ArrayList<>(chosenActors.subList(0, room.getPlayers().size()));
+            room.setSeriesActors(new ArrayList<>(chosenActors));
+        }
 
         List<Card> deck = new ArrayList<>();
         for (int a = 0; a < chosenActors.size(); a++) {

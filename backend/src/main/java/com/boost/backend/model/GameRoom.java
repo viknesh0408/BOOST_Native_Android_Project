@@ -22,6 +22,7 @@ public class GameRoom {
     private int matchNumber = 1;
     private int totalMatches = 5;
     private List<String> customActors;
+    private List<String> seriesActors;
     private int roundNumber = 1;
     private int boostTokenHolderIndex = 0;
     private int boostTokenReceivedRound = 1;
@@ -180,6 +181,14 @@ public class GameRoom {
 
     public synchronized void setCustomActors(List<String> customActors) {
         this.customActors = customActors;
+    }
+
+    public synchronized List<String> getSeriesActors() {
+        return seriesActors;
+    }
+
+    public synchronized void setSeriesActors(List<String> seriesActors) {
+        this.seriesActors = seriesActors;
     }
 
     public synchronized int getRoundNumber() {

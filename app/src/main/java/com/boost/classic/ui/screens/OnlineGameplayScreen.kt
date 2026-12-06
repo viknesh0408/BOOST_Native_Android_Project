@@ -817,25 +817,39 @@ fun OnlineBoostAndStackingScreen(
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text(
-                        text = if (isTamil) "🏆 மொத்த புள்ளிகள் (ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches})" else "🏆 Total Scores (Match ${publicState.matchNumber}/${publicState.totalMatches})",
+                        text = if (isTamil) "🏆 மொத்த தொடர் புள்ளிகள் (ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches})" else "🏆 Cumulative Standings (Match ${publicState.matchNumber}/${publicState.totalMatches})",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
                         color = WarmBrown
                     )
                     Spacer(Modifier.height(8.dp))
                     publicState.players.sortedByDescending { it.totalScore }.forEachIndexed { idx, p ->
+                        val rankInMatch = publicState.handStackOrder.indexOf(p.id).let { if (it >= 0) it + 1 else publicState.players.size }
+                        val matchPts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rankInMatch, publicState.players.size)
+                        val medal = when (idx) {
+                            0 -> "🥇"
+                            1 -> "🥈"
+                            2 -> "🥉"
+                            else -> "🏅"
+                        }
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (idx == 0) GoldenYellow.copy(alpha = 0.22f) else PaperLight)
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${idx + 1}. " + (if (p.isBot) "🤖 " else "") + p.displayName,
+                                text = "$medal #${idx + 1} " + (if (p.isBot) "🤖 " else "") + p.displayName,
                                 fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = if (idx == 0) FontWeight.Black else FontWeight.Bold,
                                 color = InkBrown
                             )
                             Text(
-                                text = "${p.totalScore} PTS",
+                                text = "+$matchPts • ${p.totalScore} PTS",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Black,
                                 color = WarmBrown

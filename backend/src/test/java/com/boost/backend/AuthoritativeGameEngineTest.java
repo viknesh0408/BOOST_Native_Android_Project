@@ -222,4 +222,31 @@ class AuthoritativeGameEngineTest {
         assertEquals(2, room.getBoostTokenHolderIndex());
         assertEquals(2, room.getCurrentTurnPlayerIndex());
     }
+
+    @Test
+    void testSeries_SameActorsAcrossMatches() {
+        room.setTotalMatches(5);
+        room.setMatchNumber(1);
+        engine.startMatch(room, null);
+
+        java.util.Set<String> match1Actors = new java.util.HashSet<>();
+        for (Player p : room.getPlayers()) {
+            for (Card c : p.getCards()) {
+                match1Actors.add(c.getActorName());
+            }
+        }
+        assertEquals(4, match1Actors.size());
+
+        // Start Match 2 in the same room -> must use the exact same 4 actors
+        room.setMatchNumber(2);
+        engine.startMatch(room, null);
+
+        java.util.Set<String> match2Actors = new java.util.HashSet<>();
+        for (Player p : room.getPlayers()) {
+            for (Card c : p.getCards()) {
+                match2Actors.add(c.getActorName());
+            }
+        }
+        assertEquals(match1Actors, match2Actors);
+    }
 }
