@@ -138,13 +138,13 @@ fun OnlineGameplayScreen(
         ) {
             Column {
                 Text(
-                    text = "🌐 " + BoostStrings.roundLabel(isTamil, publicState.roundNumber),
+                    text = if (isTamil) "🌐 ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches}" else "🌐 Match ${publicState.matchNumber}/${publicState.totalMatches}",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Black,
                     color = WarmBrown
                 )
                 Text(
-                    text = if (isTamil) "ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} • அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "Match ${publicState.matchNumber}/${publicState.totalMatches} • Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
+                    text = if (isTamil) "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
@@ -155,18 +155,23 @@ fun OnlineGameplayScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White)
+                        .background(if (soundEnabled) Color.White else Color(0xFFEEEEEE))
                         .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
                         .clickable {
                             soundEnabled = !soundEnabled
                             com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
                             if (soundEnabled) SoundEffects.playButtonTap(context)
-                        },
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = if (soundEnabled) "🔊" else "🔇", fontSize = 16.sp)
+                    Text(
+                        text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (soundEnabled) InkBrown else Color.Gray
+                    )
                 }
                 TextButton(
                     onClick = { showLeaveConfirm = true },
@@ -571,34 +576,68 @@ fun OnlineBoostAndStackingScreen(
                 val rank = rankIdx + 1
                 val pts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rank, publicState.players.size)
                 com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchResult(context, rank, pts)
-                val rankings = publicState.handStackOrder.mapIndexedNotNull { idx, pId ->
-                    val player = publicState.players.find { it.id == pId } ?: return@mapIndexedNotNull null
-                    val pRank = idx + 1
-                    com.boost.classic.ui.components.MatchPlayerResult(
-                        name = player.displayName,
-                        rank = pRank,
-                        points = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(pRank, publicState.players.size)
-                    )
+
+                // Record Match History once per series (when the final match completes) using cumulative totals
+                if (publicState.matchNumber >= publicState.totalMatches) {
+                    val isSeries = publicState.totalMatches > 1
+                    if (isSeries) {
+                        val seriesSorted = publicState.players.sortedByDescending { it.totalScore }
+                        val seriesRank = (seriesSorted.indexOfFirst { it.id == myPlayerId } + 1).coerceAtLeast(1)
+                        val myTotalPts = seriesSorted.find { it.id == myPlayerId }?.totalScore ?: pts
+                        val championName = seriesSorted.firstOrNull()?.displayName ?: (winner?.displayName ?: "Champion")
+                        val seriesRankings = seriesSorted.mapIndexed { idx, p ->
+                            com.boost.classic.ui.components.MatchPlayerResult(
+                                name = p.displayName,
+                                rank = idx + 1,
+                                points = p.totalScore
+                            )
+                        }
+                        com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchHistory(
+                            context,
+                            com.boost.classic.ui.components.MatchHistoryEntry(
+                                mode = "ONLINE",
+                                myRank = seriesRank,
+                                pointsEarned = myTotalPts,
+                                winnerName = championName,
+                                winningActorName = "${publicState.totalMatches}-Match Series",
+                                playerCount = publicState.players.size,
+                                matchNumber = publicState.totalMatches,
+                                totalMatches = publicState.totalMatches,
+                                roomCode = publicState.roomCode,
+                                rankings = seriesRankings
+                            )
+                        )
+                    } else {
+                        val rankings = publicState.handStackOrder.mapIndexedNotNull { idx, pId ->
+                            val player = publicState.players.find { it.id == pId } ?: return@mapIndexedNotNull null
+                            val pRank = idx + 1
+                            com.boost.classic.ui.components.MatchPlayerResult(
+                                name = player.displayName,
+                                rank = pRank,
+                                points = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(pRank, publicState.players.size)
+                            )
+                        }
+                        com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchHistory(
+                            context,
+                            com.boost.classic.ui.components.MatchHistoryEntry(
+                                mode = "ONLINE",
+                                myRank = rank,
+                                pointsEarned = pts,
+                                winnerName = winner?.displayName ?: "Winner",
+                                winningActorName = publicState.winningActorName,
+                                playerCount = publicState.players.size,
+                                matchNumber = publicState.matchNumber,
+                                totalMatches = publicState.totalMatches,
+                                roomCode = publicState.roomCode,
+                                rankings = rankings
+                            )
+                        )
+                    }
+                    val otherHumans = publicState.players
+                        .filter { it.id != myPlayerId && !it.isBot }
+                        .map { it.displayName }
+                    com.boost.classic.ui.components.PlayerStatsPrefs.recordRecentPlayers(context, otherHumans)
                 }
-                com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchHistory(
-                    context,
-                    com.boost.classic.ui.components.MatchHistoryEntry(
-                        mode = "ONLINE",
-                        myRank = rank,
-                        pointsEarned = pts,
-                        winnerName = winner?.displayName ?: "Winner",
-                        winningActorName = publicState.winningActorName,
-                        playerCount = publicState.players.size,
-                        matchNumber = publicState.matchNumber,
-                        totalMatches = publicState.totalMatches,
-                        roomCode = publicState.roomCode,
-                        rankings = rankings
-                    )
-                )
-                val otherHumans = publicState.players
-                    .filter { it.id != myPlayerId && !it.isBot }
-                    .map { it.displayName }
-                com.boost.classic.ui.components.PlayerStatsPrefs.recordRecentPlayers(context, otherHumans)
             }
         }
     }

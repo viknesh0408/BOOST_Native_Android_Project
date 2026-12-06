@@ -147,7 +147,7 @@ public class HomeController {
                     <div class="card">
                         <h1>⏳ Room Link Expired</h1>
                         <div class="code">%s</div>
-                        <p>This room code has expired or is no longer active. Unstarted rooms expire automatically after 5 minutes. Ask the host for a new invite link!</p>
+                        <p>This room code has expired or is no longer active. Unstarted rooms expire automatically after 10 minutes. Ask the host for a new invite link!</p>
                         <a class="btn" href="/api/download-apk">📲 Download Boost App (APK)</a>
                     </div>
                 </body>

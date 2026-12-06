@@ -41,14 +41,14 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "33"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.32");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "34"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.33");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
         String releaseNotes = System.getenv().getOrDefault(
                 "APP_RELEASE_NOTES",
-                "• Fixed Voice Chat mic/speaker crash on some Android devices\n• Overall series scores now reveal only after the final match completes\n• Compact React ▾ emoji picker button inside the Voice Chat bar");
+                "• Rejoin online matches before timeout & prevent room close on phone lock\n• Open rooms now stay active for 10 minutes\n• Match count shown at top, distinct SFX/Voice mute icons & single cumulative Match History entry per series");
         boolean forceUpdate = Boolean.parseBoolean(System.getenv().getOrDefault("APP_FORCE_UPDATE", "false"));
 
         Map<String, Object> info = new HashMap<>();

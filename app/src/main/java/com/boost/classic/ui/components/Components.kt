@@ -1009,7 +1009,7 @@ fun VoiceChatBar(
                 )
             }
 
-            // Speaker toggle pill
+            // Voice speaker toggle pill
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
@@ -1022,7 +1022,7 @@ fun VoiceChatBar(
                     .padding(horizontal = 9.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = if (isSpeakerEnabled) "🔊" else "🔈",
+                    text = if (isSpeakerEnabled) "🎧" else "🔈",
                     fontSize = 12.sp
                 )
             }

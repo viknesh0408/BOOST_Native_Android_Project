@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RoomManagerService {
 
     public static final long INACTIVITY_TIMEOUT_MS = 60_000L;
-    public static final long ROOM_EXPIRY_MS = 5 * 60_000L;
+    public static final long ROOM_EXPIRY_MS = 10 * 60_000L;
 
     private final AuthoritativeGameEngine gameEngine;
     private final SimpMessagingTemplate messagingTemplate;
@@ -111,6 +111,9 @@ public class RoomManagerService {
                 existingPlayer.setConnected(true);
                 existingPlayer.touchActivity();
                 broadcastPublicState(room);
+                if (room.getStatus() != RoomStatus.WAITING && room.getStatus() != RoomStatus.READY) {
+                    sendPrivateState(room.getRoomCode(), existingPlayer);
+                }
                 return existingPlayer;
             }
         }
@@ -401,7 +404,16 @@ public class RoomManagerService {
         if (sessionToken == null) return;
         if (wsSessionId.equals(playerTokenToWsSession.get(sessionToken))) {
             playerTokenToWsSession.remove(sessionToken);
-            removePlayerBySessionToken(sessionToken);
+            PlayerSessionInfo info = sessions.get(sessionToken);
+            if (info != null) {
+                GameRoom room = roomsByCode.get(info.roomCode);
+                if (room != null) {
+                    room.findById(info.playerId).ifPresent(p -> {
+                        p.setConnected(false);
+                        broadcastPublicState(room);
+                    });
+                }
+            }
         }
     }
 
@@ -409,7 +421,19 @@ public class RoomManagerService {
         if (roomCode == null || sessionToken == null) return;
         GameRoom room = roomsByCode.get(roomCode.toUpperCase());
         if (room == null) return;
-        room.findBySessionToken(sessionToken).ifPresent(Player::touchActivity);
+        room.findBySessionToken(sessionToken).ifPresent(p -> {
+            boolean wasDisconnected = !p.isConnected();
+            p.touchActivity();
+            if (wasDisconnected) {
+                p.setConnected(true);
+                broadcastPublicState(room);
+            }
+            if (room.getStatus() == RoomStatus.PLAYING
+                    || room.getStatus() == RoomStatus.BOOST_DECLARED
+                    || room.getStatus() == RoomStatus.STACKING) {
+                sendPrivateState(room.getRoomCode(), p);
+            }
+        });
     }
 
     public synchronized boolean leaveRoom(String roomCode, String sessionToken) {

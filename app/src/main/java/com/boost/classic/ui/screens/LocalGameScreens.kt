@@ -612,22 +612,28 @@ fun LocalGameplayScreen(
                 if (tournamentState.totalMatches > 1) {
                     Text(
                         text = "🏆 " + BoostStrings.matchProgress(isTamil, tournamentState.currentMatchNumber, tournamentState.totalMatches),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Black,
+                        color = WarmBrown
+                    )
+                    Text(
+                        text = if (isTamil) "${BoostStrings.roundLabel(isTamil, state.roundNumber)} • சுற்றில்: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}" else "${BoostStrings.roundLabel(isTamil, state.roundNumber)} • Passes: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = GoldenYellow
+                        color = Color.Gray
+                    )
+                } else {
+                    Text(
+                        text = BoostStrings.roundLabel(isTamil, state.roundNumber),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Black,
+                        color = WarmBrown
+                    )
+                    Text(
+                        text = if (isTamil) "சுற்று முன்னேற்றம்: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}" else "Passes in Round: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}",
+                        fontSize = 12.sp,
+                        color = Color.Gray
                     )
                 }
-                Text(
-                    text = BoostStrings.roundLabel(isTamil, state.roundNumber),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color = WarmBrown
-                )
-                Text(
-                    text = if (isTamil) "சுற்று முன்னேற்றம்: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}" else "Passes in Round: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}",
-                    fontSize = 12.sp,
-                    color = Color.Gray
-                )
             }
             var soundEnabled by remember { mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.isSoundEnabled(context)) }
             Row(
@@ -636,18 +642,23 @@ fun LocalGameplayScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White)
+                        .background(if (soundEnabled) Color.White else Color(0xFFEEEEEE))
                         .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
                         .clickable {
                             soundEnabled = !soundEnabled
                             com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
                             if (soundEnabled) SoundEffects.playButtonTap(context)
-                        },
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = if (soundEnabled) "🔊" else "🔇", fontSize = 16.sp)
+                    Text(
+                        text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (soundEnabled) InkBrown else Color.Gray
+                    )
                 }
                 TextButton(
                     onClick = { showExitConfirm = true },
@@ -1060,28 +1071,57 @@ fun ResultsScreen(
     LaunchedEffect(state.winnerPlayerId, tournamentState.currentMatchNumber) {
         val topPts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(1, state.totalPlayers)
         com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchResult(context, rank = 1, points = topPts)
-        val rankings = rankedPlayers.mapIndexed { idx, player ->
-            val rank = idx + 1
-            com.boost.classic.ui.components.MatchPlayerResult(
-                name = player.name,
-                rank = rank,
-                points = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rank, state.totalPlayers)
-            )
+
+        // Record Match History once per series (at the end of the final match) using cumulative totals
+        if (isFinished) {
+            if (isMultiMatch && leaderboard.isNotEmpty()) {
+                val champ = leaderboard.first()
+                val seriesRankings = leaderboard.mapIndexed { idx, entry ->
+                    com.boost.classic.ui.components.MatchPlayerResult(
+                        name = entry.playerName,
+                        rank = idx + 1,
+                        points = entry.totalPoints
+                    )
+                }
+                com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchHistory(
+                    context,
+                    com.boost.classic.ui.components.MatchHistoryEntry(
+                        mode = "LOCAL",
+                        myRank = 1,
+                        pointsEarned = champ.totalPoints,
+                        winnerName = champ.playerName,
+                        winningActorName = "${tournamentState.totalMatches}-Match Series",
+                        playerCount = state.totalPlayers,
+                        matchNumber = tournamentState.totalMatches,
+                        totalMatches = tournamentState.totalMatches,
+                        rankings = seriesRankings
+                    )
+                )
+            } else {
+                val rankings = rankedPlayers.mapIndexed { idx, player ->
+                    val rank = idx + 1
+                    com.boost.classic.ui.components.MatchPlayerResult(
+                        name = player.name,
+                        rank = rank,
+                        points = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rank, state.totalPlayers)
+                    )
+                }
+                com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchHistory(
+                    context,
+                    com.boost.classic.ui.components.MatchHistoryEntry(
+                        mode = "LOCAL",
+                        myRank = 1,
+                        pointsEarned = topPts,
+                        winnerName = state.getWinner()?.name ?: rankedPlayers.firstOrNull()?.name ?: "Winner",
+                        winningActorName = state.winningActorName,
+                        playerCount = state.totalPlayers,
+                        matchNumber = tournamentState.currentMatchNumber,
+                        totalMatches = tournamentState.totalMatches,
+                        rankings = rankings
+                    )
+                )
+            }
         }
-        com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchHistory(
-            context,
-            com.boost.classic.ui.components.MatchHistoryEntry(
-                mode = "LOCAL",
-                myRank = 1,
-                pointsEarned = topPts,
-                winnerName = state.getWinner()?.name ?: rankedPlayers.firstOrNull()?.name ?: "Winner",
-                winningActorName = state.winningActorName,
-                playerCount = state.totalPlayers,
-                matchNumber = tournamentState.currentMatchNumber,
-                totalMatches = tournamentState.totalMatches,
-                rankings = rankings
-            )
-        )
     }
 
     Column(

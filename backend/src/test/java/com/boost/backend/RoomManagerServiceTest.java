@@ -53,17 +53,25 @@ class RoomManagerServiceTest {
     }
 
     @Test
-    void testWebSocketDisconnectImmediatelyKicksPlayer() {
-        GameRoom room = roomManager.createRoom("Host", null);
+    void testWebSocketDisconnectKeepsPlayerInRoomUntilTimeout() {
+        GameRoom room = roomManager.createRoom("Host", null, "client-host");
         String code = room.getRoomCode();
-        Player p2 = roomManager.joinRoom(code, "Player 2");
+        Player p2 = roomManager.joinRoom(code, "Player 2", "client-p2");
 
         roomManager.registerWebSocketSession("ws-p2", p2.getSessionToken());
         assertEquals(2, room.getPlayers().size());
+        assertTrue(p2.isConnected());
 
+        // Locking phone / dropping WebSocket must NOT kick player or close room before timeout
         roomManager.handleWebSocketDisconnect("ws-p2");
-        assertEquals(1, room.getPlayers().size());
-        assertFalse(room.findById(p2.getId()).isPresent());
+        assertEquals(2, room.getPlayers().size());
+        assertTrue(room.findById(p2.getId()).isPresent());
+        assertFalse(p2.isConnected());
+
+        // Rejoining via clientId before timeout restores connected state
+        Player rejoined = roomManager.joinRoom(code, "Player 2", "client-p2");
+        assertEquals(p2.getId(), rejoined.getId());
+        assertTrue(rejoined.isConnected());
     }
 
     @Test
@@ -88,7 +96,8 @@ class RoomManagerServiceTest {
     }
 
     @Test
-    void testUnstartedRoomExpiresAfter5MinutesAndLinkBecomesInvalid() {
+    void testUnstartedRoomExpiresAfter10MinutesAndLinkBecomesInvalid() {
+        assertEquals(10 * 60_000L, RoomManagerService.ROOM_EXPIRY_MS);
         GameRoom room = roomManager.createRoom("Host", null);
         String code = room.getRoomCode();
         assertTrue(roomManager.isRoomJoinable(code));
@@ -97,7 +106,7 @@ class RoomManagerServiceTest {
         assertFalse(roomManager.isRoomExpired(room, createdMs + RoomManagerService.ROOM_EXPIRY_MS - 1_000L));
         assertTrue(roomManager.isRoomExpired(room, createdMs + RoomManagerService.ROOM_EXPIRY_MS));
 
-        // Even if host is active, evictInactivePlayersNow expires unstarted rooms at 5 minutes
+        // Even if host is active, evictInactivePlayersNow expires unstarted rooms at 10 minutes
         roomManager.evictInactivePlayersNow(createdMs + RoomManagerService.ROOM_EXPIRY_MS);
         assertFalse(roomManager.isRoomJoinable(code));
         assertThrows(NoSuchElementException.class, () -> roomManager.getRoom(code));

@@ -114,6 +114,17 @@ class OnlineGameViewModel(
             heartbeatJob?.cancel()
             heartbeatJob = null
             _connectionStatus.value = "Disconnected"
+            val code = _roomCode.value
+            val token = _sessionToken.value
+            if (code != null && token != null && isAppInForeground) {
+                viewModelScope.launch {
+                    delay(1500L)
+                    if (_roomCode.value == code && isAppInForeground && _connectionStatus.value == "Disconnected") {
+                        connectWebSocket(code)
+                        fetchRoomStatus(code)
+                    }
+                }
+            }
         }
 
         stompClient.onPublicStateReceived = { state ->
@@ -125,6 +136,9 @@ class OnlineGameViewModel(
             } else {
                 val prevMatch = _publicRoomState.value?.matchNumber
                 _publicRoomState.value = state
+                if (myId != null) {
+                    _isHost.value = (state.hostPlayerId == myId)
+                }
                 if (prevMatch != null && state.matchNumber != prevMatch) {
                     _latestReaction.value = null
                 }
@@ -517,6 +531,9 @@ class OnlineGameViewModel(
             val token = _sessionToken.value ?: return
             if (_connectionStatus.value == "Connected") {
                 stompClient.sendAction("/app/room/$code/heartbeat", token)
+            } else {
+                connectWebSocket(code)
+                fetchRoomStatus(code)
             }
         }
     }
