@@ -11,7 +11,9 @@ import android.media.audiofx.NoiseSuppressor
 import android.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,14 +21,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.math.sqrt
 
 /**
  * Full-duplex, low-bandwidth voice chat manager for Online Multiplayer.
- * - Captures 8kHz mono PCM via VOICE_COMMUNICATION with hardware AEC & NoiseSuppressor
+ * - Captures 8kHz mono PCM via VOICE_COMMUNICATION (with MIC fallback) and optional hardware AEC/NS
  * - Compresses 2:1 using G.711 u-law (~8 KB/s)
  * - Uses Voice Activity Detection (VAD) with hangover so silence uses 0 bandwidth
- * - Plays remote speakers via per-player AudioTracks and exposes activeSpeakers for UI
+ * - Plays remote speakers via serialized per-player AudioTracks and exposes activeSpeakers for UI
  */
 class VoiceChatManager {
     companion object {
@@ -37,12 +40,16 @@ class VoiceChatManager {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val playbackDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val captureLock = Any()
+    private val trackLock = Any()
 
     @Volatile
     private var isCapturing = false
     @Volatile
     private var isSpeakerEnabled = true
 
+    private var captureJob: Job? = null
     private var audioRecord: AudioRecord? = null
     private var echoCanceler: AcousticEchoCanceler? = null
     private var noiseSuppressor: NoiseSuppressor? = null
@@ -86,102 +93,158 @@ class VoiceChatManager {
         localPlayerId: String?,
         localPlayerName: String,
         onFrameReady: (String) -> Unit
-    ) {
-        if (isCapturing) return
+    ): Boolean {
+        if (isCapturing) return true
         val minBufBytes = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(FRAME_SAMPLES * 4)
+        if (minBufBytes <= 0) return false
 
-        val record = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-                SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                minBufBytes * 2
-            )
-        } catch (_: Exception) {
-            return
-        }
+        val record = createInitializedRecord(minBufBytes) ?: return false
 
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            record.release()
-            return
-        }
-
-        audioRecord = record
-        try {
-            if (AcousticEchoCanceler.isAvailable()) {
-                echoCanceler = AcousticEchoCanceler.create(record.audioSessionId)?.apply { enabled = true }
+        synchronized(captureLock) {
+            audioRecord = record
+            try {
+                if (AcousticEchoCanceler.isAvailable()) {
+                    echoCanceler = AcousticEchoCanceler.create(record.audioSessionId)?.apply { enabled = true }
+                }
+                if (NoiseSuppressor.isAvailable()) {
+                    noiseSuppressor = NoiseSuppressor.create(record.audioSessionId)?.apply { enabled = true }
+                }
+            } catch (_: Throwable) {
+                // Audio effects optional
             }
-            if (NoiseSuppressor.isAvailable()) {
-                noiseSuppressor = NoiseSuppressor.create(record.audioSessionId)?.apply { enabled = true }
+
+            try {
+                record.startRecording()
+            } catch (_: Throwable) {
+                releaseCaptureResourcesLocked()
+                return false
             }
-        } catch (_: Exception) {
-            // Audio effects optional
+            isCapturing = true
         }
 
-        isCapturing = true
-        record.startRecording()
-
-        scope.launch {
+        captureJob = scope.launch {
             val pcmFrame = ShortArray(FRAME_SAMPLES)
             val ulawFrame = ByteArray(FRAME_SAMPLES)
             var hangover = 0
 
-            while (isCapturing && isActive) {
-                val read = record.read(pcmFrame, 0, FRAME_SAMPLES)
-                if (read > 0) {
-                    val rms = computeRms(pcmFrame, read)
-                    if (rms >= VAD_RMS_THRESHOLD) {
-                        hangover = VAD_HANGOVER_FRAMES
+            try {
+                while (isCapturing && isActive) {
+                    val read = try {
+                        record.read(pcmFrame, 0, FRAME_SAMPLES)
+                    } catch (_: Throwable) {
+                        -1
                     }
-                    if (hangover > 0) {
-                        hangover--
-                        if (localPlayerId != null) {
-                            speakerNames[localPlayerId] = localPlayerName
-                            lastSpokeAt[localPlayerId] = System.currentTimeMillis()
+                    if (read > 0) {
+                        val rms = computeRms(pcmFrame, read)
+                        if (rms >= VAD_RMS_THRESHOLD) {
+                            hangover = VAD_HANGOVER_FRAMES
                         }
-                        for (i in 0 until read) {
-                            ulawFrame[i] = linearToMuLaw(pcmFrame[i])
+                        if (hangover > 0) {
+                            hangover--
+                            if (localPlayerId != null) {
+                                speakerNames[localPlayerId] = localPlayerName
+                                lastSpokeAt[localPlayerId] = System.currentTimeMillis()
+                            }
+                            for (i in 0 until read) {
+                                ulawFrame[i] = linearToMuLaw(pcmFrame[i])
+                            }
+                            val encoded = Base64.encodeToString(ulawFrame, 0, read, Base64.NO_WRAP)
+                            try {
+                                onFrameReady(encoded)
+                            } catch (_: Throwable) {
+                                // Ignore network send failure
+                            }
                         }
-                        val encoded = Base64.encodeToString(ulawFrame, 0, read, Base64.NO_WRAP)
-                        onFrameReady(encoded)
+                    } else if (read < 0) {
+                        break
+                    } else {
+                        delay(10L)
                     }
-                } else {
-                    delay(10L)
+                }
+            } finally {
+                isCapturing = false
+                synchronized(captureLock) {
+                    releaseCaptureResourcesLocked()
                 }
             }
         }
+        return true
     }
 
-    fun stopCapture() {
-        isCapturing = false
+    @SuppressLint("MissingPermission")
+    private fun createInitializedRecord(minBufBytes: Int): AudioRecord? {
+        val sources = listOf(
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.MIC
+        )
+        for (source in sources) {
+            val candidate = try {
+                AudioRecord(
+                    source,
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    minBufBytes * 2
+                )
+            } catch (_: Throwable) {
+                null
+            }
+            if (candidate != null) {
+                if (candidate.state == AudioRecord.STATE_INITIALIZED) {
+                    return candidate
+                }
+                try {
+                    candidate.release()
+                } catch (_: Throwable) {}
+            }
+        }
+        return null
+    }
+
+    private fun releaseCaptureResourcesLocked() {
         try {
             audioRecord?.stop()
-        } catch (_: Exception) {}
+        } catch (_: Throwable) {}
         try {
             echoCanceler?.release()
+        } catch (_: Throwable) {}
+        try {
             noiseSuppressor?.release()
+        } catch (_: Throwable) {}
+        try {
             audioRecord?.release()
-        } catch (_: Exception) {}
+        } catch (_: Throwable) {}
         echoCanceler = null
         noiseSuppressor = null
         audioRecord = null
     }
 
+    fun stopCapture() {
+        isCapturing = false
+        captureJob?.cancel()
+        captureJob = null
+        synchronized(captureLock) {
+            releaseCaptureResourcesLocked()
+        }
+    }
+
     fun playRemotePacket(packet: VoicePacket, myPlayerId: String?) {
-        if (packet.senderPlayerId == myPlayerId) return
-        speakerNames[packet.senderPlayerId] = packet.senderName
-        lastSpokeAt[packet.senderPlayerId] = System.currentTimeMillis()
+        val senderId = packet.senderPlayerId ?: return
+        val audioB64 = packet.audioBase64 ?: return
+        if (senderId == myPlayerId) return
+
+        speakerNames[senderId] = packet.senderName ?: "Player"
+        lastSpokeAt[senderId] = System.currentTimeMillis()
 
         if (!isSpeakerEnabled) return
 
-        scope.launch {
+        scope.launch(playbackDispatcher) {
             try {
-                val ulawBytes = Base64.decode(packet.audioBase64, Base64.DEFAULT)
+                val ulawBytes = Base64.decode(audioB64, Base64.DEFAULT)
                 if (ulawBytes.isEmpty()) return@launch
                 val pcmSamples = ShortArray(ulawBytes.size)
                 for (i in ulawBytes.indices) {
@@ -190,37 +253,50 @@ class VoiceChatManager {
                     val boosted = (decoded * 1.8).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                     pcmSamples[i] = boosted.toShort()
                 }
-                val track = getOrCreateTrack(packet.senderPlayerId) ?: return@launch
-                track.write(pcmSamples, 0, pcmSamples.size)
-            } catch (_: Exception) {
-                // Ignore malformed packet
+                synchronized(trackLock) {
+                    val track = getOrCreateTrackLocked(senderId) ?: return@synchronized
+                    if (track.state == AudioTrack.STATE_INITIALIZED) {
+                        track.write(pcmSamples, 0, pcmSamples.size)
+                    }
+                }
+            } catch (_: Throwable) {
+                // Ignore malformed packet or audio hardware error
             }
         }
     }
 
     fun releaseAll() {
         stopCapture()
-        speakerTracks.values.forEach { track ->
-            try {
-                track.stop()
-                track.release()
-            } catch (_: Exception) {}
+        synchronized(trackLock) {
+            speakerTracks.values.forEach { track ->
+                try {
+                    track.stop()
+                } catch (_: Throwable) {}
+                try {
+                    track.release()
+                } catch (_: Throwable) {}
+            }
+            speakerTracks.clear()
         }
-        speakerTracks.clear()
         speakerNames.clear()
         lastSpokeAt.clear()
         _activeSpeakers.value = emptyMap()
     }
 
-    private fun getOrCreateTrack(senderId: String): AudioTrack? {
+    private fun getOrCreateTrackLocked(senderId: String): AudioTrack? {
         speakerTracks[senderId]?.let { existing ->
             if (existing.state == AudioTrack.STATE_INITIALIZED) return existing
+            speakerTracks.remove(senderId)
+            try {
+                existing.release()
+            } catch (_: Throwable) {}
         }
         val minBuf = AudioTrack.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(FRAME_SAMPLES * 4)
+        if (minBuf <= 0) return null
 
         return try {
             val track = AudioTrack.Builder()
@@ -241,11 +317,15 @@ class VoiceChatManager {
                 .setBufferSizeInBytes(minBuf * 2)
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
+            if (track.state != AudioTrack.STATE_INITIALIZED) {
+                track.release()
+                return null
+            }
             track.setVolume(AudioTrack.getMaxVolume())
             track.play()
             speakerTracks[senderId] = track
             track
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }

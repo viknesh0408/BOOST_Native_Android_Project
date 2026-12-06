@@ -203,14 +203,21 @@ fun OnlineGameplayScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        // Voice Chat Bar
+        // Voice Chat & Quick Reactions Bar
         VoiceChatBar(
             isMicEnabled = isMicEnabled,
             isSpeakerEnabled = isSpeakerEnabled,
             activeSpeakers = activeSpeakers,
             isTamil = isTamil,
             onToggleMic = { viewModel.setMicEnabled(it) },
-            onToggleSpeaker = { viewModel.toggleSpeaker() }
+            onToggleSpeaker = { viewModel.toggleSpeaker() },
+            reactionsMuted = reactionsMuted,
+            onToggleMuteReactions = {
+                reactionsMuted = !reactionsMuted
+                com.boost.classic.ui.components.SettingsPrefs.setReactionsMuted(context, reactionsMuted)
+                if (reactionsMuted) visibleReaction = null
+            },
+            onSendReaction = { emoji, label -> viewModel.sendReaction(emoji, label) }
         )
 
         Spacer(Modifier.height(8.dp))
@@ -288,78 +295,13 @@ fun OnlineGameplayScreen(
             }
         }
 
-        // Error banner + Quick Reactions Bar
+        // Error banner
         if (!errorMessage.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))
             GameNoticeBanner(
                 message = errorMessage ?: "",
                 onDismiss = { viewModel.clearError() }
             )
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        // Classic Cartoon Quick Reaction Pill Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(2.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color.White)
-                .border(1.5.dp, InkBrown.copy(alpha = 0.75f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 6.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf(
-                "🔥" to "Fire!",
-                "⚡" to (if (isTamil) "வேகம்!" else "Hurry!"),
-                "👀" to "Hmm...",
-                "☕" to "BOOST!",
-                "😂" to "Haha!",
-                "👏" to (if (isTamil) "சூப்பர்!" else "Nice!"),
-                "😭" to (if (isTamil) "அச்சச்சோ!" else "Oh no!")
-            ).forEach { (emoji, label) ->
-                val isActive = visibleReaction?.senderId == myPlayerId && visibleReaction?.emoji == emoji
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isActive) BrightGold else PaperLight)
-                        .border(
-                            width = if (isActive) 1.5.dp else 1.dp,
-                            color = if (isActive) InkBrown else InkBrown.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable {
-                            triggerStackTapVibration(context)
-                            viewModel.sendReaction(emoji, label)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = emoji, fontSize = 15.sp)
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (reactionsMuted) Color(0xFFFFEBEE) else PaperBeige)
-                    .border(
-                        width = 1.dp,
-                        color = InkBrown.copy(alpha = 0.3f),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .clickable {
-                        reactionsMuted = !reactionsMuted
-                        com.boost.classic.ui.components.SettingsPrefs.setReactionsMuted(context, reactionsMuted)
-                        if (reactionsMuted) visibleReaction = null
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = if (reactionsMuted) "🔕" else "🔔", fontSize = 14.sp)
-            }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -806,62 +748,80 @@ fun OnlineBoostAndStackingScreen(
 
         if (publicState.status == "COMPLETED") {
             val isHost = publicState.hostPlayerId == myPlayerId
+            val hasMoreMatches = publicState.matchNumber < publicState.totalMatches
             Spacer(Modifier.height(16.dp))
 
-            // Cumulative Match Leaderboard
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(
-                        text = if (isTamil) "🏆 மொத்த தொடர் புள்ளிகள் (ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches})" else "🏆 Cumulative Standings (Match ${publicState.matchNumber}/${publicState.totalMatches})",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp,
-                        color = WarmBrown
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    publicState.players.sortedByDescending { it.totalScore }.forEachIndexed { idx, p ->
-                        val rankInMatch = publicState.handStackOrder.indexOf(p.id).let { if (it >= 0) it + 1 else publicState.players.size }
-                        val matchPts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rankInMatch, publicState.players.size)
-                        val medal = when (idx) {
-                            0 -> "🥇"
-                            1 -> "🥈"
-                            2 -> "🥉"
-                            else -> "🏅"
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 3.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (idx == 0) GoldenYellow.copy(alpha = 0.22f) else PaperLight)
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "$medal #${idx + 1} " + (if (p.isBot) "🤖 " else "") + p.displayName,
-                                fontSize = 13.sp,
-                                fontWeight = if (idx == 0) FontWeight.Black else FontWeight.Bold,
-                                color = InkBrown
-                            )
-                            Text(
-                                text = "+$matchPts • ${p.totalScore} PTS",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Black,
-                                color = WarmBrown
-                            )
+            if (!hasMoreMatches) {
+                // Cumulative Match Leaderboard (revealed only when the full series finishes)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(
+                            text = if (isTamil) "🏆 மொத்த தொடர் புள்ளிகள் (${publicState.totalMatches} ஆட்டங்கள்)" else "🏆 Cumulative Standings (${publicState.totalMatches} Matches)",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                            color = WarmBrown
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        publicState.players.sortedByDescending { it.totalScore }.forEachIndexed { idx, p ->
+                            val rankInMatch = publicState.handStackOrder.indexOf(p.id).let { if (it >= 0) it + 1 else publicState.players.size }
+                            val matchPts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rankInMatch, publicState.players.size)
+                            val medal = when (idx) {
+                                0 -> "🥇"
+                                1 -> "🥈"
+                                2 -> "🥉"
+                                else -> "🏅"
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (idx == 0) GoldenYellow.copy(alpha = 0.22f) else PaperLight)
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "$medal #${idx + 1} " + (if (p.isBot) "🤖 " else "") + p.displayName,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (idx == 0) FontWeight.Black else FontWeight.Bold,
+                                    color = InkBrown
+                                )
+                                Text(
+                                    text = "+$matchPts • ${p.totalScore} PTS",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = WarmBrown
+                                )
+                            }
                         }
                     }
+                }
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = PaperBeige.copy(alpha = 0.65f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Text(
+                        text = if (isTamil) "⏳ ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} முடிந்தது — மொத்த புள்ளிகள் ஆட்டம் ${publicState.totalMatches} முடிந்தவுடன் காட்டப்படும்!" else "⏳ Match ${publicState.matchNumber}/${publicState.totalMatches} Complete — Overall total scores will be revealed after Match ${publicState.totalMatches}!",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = WarmBrown,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(14.dp)
+                    )
                 }
             }
 
             Spacer(Modifier.height(16.dp))
 
-            val hasMoreMatches = publicState.matchNumber < publicState.totalMatches
             if (!hasMoreMatches) {
                 val seriesChampion = publicState.players.maxByOrNull { it.totalScore }
                 Card(

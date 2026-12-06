@@ -1173,13 +1173,14 @@ fun ResultsScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Tournament Leaderboard Scoreboard Table
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-        ) {
+        // Tournament Leaderboard Scoreboard Table (revealed only when the series finishes)
+        if (isFinished) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+            ) {
             Column(Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1249,7 +1250,24 @@ fun ResultsScreen(
                             )
                         }
                     }
+                    }
                 }
+            }
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = PaperBeige.copy(alpha = 0.65f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Text(
+                    text = if (isTamil) "⏳ ஆட்டம் ${tournamentState.currentMatchNumber}/${tournamentState.totalMatches} முடிந்தது — மொத்த புள்ளிகள் ஆட்டம் ${tournamentState.totalMatches} முடிந்தவுடன் காட்டப்படும்!" else "⏳ Match ${tournamentState.currentMatchNumber}/${tournamentState.totalMatches} Complete — Overall total scores will be revealed after Match ${tournamentState.totalMatches}!",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = WarmBrown,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(14.dp)
+                )
             }
         }
 

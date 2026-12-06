@@ -489,11 +489,14 @@ class OnlineGameViewModel(
             val token = _sessionToken.value ?: return
             val myId = _myPlayerId.value
             val myName = _publicRoomState.value?.players?.find { it.id == myId }?.displayName ?: "You"
-            _isMicEnabled.value = true
-            voiceChatManager.startCapture(myId, myName) { encodedFrame ->
+            val started = voiceChatManager.startCapture(myId, myName) { encodedFrame ->
                 val activeCode = _roomCode.value ?: return@startCapture
                 val activeToken = _sessionToken.value ?: return@startCapture
                 stompClient.sendVoicePacket("/app/room/$activeCode/voice", activeToken, encodedFrame)
+            }
+            _isMicEnabled.value = started
+            if (!started) {
+                _errorMessage.value = "Microphone is busy or unavailable on this device."
             }
         } else {
             _isMicEnabled.value = false

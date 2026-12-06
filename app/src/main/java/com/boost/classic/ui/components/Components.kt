@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -939,9 +940,13 @@ fun VoiceChatBar(
     isTamil: Boolean = false,
     onToggleMic: (Boolean) -> Unit,
     onToggleSpeaker: () -> Unit,
+    reactionsMuted: Boolean = false,
+    onToggleMuteReactions: (() -> Unit)? = null,
+    onSendReaction: ((emoji: String, label: String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var showEmojiPicker by remember { mutableStateOf(false) }
     val micPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -1023,36 +1028,127 @@ fun VoiceChatBar(
             }
         }
 
-        // Live speaker status
-        val speakingNames = activeSpeakers.values.toList()
-        if (speakingNames.isNotEmpty()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.padding(start = 8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(SuccessGreen)
-                )
+        // Live speaker status + optional Emoji Reaction Picker button
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val speakingNames = activeSpeakers.values.toList()
+            if (speakingNames.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(end = 2.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(SuccessGreen)
+                    )
+                    Text(
+                        text = speakingNames.joinToString(", "),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = SuccessGreen,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 72.dp)
+                    )
+                }
+            } else if (onSendReaction == null) {
                 Text(
-                    text = speakingNames.joinToString(", "),
+                    text = if (isTamil) "குரல் அரட்டை" else "Voice Chat",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Black,
-                    color = SuccessGreen,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.Bold,
+                    color = WarmBrown.copy(alpha = 0.6f)
                 )
             }
-        } else {
-            Text(
-                text = if (isTamil) "குரல் அரட்டை" else "Voice Chat",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = WarmBrown.copy(alpha = 0.6f)
-            )
+
+            if (onSendReaction != null) {
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(BrightGold)
+                            .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                            .clickable {
+                                SoundEffects.playButtonTap(context)
+                                showEmojiPicker = !showEmojiPicker
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(text = "😊", fontSize = 12.sp)
+                        Text(
+                            text = if (isTamil) "எமோஜி ▾" else "React ▾",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = showEmojiPicker,
+                        onDismissRequest = { showEmojiPicker = false },
+                        modifier = Modifier
+                            .background(Color.White)
+                            .border(2.dp, InkBrown, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    ) {
+                        val reactions = listOf(
+                            "🔥" to "Fire!",
+                            "⚡" to (if (isTamil) "வேகம்!" else "Hurry!"),
+                            "👀" to "Hmm...",
+                            "☕" to "BOOST!",
+                            "😂" to "Haha!",
+                            "👏" to (if (isTamil) "சூப்பர்!" else "Nice!"),
+                            "😭" to (if (isTamil) "அச்சச்சோ!" else "Oh no!")
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                        ) {
+                            reactions.forEach { (emoji, label) ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(PaperLight)
+                                        .border(1.2.dp, InkBrown.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            triggerStackTapVibration(context)
+                                            onSendReaction(emoji, label)
+                                            showEmojiPicker = false
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = emoji, fontSize = 19.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (onToggleMuteReactions != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (reactionsMuted) Color(0xFFFFEBEE) else PaperLight)
+                        .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                        .clickable {
+                            SoundEffects.playButtonTap(context)
+                            onToggleMuteReactions()
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = if (reactionsMuted) "🔕" else "🔔", fontSize = 12.sp)
+                }
+            }
         }
     }
 }
