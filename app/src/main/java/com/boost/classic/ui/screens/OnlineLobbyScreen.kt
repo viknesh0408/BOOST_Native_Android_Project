@@ -171,7 +171,78 @@ fun OnlineLobbyScreen(
 
         Spacer(Modifier.height(14.dp))
 
+        LaunchedEffect(roomCode) {
+            if (!roomCode.isNullOrBlank()) {
+                com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, roomCode)
+            }
+        }
+
         if (roomCode == null) {
+            var rejoinableCode by remember {
+                mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.getLastRoomCode(context))
+            }
+            if (rejoinableCode != null) {
+                CartoonCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = BrightGold.copy(alpha = 0.25f),
+                    borderColor = InkBrown,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 3.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isTamil) "🔄 முந்தைய அறை: $rejoinableCode" else "🔄 Rejoin Room: $rejoinableCode",
+                                fontWeight = FontWeight.Black,
+                                fontSize = 14.sp,
+                                color = InkBrown
+                            )
+                            Text(
+                                text = if (isTamil) "நேரம் முடிவதற்குள் மீண்டும் இணையவும்" else "Tap to jump back into your active match",
+                                fontSize = 11.sp,
+                                color = WarmBrown
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(
+                                onClick = {
+                                    val code = rejoinableCode ?: return@Button
+                                    viewModel.joinRoom(code, displayName)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Text(
+                                    text = if (isTamil) "இணை" else "REJOIN",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkBrown
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, null)
+                                    rejoinableCode = null
+                                },
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text("✕", fontSize = 12.sp, fontWeight = FontWeight.Black, color = WarmBrown)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+
             // Not in room yet -> Create or Join
             CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -813,6 +884,7 @@ fun OnlineLobbyScreen(
             cancelText = if (isTamil) "தொடரவும்" else "STAY",
             onConfirm = {
                 showLeaveConfirm = false
+                com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, null)
                 viewModel.leaveRoom()
                 onBack()
             },

@@ -233,7 +233,8 @@ fun OnlineGameplayScreen(
                 PlayerTurnInfo(
                     id = p.id,
                     name = p.displayName,
-                    isMe = p.id == myPlayerId
+                    isMe = p.id == myPlayerId,
+                    isConnected = p.isConnected
                 )
             },
             currentTurnIndex = publicState.currentTurnPlayerIndex,

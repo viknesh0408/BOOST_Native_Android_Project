@@ -260,6 +260,9 @@ fun MainAppNavHost(
 
             ScreenRoute.MENU -> {
                 val publicRooms by onlineViewModel.publicRooms.collectAsState()
+                var showOnboarding by remember {
+                    mutableStateOf(!com.boost.classic.ui.components.SettingsPrefs.hasSeenOnboarding(context))
+                }
                 LaunchedEffect(Unit) {
                     onlineViewModel.refreshPublicRooms()
                 }
@@ -271,6 +274,15 @@ fun MainAppNavHost(
                     onProfile = { currentRoute = ScreenRoute.PROFILE },
                     onSettings = { currentRoute = ScreenRoute.SETTINGS }
                 )
+                if (showOnboarding) {
+                    FirstLaunchOnboardingDialog(
+                        isTamil = isTamil,
+                        onDismiss = {
+                            com.boost.classic.ui.components.SettingsPrefs.setOnboardingSeen(context)
+                            showOnboarding = false
+                        }
+                    )
+                }
             }
 
             ScreenRoute.PROFILE -> {

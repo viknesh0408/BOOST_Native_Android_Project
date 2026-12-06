@@ -992,6 +992,33 @@ fun SettingsScreen(
                     }
                 }
 
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                SettingsRow(
+                    icon     = "🔒",
+                    title    = if (isTamil) "தனியுரிமைக் கொள்கை" else "Privacy Policy",
+                    subtitle = if (isTamil) "தரவு & அனுமதிகள் விவரம்" else "How we handle data & permissions"
+                ) {
+                    Button(
+                        onClick = {
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://boost-native-android-project.onrender.com/privacy-policy")
+                            )
+                            context.startActivity(intent)
+                        },
+                        shape  = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PaperBeige)
+                    ) {
+                        Text(
+                            text = if (isTamil) "திற" else "OPEN",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                    }
+                }
+
                 if (BuildConfig.ENABLE_IN_APP_UPDATE) {
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
@@ -1951,4 +1978,106 @@ private fun MatchHistoryRow(
             }
         }
     }
+}
+
+@Composable
+fun FirstLaunchOnboardingDialog(
+    isTamil: Boolean,
+    onDismiss: () -> Unit
+) {
+    var step by remember { mutableIntStateOf(0) }
+    val steps = listOf(
+        Triple(
+            "🃏",
+            if (isTamil) "1. சீட்டை பாஸ் பண்ணுங்க" else "1. Pass 1 Slip Clockwise",
+            if (isTamil) "ஒவ்வொரு சுற்றிலும் உங்கள் கையிலிருந்து ஒரு சீட்டை வலது பக்கம் உள்ளவருக்கு அனுப்புங்கள்."
+            else "On your turn, pick one folded paper slip and pass it clockwise to the next player."
+        ),
+        Triple(
+            "☕",
+            if (isTamil) "2. மூணு ஒரே பெயர் + BOOST!" else "2. Match 3 & Shout BOOST!",
+            if (isTamil) "சுற்று 2 முதல், ஒரே நடிகர் பெயர் 3 சீட்டுகள் கிடைத்தவுடன் உங்கள் முறையில் BOOST கூவுங்கள்!"
+            else "From Round 2 onward, collect 3 matching slips and tap SHOUT BOOST! on your turn."
+        ),
+        Triple(
+            "✋",
+            if (isTamil) "3. வேகமான கைக்கே வெற்றி!" else "3. Fastest Hand Stack Wins!",
+            if (isTamil) "யாராவது BOOST கூவியவுடன் உடனே கை வையுங்கள்! முதல் இடத்திற்கு அதிக புள்ளிகள்."
+            else "When someone shouts BOOST, stack your hand fast! First to stack scores the most points."
+        )
+    )
+    val (icon, title, body) = steps[step]
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = LightCream,
+        title = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(text = icon, fontSize = 42.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp,
+                    color = InkBrown,
+                    textAlign = TextAlign.Center
+                )
+            }
+        },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = body,
+                    fontSize = 13.sp,
+                    color = WarmBrown,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    steps.indices.forEach { idx ->
+                        Box(
+                            modifier = Modifier
+                                .size(if (idx == step) 10.dp else 7.dp)
+                                .clip(CircleShape)
+                                .background(if (idx == step) GoldenYellow else WarmBrown.copy(alpha = 0.3f))
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (step < steps.lastIndex) {
+                        step++
+                    } else {
+                        onDismiss()
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow)
+            ) {
+                Text(
+                    text = if (step < steps.lastIndex) {
+                        if (isTamil) "அடுத்தது →" else "NEXT →"
+                    } else {
+                        if (isTamil) "ஆடலாம்!" else "LET'S PLAY!"
+                    },
+                    color = InkBrown,
+                    fontWeight = FontWeight.Black
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = if (isTamil) "தவிர்" else "SKIP",
+                    color = WarmBrown,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
 }

@@ -810,7 +810,8 @@ fun HandStackPileView(
 data class PlayerTurnInfo(
     val id: String,
     val name: String,
-    val isMe: Boolean = false
+    val isMe: Boolean = false,
+    val isConnected: Boolean = true
 )
 
 @Composable
@@ -878,14 +879,20 @@ fun PlayerTurnStrip(
                         )
                         .border(
                             width = if (isPlaying) 2.5.dp else 1.8.dp,
-                            color = if (isPlaying) activeBorderColor else InkBrown.copy(alpha = 0.7f),
+                            color = when {
+                                isPlaying -> activeBorderColor
+                                !player.isConnected -> Color.Gray.copy(alpha = 0.45f)
+                                else -> InkBrown.copy(alpha = 0.7f)
+                            },
                             shape = RoundedCornerShape(14.dp)
                         )
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (isPlaying) {
+                    if (!player.isConnected) {
+                        Text("📡", fontSize = 11.sp)
+                    } else if (isPlaying) {
                         Box(
                             modifier = Modifier
                                 .size(8.dp)

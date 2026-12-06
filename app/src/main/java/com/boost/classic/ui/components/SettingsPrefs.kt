@@ -8,6 +8,10 @@ object SettingsPrefs {
     private const val KEY_HAPTICS = "haptics_enabled"
     private const val KEY_NOTIFICATIONS = "notifications_enabled"
     private const val KEY_REACTIONS_MUTED = "reactions_muted"
+    private const val KEY_ONBOARDING_SEEN = "onboarding_seen"
+    private const val KEY_LAST_ROOM_CODE = "last_room_code"
+    private const val KEY_LAST_ROOM_TS = "last_room_timestamp"
+    private const val REJOIN_WINDOW_MS = 10 * 60_000L
 
     fun isSoundEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SOUND, true)
@@ -35,5 +39,34 @@ object SettingsPrefs {
 
     fun setNotificationsEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_NOTIFICATIONS, enabled).apply()
+    }
+
+    fun hasSeenOnboarding(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_ONBOARDING_SEEN, false)
+
+    fun setOnboardingSeen(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONBOARDING_SEEN, true).apply()
+    }
+
+    fun setLastRoomCode(context: Context, roomCode: String?) {
+        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        if (roomCode.isNullOrBlank()) {
+            editor.remove(KEY_LAST_ROOM_CODE).remove(KEY_LAST_ROOM_TS)
+        } else {
+            editor.putString(KEY_LAST_ROOM_CODE, roomCode.trim().uppercase())
+                .putLong(KEY_LAST_ROOM_TS, System.currentTimeMillis())
+        }
+        editor.apply()
+    }
+
+    fun getLastRoomCode(context: Context): String? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val code = prefs.getString(KEY_LAST_ROOM_CODE, null)?.takeIf { it.length == 6 } ?: return null
+        val ts = prefs.getLong(KEY_LAST_ROOM_TS, 0L)
+        if (System.currentTimeMillis() - ts > REJOIN_WINDOW_MS) {
+            setLastRoomCode(context, null)
+            return null
+        }
+        return code
     }
 }
