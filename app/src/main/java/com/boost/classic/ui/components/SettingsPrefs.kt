@@ -70,3 +70,26 @@ object SettingsPrefs {
         return code
     }
 }
+
+object AppBuildInfo {
+    fun isInAppUpdateEnabled(context: Context): Boolean =
+        context.packageName == "com.boost.classic"
+
+    fun getVersionName(context: Context): String = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.35"
+    } catch (_: Exception) {
+        "1.35"
+    }
+
+    @Suppress("DEPRECATION")
+    fun getVersionCode(context: Context): Int = try {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            info.longVersionCode.toInt()
+        } else {
+            info.versionCode
+        }
+    } catch (_: Exception) {
+        36
+    }
+}

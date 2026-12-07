@@ -15,10 +15,10 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.boost.classic"
+    namespace = "com.yuvinatech.boost"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.boost.classic"
+        applicationId = "com.yuvinatech.boost"
         minSdk = 24
         targetSdk = 35
         versionCode = 36
@@ -49,6 +49,7 @@ android {
         }
         create("playstore") {
             dimension = "distribution"
+            applicationId = "com.yuvinatech.boost"
             buildConfigField("boolean", "ENABLE_IN_APP_UPDATE", "false")
         }
     }

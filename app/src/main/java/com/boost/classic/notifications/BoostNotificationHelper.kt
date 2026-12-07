@@ -14,7 +14,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.boost.classic.MainActivity
-import com.boost.classic.R
 import java.util.Calendar
 
 /**
@@ -214,14 +213,24 @@ object BoostNotificationScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val largeIconRes = context.resources.getIdentifier(
+            "ic_boost_notification_large",
+            "drawable",
+            context.packageName
+        )
         val largeIconBitmap = try {
-            BitmapFactory.decodeResource(context.resources, R.drawable.ic_boost_notification_large)
+            if (largeIconRes != 0) BitmapFactory.decodeResource(context.resources, largeIconRes) else null
         } catch (_: Exception) {
             null
         }
+        val smallIconRes = context.resources.getIdentifier(
+            "ic_stat_boost",
+            "drawable",
+            context.packageName
+        ).takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_boost)
+            .setSmallIcon(smallIconRes)
             .setColor(0xFFE7A83E.toInt())
             .apply {
                 if (largeIconBitmap != null) {

@@ -159,8 +159,8 @@ fun MainAppNavHost(
                 prefs.edit().putString("client_id", newId).apply()
             }
         onlineViewModel.setClientId(storedClientId)
-        if (BuildConfig.ENABLE_IN_APP_UPDATE) {
-            onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = false)
+        if (com.boost.classic.ui.components.AppBuildInfo.isInAppUpdateEnabled(context)) {
+            onlineViewModel.checkForAppUpdate(com.boost.classic.ui.components.AppBuildInfo.getVersionCode(context), manual = false)
         }
     }
 
@@ -421,7 +421,7 @@ fun MainAppNavHost(
                     isTamil = isTamil,
                     updateCheckStatus = updateCheckStatus,
                     onCheckForUpdate = {
-                        onlineViewModel.checkForAppUpdate(BuildConfig.VERSION_CODE, manual = true)
+                        onlineViewModel.checkForAppUpdate(com.boost.classic.ui.components.AppBuildInfo.getVersionCode(context), manual = true)
                     },
                     onToggleLanguage = { localViewModel.toggleLanguage() },
                     onHowToPlay = { currentRoute = ScreenRoute.HOW_TO_PLAY },

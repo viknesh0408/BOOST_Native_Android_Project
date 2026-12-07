@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.boost.classic.BuildConfig
+import com.boost.classic.ui.components.AppBuildInfo
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.ConfirmLeaveDialog
@@ -486,8 +486,10 @@ fun MainMenuScreen(
         Spacer(Modifier.weight(1f))
 
         // ── Classic Vintage Footer ───────────────────────────────────────────
+        val menuContext = LocalContext.current
+        val appVersionName = remember { AppBuildInfo.getVersionName(menuContext) }
         Text(
-            text = "✦  Boost · v${BuildConfig.VERSION_NAME} · YuvinaTech  ✦",
+            text = "✦  Boost · v$appVersionName · YuvinaTech  ✦",
             fontSize = 11.sp,
             color = WarmBrown.copy(alpha = 0.6f),
             fontWeight = FontWeight.Bold,
@@ -1020,13 +1022,14 @@ fun SettingsScreen(
                     }
                 }
 
-                if (BuildConfig.ENABLE_IN_APP_UPDATE) {
+                if (AppBuildInfo.isInAppUpdateEnabled(context)) {
+                    val currentVer = remember { AppBuildInfo.getVersionName(context) }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                     SettingsRow(
                         icon     = "🔄",
                         title    = if (isTamil) "புதிய பதிப்பைச் சரிபார்" else "Check for Updates",
-                        subtitle = updateCheckStatus ?: (if (isTamil) "தற்போதைய பதிப்பு: v${BuildConfig.VERSION_NAME}" else "Current version: v${BuildConfig.VERSION_NAME}")
+                        subtitle = updateCheckStatus ?: (if (isTamil) "தற்போதைய பதிப்பு: v$currentVer" else "Current version: v$currentVer")
                     ) {
                         Button(
                             onClick = onCheckForUpdate,
