@@ -16,7 +16,7 @@
         android:allowBackup="true"
         android:networkSecurityConfig="@xml/network_security_config">
         <activity
-            android:name=".MainActivity"
+            android:name="com.boost.classic.MainActivity"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
@@ -55,7 +55,7 @@
         </provider>
 
         <receiver
-            android:name=".notifications.BoostNotificationReceiver"
+            android:name="com.boost.classic.notifications.BoostNotificationReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.boost.classic.ACTION_DAILY_REMINDER"/>

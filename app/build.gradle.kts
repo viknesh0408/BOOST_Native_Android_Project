@@ -15,14 +15,14 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.yuvinatech.boost"
+    namespace = "com.boost.classic"
     compileSdk = 36
     defaultConfig {
         applicationId = "com.yuvinatech.boost"
         minSdk = 24
         targetSdk = 36
-        versionCode = 37
-        versionName = "1.36"
+        versionCode = 38
+        versionName = "1.37"
     }
     signingConfigs {
         create("release") {
