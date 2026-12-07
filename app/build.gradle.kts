@@ -16,13 +16,13 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.yuvinatech.boost"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.yuvinatech.boost"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 36
-        versionName = "1.35"
+        targetSdk = 36
+        versionCode = 37
+        versionName = "1.36"
     }
     signingConfigs {
         create("release") {
@@ -61,6 +61,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
