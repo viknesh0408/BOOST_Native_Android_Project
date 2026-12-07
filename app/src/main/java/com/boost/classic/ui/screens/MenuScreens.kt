@@ -880,9 +880,13 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(LightCream)
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
     ) {
-        // Header
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            // Header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1048,99 +1052,105 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-
-        // Creative Classic Cartoon Instagram Creator Footer
-        val openInstagram = {
-            val intent = android.content.Intent(
-                android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse("https://www.instagram.com/ig_vickyftw/")
-            )
-            context.startActivity(intent)
+            Spacer(Modifier.height(24.dp))
         }
-        CartoonCard(
+
+        // Separated Social Footer
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clickable { openInstagram() },
-            containerColor = Color(0xFFFFF4D2),
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 4.dp
+                .background(LightCream)
+                .padding(top = 6.dp, bottom = 12.dp)
         ) {
-            Row(
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                color = InkBrown.copy(alpha = 0.12f)
+            )
+            Spacer(Modifier.height(10.dp))
+
+            val openInstagram = {
+                val intent = android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://www.instagram.com/ig_vickyftw/")
+                )
+                context.startActivity(intent)
+            }
+            CartoonCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = 16.dp)
+                    .clickable { openInstagram() },
+                containerColor = Color(0xFFFFF4D2),
+                borderColor = InkBrown,
+                cornerRadius = 14.dp,
+                shadowOffset = 3.dp
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        Color(0xFFF58529),
-                                        Color(0xFFDD2A7B),
-                                        Color(0xFF8134AF)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            Color(0xFFF58529),
+                                            Color(0xFFDD2A7B),
+                                            Color(0xFF8134AF)
+                                        )
                                     )
                                 )
+                                .border(1.5.dp, InkBrown, RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = "📸", fontSize = 18.sp)
+                        }
+                        Column {
+                            Text(
+                                text = if (isTamil) "🎨 உருவாக்குநர் • இன்ஸ்டாகிராம்" else "🎨 CREATOR • INSTAGRAM",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 0.7.sp,
+                                color = WarmBrown
                             )
-                            .border(2.dp, InkBrown, RoundedCornerShape(14.dp)),
+                            Text(
+                                text = "@ig_vickyftw",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkBrown
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(BrightGold)
+                            .border(1.5.dp, InkBrown, RoundedCornerShape(10.dp))
+                            .clickable { openInstagram() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "📸", fontSize = 22.sp)
-                    }
-                    Column {
                         Text(
-                            text = if (isTamil) "🎨 உருவாக்குநர் • இன்ஸ்டாகிராம்" else "🎨 CREATOR • INSTAGRAM",
+                            text = if (isTamil) "பின்தொடர் →" else "FOLLOW →",
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 0.8.sp,
-                            color = WarmBrown
-                        )
-                        Text(
-                            text = "@ig_vickyftw",
-                            fontSize = 16.sp,
                             fontWeight = FontWeight.Black,
                             color = InkBrown
                         )
-                        Text(
-                            text = if (isTamil) "புதிய அப்டேட்கள் & ரீல்ஸ் பார்க்க!" else "Reels, updates & behind the scenes!",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = WarmBrown.copy(alpha = 0.85f)
-                        )
                     }
-                }
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(BrightGold)
-                        .border(2.dp, InkBrown, RoundedCornerShape(12.dp))
-                        .clickable { openInstagram() }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isTamil) "பின்தொடர் →" else "FOLLOW →",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = InkBrown
-                    )
                 }
             }
         }
-
-        Spacer(Modifier.height(24.dp))
     }
 }
 

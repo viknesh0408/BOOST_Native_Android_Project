@@ -135,38 +135,6 @@ fun OnlineLobbyScreen(
                     softWrap = false
                 )
             }
-
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = if (isServerConnected) SuccessGreen.copy(alpha = 0.12f) else Color.White,
-                shadowElevation = 1.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (isServerConnected) SuccessGreen else GoldenYellow)
-                    )
-                    Text(
-                        text = if (isServerConnected) {
-                            if (isTamil) "இணைக்கப்பட்டது" else "CONNECTED"
-                        } else {
-                            if (isTamil) "இணைக்கிறது..." else "CONNECTING..."
-                        },
-                        color = if (isServerConnected) SuccessGreen else WarmBrown,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
         }
 
         Spacer(Modifier.height(14.dp))

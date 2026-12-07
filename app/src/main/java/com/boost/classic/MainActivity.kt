@@ -12,8 +12,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.InstallStatus
+import com.google.android.play.core.install.model.UpdateAvailability
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -40,6 +48,18 @@ class MainActivity : ComponentActivity() {
     private val localGameViewModel: LocalGameViewModel by viewModels()
     private val onlineGameViewModel: OnlineGameViewModel by viewModels()
     private var pendingJoinCode by mutableStateOf<String?>(null)
+    private var playUpdateManager: AppUpdateManager? = null
+    private var hasCheckedPlayUpdate = false
+
+    private val playUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { /* User accepted or dismissed Google Play update dialog */ }
+
+    private val playInstallStateListener = InstallStateUpdatedListener { state ->
+        if (state.installStatus() == InstallStatus.DOWNLOADED) {
+            playUpdateManager?.completeUpdate()
+        }
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -52,6 +72,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        if (!com.boost.classic.ui.components.AppBuildInfo.isInAppUpdateEnabled(this)) {
+            initPlayStoreInAppUpdate()
+        }
 
         BoostNotificationScheduler.createNotificationChannel(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -82,6 +106,56 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        val manager = playUpdateManager ?: return
+        try {
+            manager.appUpdateInfo.addOnSuccessListener { info ->
+                if (info.installStatus() == InstallStatus.DOWNLOADED) {
+                    manager.completeUpdate()
+                } else if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
+                    try {
+                        manager.startUpdateFlowForResult(
+                            info,
+                            playUpdateLauncher,
+                            AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build()
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun initPlayStoreInAppUpdate() {
+        try {
+            val manager = AppUpdateManagerFactory.create(this)
+            playUpdateManager = manager
+            manager.registerListener(playInstallStateListener)
+            if (hasCheckedPlayUpdate) return
+            hasCheckedPlayUpdate = true
+
+            manager.appUpdateInfo.addOnSuccessListener { appUpdateInfo ->
+                if (appUpdateInfo.installStatus() == InstallStatus.DOWNLOADED) {
+                    manager.completeUpdate()
+                } else if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                    appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
+                ) {
+                    try {
+                        manager.startUpdateFlowForResult(
+                            appUpdateInfo,
+                            playUpdateLauncher,
+                            AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         onlineGameViewModel.setAppForeground(true)
@@ -93,6 +167,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        try {
+            playUpdateManager?.unregisterListener(playInstallStateListener)
+        } catch (_: Exception) {
+        }
         if (!isChangingConfigurations) {
             onlineGameViewModel.leaveRoom()
         }
