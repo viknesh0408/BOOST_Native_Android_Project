@@ -878,6 +878,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(LightCream)
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
     ) {
         // Header
         Column(
@@ -1046,31 +1047,97 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Version info card
-        Card(
-            modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape     = RoundedCornerShape(14.dp),
-            colors    = CardDefaults.cardColors(containerColor = PaperLight),
-            elevation = CardDefaults.cardElevation(0.dp)
+        // Creative Classic Cartoon Instagram Creator Footer
+        val openInstagram = {
+            val intent = android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://www.instagram.com/ig_vickyftw/")
+            )
+            context.startActivity(intent)
+        }
+        CartoonCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clickable { openInstagram() },
+            containerColor = Color(0xFFFFF4D2),
+            borderColor = InkBrown,
+            cornerRadius = 18.dp,
+            shadowOffset = 4.dp
         ) {
             Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("ℹ️", fontSize = 20.sp)
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text("Boost v${BuildConfig.VERSION_NAME} · YuvinaTech", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBrown)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFFF58529),
+                                        Color(0xFFDD2A7B),
+                                        Color(0xFF8134AF)
+                                    )
+                                )
+                            )
+                            .border(2.dp, InkBrown, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "📸", fontSize = 22.sp)
+                    }
+                    Column {
+                        Text(
+                            text = if (isTamil) "🎨 உருவாக்குநர் • இன்ஸ்டாகிராம்" else "🎨 CREATOR • INSTAGRAM",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.8.sp,
+                            color = WarmBrown
+                        )
+                        Text(
+                            text = "@ig_vickyftw",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                        Text(
+                            text = if (isTamil) "புதிய அப்டேட்கள் & ரீல்ஸ் பார்க்க!" else "Reels, updates & behind the scenes!",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = WarmBrown.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(BrightGold)
+                        .border(2.dp, InkBrown, RoundedCornerShape(12.dp))
+                        .clickable { openInstagram() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = if (isTamil) "90'கள் தமிழ் குழந்தைகளின் ஆட்டம்" else "Tamil Children's Classic Game from the '90s",
+                        text = if (isTamil) "பின்தொடர் →" else "FOLLOW →",
                         fontSize = 11.sp,
-                        color    = Color.Gray
+                        fontWeight = FontWeight.Black,
+                        color = InkBrown
                     )
                 }
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(24.dp))
     }
 }
 

@@ -184,15 +184,15 @@ fun OnlineLobbyScreen(
             if (rejoinableCode != null) {
                 CartoonCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = BrightGold.copy(alpha = 0.25f),
+                    containerColor = Color(0xFFFFF4D2),
                     borderColor = InkBrown,
                     cornerRadius = 16.dp,
-                    shadowOffset = 3.dp
+                    shadowOffset = 4.dp
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -206,6 +206,7 @@ fun OnlineLobbyScreen(
                             Text(
                                 text = if (isTamil) "நேரம் முடிவதற்குள் மீண்டும் இணையவும்" else "Tap to jump back into your active match",
                                 fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = WarmBrown
                             )
                         }
@@ -227,15 +228,19 @@ fun OnlineLobbyScreen(
                                     color = InkBrown
                                 )
                             }
-                            TextButton(
-                                onClick = {
-                                    com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, null)
-                                    rejoinableCode = null
-                                },
-                                contentPadding = PaddingValues(horizontal = 4.dp),
-                                modifier = Modifier.height(30.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White)
+                                    .border(1.dp, InkBrown.copy(alpha = 0.35f), CircleShape)
+                                    .clickable {
+                                        com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, null)
+                                        rejoinableCode = null
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text("✕", fontSize = 12.sp, fontWeight = FontWeight.Black, color = WarmBrown)
+                                Text("✕", fontSize = 12.sp, fontWeight = FontWeight.Black, color = InkBrown)
                             }
                         }
                     }

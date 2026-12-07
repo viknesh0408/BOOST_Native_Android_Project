@@ -41,14 +41,14 @@ public class RoomRestController {
 
     @GetMapping("/app-version")
     public ResponseEntity<Map<String, Object>> appVersion() {
-        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "35"));
-        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.34");
+        int latestCode = Integer.parseInt(System.getenv().getOrDefault("APP_LATEST_VERSION_CODE", "36"));
+        String latestName = System.getenv().getOrDefault("APP_LATEST_VERSION_NAME", "1.35");
         String downloadUrl = System.getenv().getOrDefault(
                 "APP_DOWNLOAD_URL",
                 "https://boost-native-android-project.onrender.com/api/download-apk");
         String releaseNotes = System.getenv().getOrDefault(
                 "APP_RELEASE_NOTES",
-                "• One-tap Rejoin Room banner in Online Lobby\n• Reconnecting indicator on player turn strip\n• First-launch Quick-Start Guide & Privacy Policy link in Settings");
+                "• Improved Rejoin Room banner contrast & visibility\n• Added Classic Cartoon Instagram Creator card (@ig_vickyftw) in Settings");
         boolean forceUpdate = Boolean.parseBoolean(System.getenv().getOrDefault("APP_FORCE_UPDATE", "false"));
 
         Map<String, Object> info = new HashMap<>();
