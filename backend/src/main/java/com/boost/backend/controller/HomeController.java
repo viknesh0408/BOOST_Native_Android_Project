@@ -174,7 +174,10 @@ public class HomeController {
                 </style>
                 <script>
                     window.onload = function() {
-                        window.location.href = "boost://join/%s";
+                        window.location.href = "intent://join/%s#Intent;scheme=boost;package=com.yuvinatech.boost;end";
+                        setTimeout(function() {
+                            window.location.href = "boost://join/%s";
+                        }, 400);
                     };
                 </script>
             </head>
@@ -183,31 +186,50 @@ public class HomeController {
                     <h1>🎮 Join Boost Room</h1>
                     <p>You're invited to play Boost Online!</p>
                     <div class="code">%s</div>
-                    <a class="btn btn-primary" href="boost://join/%s">🚀 Open in Boost App</a>
-                    <a class="btn btn-secondary" href="/api/download-apk">📲 Download Boost App (APK)</a>
+                    <a class="btn btn-primary" href="intent://join/%s#Intent;scheme=boost;package=com.yuvinatech.boost;S.browser_fallback_url=https://play.google.com/store/apps/details?id=com.yuvinatech.boost;end">🚀 Open in Boost App</a>
+                    <a class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=com.yuvinatech.boost">📲 Get Boost on Google Play</a>
                 </div>
             </body>
             </html>
-            """.formatted(safeCode, safeCode, safeCode, safeCode);
+            """.formatted(safeCode, safeCode, safeCode, safeCode, safeCode);
         return ResponseEntity.ok(joinHtml);
     }
 
     @GetMapping(value = "/.well-known/assetlinks.json", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> assetLinks() {
-        String sha256 = System.getenv().getOrDefault(
+        String rawFingerprints = System.getenv().getOrDefault(
                 "APP_SHA256_FINGERPRINT",
                 "E0:59:BE:3B:49:DC:A2:FC:E0:CF:8A:82:6A:9D:7B:9E:26:F2:B2:91:BD:68:D3:3A:36:64:3E:2E:B0:57:8A:8F"
         );
+        StringBuilder fpJson = new StringBuilder();
+        for (String fp : rawFingerprints.split(",")) {
+            String trimmed = fp.trim();
+            if (!trimmed.isEmpty()) {
+                if (fpJson.length() > 0) fpJson.append(", ");
+                fpJson.append("\"").append(trimmed).append("\"");
+            }
+        }
+        String fingerprintsArray = "[" + fpJson + "]";
         String json = """
-            [{
-              "relation": ["delegate_permission/common.handle_all_urls"],
-              "target": {
-                "namespace": "android_app",
-                "package_name": "com.boost.classic",
-                "sha256_cert_fingerprints": ["%s"]
+            [
+              {
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                  "namespace": "android_app",
+                  "package_name": "com.yuvinatech.boost",
+                  "sha256_cert_fingerprints": %s
+                }
+              },
+              {
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                  "namespace": "android_app",
+                  "package_name": "com.boost.classic",
+                  "sha256_cert_fingerprints": %s
+                }
               }
-            }]
-            """.formatted(sha256);
+            ]
+            """.formatted(fingerprintsArray, fingerprintsArray);
         return ResponseEntity.ok(json);
     }
 
