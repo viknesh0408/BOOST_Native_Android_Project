@@ -5,6 +5,7 @@ import android.content.Context
 object SettingsPrefs {
     private const val PREFS_NAME = "boost_settings_prefs"
     private const val KEY_SOUND = "sound_enabled"
+    private const val KEY_BOOST_VOICE = "boost_shout_voice"
     private const val KEY_HAPTICS = "haptics_enabled"
     private const val KEY_NOTIFICATIONS = "notifications_enabled"
     private const val KEY_REACTIONS_MUTED = "reactions_muted"
@@ -18,6 +19,14 @@ object SettingsPrefs {
 
     fun setSoundEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_SOUND, enabled).apply()
+    }
+
+    fun getBoostVoiceId(context: Context): String =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_BOOST_VOICE, "voice_1")
+            ?: "voice_1"
+
+    fun setBoostVoiceId(context: Context, voiceId: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_BOOST_VOICE, voiceId).apply()
     }
 
     fun isReactionsMuted(context: Context): Boolean =

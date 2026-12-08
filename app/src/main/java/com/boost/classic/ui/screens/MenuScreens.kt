@@ -38,6 +38,7 @@ import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.components.MatchHistoryEntry
 import com.boost.classic.ui.components.PlayerStatsPrefs
 import com.boost.classic.ui.components.SettingsPrefs
+import com.boost.classic.ui.components.SoundEffects
 import com.boost.classic.ui.components.cartoonSurface
 import com.boost.classic.ui.i18n.BoostStrings
 import com.boost.classic.ui.theme.*
@@ -873,6 +874,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
+    var selectedBoostVoice by remember { mutableStateOf(SettingsPrefs.getBoostVoiceId(context)) }
     var hapticsEnabled by remember { mutableStateOf(SettingsPrefs.isHapticsEnabled(context)) }
 
     Column(
@@ -959,6 +961,75 @@ fun SettingsScreen(
                         },
                         colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
                     )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PaperBeige),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("🎙️", fontSize = 19.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text       = if (isTamil) "BOOST கூவல் குரல்" else "Boost Shout Voice",
+                                fontWeight = FontWeight.Bold,
+                                fontSize   = 15.sp,
+                                color      = InkBrown
+                            )
+                            Text(
+                                text     = if (isTamil) "கேட்க மற்றும் தேர்ந்தெடுக்க தட்டவும்" else "Tap a voice to preview & select",
+                                fontSize = 12.sp,
+                                color    = Color.Gray
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SoundEffects.boostVoices.forEach { voice ->
+                            val isSelected = selectedBoostVoice == voice.id
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isSelected) GoldenYellow else PaperLight)
+                                    .border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = if (isSelected) InkBrown else Color.LightGray,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable {
+                                        selectedBoostVoice = voice.id
+                                        SettingsPrefs.setBoostVoiceId(context, voice.id)
+                                        SoundEffects.previewBoostVoice(context, voice.id)
+                                    }
+                                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "▶ " + (if (isTamil) voice.labelTa else voice.labelEn),
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                                    color = InkBrown,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))

@@ -4,10 +4,19 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaPlayer
+import com.boost.classic.R
 import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
+
+data class BoostVoiceOption(
+    val id: String,
+    val labelEn: String,
+    val labelTa: String,
+    val rawResId: Int
+)
 
 /**
  * Minimal, clean, apt sound effects with smooth fade-in/fade-out envelopes (no harsh noise).
@@ -15,6 +24,69 @@ import kotlin.math.sin
 object SoundEffects {
     private const val SAMPLE_RATE = 22050
     private val executor = Executors.newSingleThreadExecutor()
+    private val mediaPlayerLock = Any()
+
+    @Volatile
+    private var activeMediaPlayer: MediaPlayer? = null
+
+    val boostVoices = listOf(
+        BoostVoiceOption("voice_1", "Voice 1", "குரல் 1", R.raw.boost_voice_1),
+        BoostVoiceOption("voice_2", "Voice 2", "குரல் 2", R.raw.boost_voice_2),
+        BoostVoiceOption("voice_3", "Voice 3", "குரல் 3", R.raw.boost_voice_3),
+        BoostVoiceOption("voice_4", "Voice 4", "குரல் 4", R.raw.boost_voice_4)
+    )
+
+    private fun playRawVoice(context: Context, rawResId: Int): Boolean {
+        val appCtx = context.applicationContext
+        return try {
+            synchronized(mediaPlayerLock) {
+                try {
+                    activeMediaPlayer?.stop()
+                } catch (_: Exception) {
+                }
+                try {
+                    activeMediaPlayer?.release()
+                } catch (_: Exception) {
+                }
+                activeMediaPlayer = null
+
+                val player = MediaPlayer.create(
+                    appCtx,
+                    rawResId,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                    0
+                ) ?: return false
+
+                activeMediaPlayer = player
+                player.setOnCompletionListener { mp ->
+                    synchronized(mediaPlayerLock) {
+                        if (activeMediaPlayer === mp) activeMediaPlayer = null
+                    }
+                    try {
+                        mp.release()
+                    } catch (_: Exception) {
+                    }
+                }
+                player.setOnErrorListener { mp, _, _ ->
+                    synchronized(mediaPlayerLock) {
+                        if (activeMediaPlayer === mp) activeMediaPlayer = null
+                    }
+                    try {
+                        mp.release()
+                    } catch (_: Exception) {
+                    }
+                    true
+                }
+                player.start()
+                true
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     /** Ultra-light soft tap for menu & action buttons. */
     fun playButtonTap(context: Context) {
@@ -61,16 +133,26 @@ object SoundEffects {
         )
     }
 
-    /** Clean, minimal 3-note celebratory chime when BOOST! is shouted. */
-    fun playBoostShout(context: Context) {
+    /** Plays the player's chosen ElevenLabs "Boost!" voice when BOOST! is shouted. */
+    fun playBoostShout(context: Context, voiceId: String? = null) {
         if (!SettingsPrefs.isSoundEnabled(context)) return
-        playNotes(
-            listOf(
-                Note(freq = 523.25, durationMs = 55, volume = 0.18), // C5
-                Note(freq = 659.25, durationMs = 55, volume = 0.19), // E5
-                Note(freq = 783.99, durationMs = 140, volume = 0.22) // G5
+        val targetId = voiceId ?: SettingsPrefs.getBoostVoiceId(context)
+        val option = boostVoices.find { it.id == targetId } ?: boostVoices.first()
+        if (!playRawVoice(context, option.rawResId)) {
+            playNotes(
+                listOf(
+                    Note(freq = 523.25, durationMs = 55, volume = 0.24), // C5
+                    Note(freq = 659.25, durationMs = 55, volume = 0.26), // E5
+                    Note(freq = 783.99, durationMs = 150, volume = 0.28) // G5
+                )
             )
-        )
+        }
+    }
+
+    /** Previews an ElevenLabs "Boost!" voice in Settings. */
+    fun previewBoostVoice(context: Context, voiceId: String) {
+        val option = boostVoices.find { it.id == voiceId } ?: boostVoices.first()
+        playRawVoice(context, option.rawResId)
     }
 
     /** Soft muted thud when stacking a hand. */

@@ -79,6 +79,8 @@ fun LocalSetupScreen(
             .background(LightCream)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         // Top Bar
