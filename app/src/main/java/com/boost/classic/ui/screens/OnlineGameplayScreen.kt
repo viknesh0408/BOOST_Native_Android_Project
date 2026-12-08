@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.core.engine.Card
@@ -136,17 +137,25 @@ fun OnlineGameplayScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+            ) {
                 Text(
                     text = if (isTamil) "🌐 ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches}" else "🌐 Match ${publicState.matchNumber}/${publicState.totalMatches}",
-                    fontSize = 22.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Black,
-                    color = WarmBrown
+                    color = WarmBrown,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = if (isTamil) "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
-                    fontSize = 12.sp,
-                    color = Color.Gray
+                    fontSize = 11.sp,
+                    color = Color.Gray,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Row(
@@ -170,16 +179,26 @@ fun OnlineGameplayScreen(
                         text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (soundEnabled) InkBrown else Color.Gray
+                        color = if (soundEnabled) InkBrown else Color.Gray,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 TextButton(
                     onClick = { showLeaveConfirm = true },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.White)
                 ) {
-                    Text(if (isTamil) "வெளியேறு" else "LEAVE", color = WarmBrown, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (isTamil) "வெளியேறு" else "LEAVE",
+                        color = WarmBrown,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }

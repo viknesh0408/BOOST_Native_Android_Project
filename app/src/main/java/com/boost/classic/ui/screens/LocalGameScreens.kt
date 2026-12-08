@@ -659,16 +659,26 @@ fun LocalGameplayScreen(
                         text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (soundEnabled) InkBrown else Color.Gray
+                        color = if (soundEnabled) InkBrown else Color.Gray,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 TextButton(
                     onClick = { showExitConfirm = true },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.White)
                 ) {
-                    Text(if (isTamil) "வெளியேறு" else "EXIT", color = WarmBrown, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (isTamil) "வெளியேறு" else "EXIT",
+                        color = WarmBrown,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
