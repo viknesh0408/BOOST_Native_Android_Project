@@ -125,95 +125,111 @@ fun OnlineGameplayScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LightCream)
+                .background(Brush.verticalGradient(listOf(TableFeltTop, TableFeltDeep)))
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-        // Top Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp)
-            ) {
-                Text(
-                    text = if (isTamil) "🌐 ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches}" else "🌐 Match ${publicState.matchNumber}/${publicState.totalMatches}",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Black,
-                    color = WarmBrown,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (isTamil) "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
-                    fontSize = 11.sp,
-                    color = Color.Gray,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (soundEnabled) Color.White else Color(0xFFEEEEEE))
-                        .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable {
-                            soundEnabled = !soundEnabled
-                            com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
-                            if (soundEnabled) SoundEffects.playButtonTap(context)
-                        }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (soundEnabled) InkBrown else Color.Gray,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-                TextButton(
-                    onClick = { showLeaveConfirm = true },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White)
-                ) {
-                    Text(
-                        text = if (isTamil) "வெளியேறு" else "LEAVE",
-                        color = WarmBrown,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        LinearProgressIndicator(
-            progress = { publicState.passesCompletedInCurrentRound.toFloat() / publicState.totalPlayers },
+        // Dark Wood Top Game HUD Bar
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
-            color = GoldenYellow,
-            trackColor = PaperBorder.copy(alpha = 0.3f)
-        )
+                .shadow(4.dp, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.verticalGradient(listOf(HudWoodTop, HudWoodDeep)))
+                .border(1.5.dp, BrightGold.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    ) {
+                        Text(
+                            text = if (isTamil) "🌐 ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches}" else "🌐 MATCH ${publicState.matchNumber}/${publicState.totalMatches}",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.6.sp,
+                            color = BrightGold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isTamil) "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • அறை: ${publicState.roomCode} • ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "${BoostStrings.roundLabel(isTamil, publicState.roundNumber)} • Room ${publicState.roomCode} • Passes ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LightCream.copy(alpha = 0.8f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (soundEnabled) BrightGold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f))
+                                .border(1.dp, if (soundEnabled) BrightGold.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+                                .clickable {
+                                    soundEnabled = !soundEnabled
+                                    com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
+                                    if (soundEnabled) SoundEffects.playButtonTap(context)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                color = if (soundEnabled) BrightGold else Color.LightGray,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(ErrorRed.copy(alpha = 0.25f))
+                                .border(1.dp, ErrorRed.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                                .clickable { showLeaveConfirm = true }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isTamil) "வெளியேறு" else "LEAVE",
+                                color = Color(0xFFFFD6D3),
+                                fontWeight = FontWeight.Black,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                LinearProgressIndicator(
+                    progress = { publicState.passesCompletedInCurrentRound.toFloat() / publicState.totalPlayers },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = BrightGold,
+                    trackColor = Color.White.copy(alpha = 0.14f)
+                )
+            }
+        }
 
         Spacer(Modifier.height(10.dp))
 
@@ -258,27 +274,32 @@ fun OnlineGameplayScreen(
             },
             currentTurnIndex = publicState.currentTurnPlayerIndex,
             boostTokenHolderIndex = publicState.boostTokenHolderIndex,
-            isTamil = isTamil
+            isTamil = isTamil,
+            darkSurface = true
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
-        // Turn status banner
+        // Turn status HUD banner
         val turnPlayer = publicState.players.getOrNull(publicState.currentTurnPlayerIndex)
-        Card(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (isMyTurn) Modifier.border(2.dp, BrightGold, RoundedCornerShape(14.dp))
-                    else Modifier
-                ),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isMyTurn) GoldenYellow.copy(alpha = 0.28f) else Color.White
-            )
+                .shadow(if (isMyTurn) 6.dp else 2.dp, RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    if (isMyTurn) Brush.horizontalGradient(listOf(BrightGold, GoldenYellow))
+                    else Brush.horizontalGradient(listOf(TableFeltTray, HudWoodDeep))
+                )
+                .border(
+                    width = if (isMyTurn) 2.dp else 1.2.dp,
+                    color = if (isMyTurn) InkBrown else BrightGold.copy(alpha = 0.35f),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                .padding(horizontal = 14.dp, vertical = 11.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -287,32 +308,41 @@ fun OnlineGameplayScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isMyTurn) "👉 YOUR TURN!" else "⏳ WAITING...",
+                        text = if (isMyTurn) "⚡ YOUR TURN!" else "⏳ WAITING...",
                         fontWeight = FontWeight.Black,
-                        fontSize = 14.sp,
-                        color = if (isMyTurn) InkBrown else Color.Gray,
+                        fontSize = 13.sp,
+                        color = if (isMyTurn) InkBrown else BrightGold,
                         maxLines = 1,
                         softWrap = false
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (isMyTurn) (if (isTamil) "ஒரு சீட்டைத் தேர்வு செய்து அனுப்பவும்." else "Select one card to pass.") else (if (isTamil) "மாற்றுபவர்: ${turnPlayer?.displayName}" else "Passer: ${turnPlayer?.displayName}"),
+                        text = if (isMyTurn) (if (isTamil) "ஒரு சீட்டை அனுப்பவும்" else "Tap a slip to pass") else (if (isTamil) "மாற்றுபவர்: ${turnPlayer?.displayName}" else "Passer: ${turnPlayer?.displayName}"),
                         fontSize = 12.sp,
-                        color = InkBrown
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isMyTurn) InkBrown else LightCream.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (secondsLeft <= 15) ErrorRed.copy(alpha = 0.15f) else PaperBeige)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .background(
+                            when {
+                                secondsLeft <= 15 -> ErrorRed
+                                isMyTurn -> InkBrown
+                                else -> Color.Black.copy(alpha = 0.35f)
+                            }
+                        )
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "⏱ ${secondsLeft}s",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (secondsLeft <= 15) ErrorRed else WarmBrown,
+                        color = if (secondsLeft <= 15 || isMyTurn) Color.White else BrightGold,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -331,27 +361,48 @@ fun OnlineGameplayScreen(
 
         Spacer(Modifier.height(10.dp))
 
-        // My Secret Cards
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        // Recessed Felt Card Hand Tray
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(4.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
+                .background(TableFeltTray)
+                .border(1.5.dp, BrightGold.copy(alpha = 0.4f), RoundedCornerShape(22.dp))
+                .padding(14.dp)
         ) {
-            Column(Modifier.padding(14.dp)) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
+                        text = "🃏 " + BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
                         fontWeight = FontWeight.Black,
-                        fontSize = 17.sp,
-                        color = InkBrown
+                        fontSize = 15.sp,
+                        color = LightCream,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = if (isTamil) "இந்த சீட்டுகளை நீங்கள் மட்டுமே பார்க்க முடியும்" else "Only visible to you",
-                        fontSize = 11.sp,
-                        color = Color.Gray
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.35f))
+                            .border(1.dp, BrightGold.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = if (isTamil) "👁️ ரகசியம்" else "👁️ PRIVATE",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.5.sp,
+                            color = BrightGold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
 
                 if (isBoostTokenHolder) {

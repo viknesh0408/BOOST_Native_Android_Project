@@ -23,6 +23,13 @@ val SuccessGreen   = Color(0xFF2E7D32)
 val ErrorRed       = Color(0xFFB3261E)
 val AccentOrange   = Color(0xFFBF5700)       // For BOOST shout highlight
 
+// ── Game Table Arena Palette ──────────────────────────────────────────────────
+val TableFeltTop   = Color(0xFF1A4733)       // Rich emerald card-table felt
+val TableFeltDeep  = Color(0xFF0E291D)       // Deep felt vignette bottom
+val TableFeltTray  = Color(0xFF103022)       // Recessed hand card tray
+val HudWoodTop     = Color(0xFF2E1709)       // Dark wood top HUD bar
+val HudWoodDeep    = Color(0xFF1D0D04)       // Deep espresso HUD edge
+
 // ── Gradient Helpers ──────────────────────────────────────────────────────────
 // Use in Brush.verticalGradient / linearGradient at the call site
 

@@ -820,6 +820,7 @@ fun PlayerTurnStrip(
     currentTurnIndex: Int,
     boostTokenHolderIndex: Int,
     isTamil: Boolean = false,
+    darkSurface: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (players.isEmpty()) return
@@ -844,11 +845,11 @@ fun PlayerTurnStrip(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = if (isTamil) "ஆட்டக்காரர்கள் வரிசை" else "PLAYERS TURN ORDER",
+            text = if (isTamil) "ஆட்டக்காரர்கள் வரிசை" else "PLAYERS AT TABLE",
             fontSize = 10.sp,
             fontWeight = FontWeight.Black,
-            letterSpacing = 1.sp,
-            color = WarmBrown.copy(alpha = 0.7f),
+            letterSpacing = 1.1.sp,
+            color = if (darkSurface) BrightGold.copy(alpha = 0.9f) else WarmBrown.copy(alpha = 0.7f),
             modifier = Modifier.padding(bottom = 6.dp)
         )
         LazyRow(
@@ -882,6 +883,7 @@ fun PlayerTurnStrip(
                             color = when {
                                 isPlaying -> activeBorderColor
                                 !player.isConnected -> Color.Gray.copy(alpha = 0.45f)
+                                darkSurface -> BrightGold.copy(alpha = 0.35f)
                                 else -> InkBrown.copy(alpha = 0.7f)
                             },
                             shape = RoundedCornerShape(14.dp)

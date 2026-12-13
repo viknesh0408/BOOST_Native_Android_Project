@@ -262,7 +262,8 @@ fun MainAppNavHost(
     // Dynamically adjust status bar & navigation bar icon colors for every screen
     val view = LocalView.current
     val isFullDarkScreen = currentRoute == ScreenRoute.SPLASH ||
-        (currentRoute == ScreenRoute.LOCAL_GAMEPLAY && localGameState?.phase == GamePhase.HANDOFF_PRIVACY)
+        currentRoute == ScreenRoute.LOCAL_GAMEPLAY ||
+        currentRoute == ScreenRoute.ONLINE_GAMEPLAY
     val isDarkHeaderScreen = isFullDarkScreen ||
         currentRoute == ScreenRoute.MENU ||
         currentRoute == ScreenRoute.PROFILE ||

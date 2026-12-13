@@ -598,105 +598,133 @@ fun LocalGameplayScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightCream)
+            .background(Brush.verticalGradient(listOf(TableFeltTop, TableFeltDeep)))
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        // Top Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // Dark Wood Top Game HUD Bar
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(4.dp, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.verticalGradient(listOf(HudWoodTop, HudWoodDeep)))
+                .border(1.5.dp, BrightGold.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Column {
-                if (tournamentState.totalMatches > 1) {
-                    Text(
-                        text = "🏆 " + BoostStrings.matchProgress(isTamil, tournamentState.currentMatchNumber, tournamentState.totalMatches),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black,
-                        color = WarmBrown
-                    )
-                    Text(
-                        text = if (isTamil) "${BoostStrings.roundLabel(isTamil, state.roundNumber)} • சுற்றில்: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}" else "${BoostStrings.roundLabel(isTamil, state.roundNumber)} • Passes: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}",
-                        fontSize = 12.sp,
-                        color = Color.Gray
-                    )
-                } else {
-                    Text(
-                        text = BoostStrings.roundLabel(isTamil, state.roundNumber),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black,
-                        color = WarmBrown
-                    )
-                    Text(
-                        text = if (isTamil) "சுற்று முன்னேற்றம்: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}" else "Passes in Round: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}",
-                        fontSize = 12.sp,
-                        color = Color.Gray
-                    )
-                }
-            }
-            var soundEnabled by remember { mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.isSoundEnabled(context)) }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (soundEnabled) Color.White else Color(0xFFEEEEEE))
-                        .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable {
-                            soundEnabled = !soundEnabled
-                            com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
-                            if (soundEnabled) SoundEffects.playButtonTap(context)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    ) {
+                        if (tournamentState.totalMatches > 1) {
+                            Text(
+                                text = "🏆 " + BoostStrings.matchProgress(isTamil, tournamentState.currentMatchNumber, tournamentState.totalMatches),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black,
+                                color = BrightGold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isTamil) "${BoostStrings.roundLabel(isTamil, state.roundNumber)} • சுற்றில்: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}" else "${BoostStrings.roundLabel(isTamil, state.roundNumber)} • Passes: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LightCream.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(
+                                text = "⚡ " + BoostStrings.roundLabel(isTamil, state.roundNumber).uppercase(),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black,
+                                color = BrightGold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isTamil) "சுற்று முன்னேற்றம்: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}" else "Passes in Round: ${state.passesCompletedInCurrentRound}/${state.totalPlayers}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LightCream.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (soundEnabled) InkBrown else Color.Gray,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    }
+                    var soundEnabled by remember { mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.isSoundEnabled(context)) }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (soundEnabled) BrightGold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f))
+                                .border(1.dp, if (soundEnabled) BrightGold.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+                                .clickable {
+                                    soundEnabled = !soundEnabled
+                                    com.boost.classic.ui.components.SettingsPrefs.setSoundEnabled(context, soundEnabled)
+                                    if (soundEnabled) SoundEffects.playButtonTap(context)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (soundEnabled) "🎵 SFX" else "🔇 SFX",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                color = if (soundEnabled) BrightGold else Color.LightGray,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(ErrorRed.copy(alpha = 0.25f))
+                                .border(1.dp, ErrorRed.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                                .clickable { showExitConfirm = true }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isTamil) "வெளியேறு" else "EXIT",
+                                color = Color(0xFFFFD6D3),
+                                fontWeight = FontWeight.Black,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
                 }
-                TextButton(
-                    onClick = { showExitConfirm = true },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+
+                Spacer(Modifier.height(8.dp))
+
+                // Round pass progress bar
+                LinearProgressIndicator(
+                    progress = { state.passesCompletedInCurrentRound.toFloat() / state.totalPlayers },
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White)
-                ) {
-                    Text(
-                        text = if (isTamil) "வெளியேறு" else "EXIT",
-                        color = WarmBrown,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = BrightGold,
+                    trackColor = Color.White.copy(alpha = 0.14f)
+                )
             }
         }
 
-        Spacer(Modifier.height(8.dp))
-
-        // Round pass progress bar
-        LinearProgressIndicator(
-            progress = { state.passesCompletedInCurrentRound.toFloat() / state.totalPlayers },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
-            color = GoldenYellow,
-            trackColor = PaperBorder.copy(alpha = 0.3f)
-        )
-
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
         // Rotating BOOST Token Card
         BoostTokenBadge(
@@ -706,7 +734,7 @@ fun LocalGameplayScreen(
             isLocked = state.isBoostTokenLocked()
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         // Active Players Turn Strip
         PlayerTurnStrip(
@@ -719,48 +747,59 @@ fun LocalGameplayScreen(
             },
             currentTurnIndex = state.currentTurnPlayerIndex,
             boostTokenHolderIndex = state.boostTokenHolderIndex,
-            isTamil = isTamil
+            isTamil = isTamil,
+            darkSurface = true
         )
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
-        // Player's Secret Cards Section
-        CartoonCard(
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.White,
-            cornerRadius = 20.dp
+        // Recessed Felt Card Hand Tray
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(4.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
+                .background(TableFeltTray)
+                .border(1.5.dp, BrightGold.copy(alpha = 0.4f), RoundedCornerShape(22.dp))
+                .padding(14.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = BoostStrings.privateCardsTitle(isTamil, currentPlayer.name),
-                        fontWeight = FontWeight.Black,
-                        fontSize = 17.sp,
-                        color = InkBrown
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = BoostStrings.selectCardToPass(isTamil),
-                        fontSize = 12.sp,
-                        color = Color.Gray
-                    )
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = "🃏 " + BoostStrings.privateCardsTitle(isTamil, currentPlayer.name),
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp,
+                            color = LightCream,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = BoostStrings.selectCardToPass(isTamil),
+                            fontSize = 11.sp,
+                            color = BrightGold.copy(alpha = 0.85f)
+                        )
+                    }
 
                     if (isBoostTokenHolder) {
-                        Spacer(Modifier.height(8.dp))
                         val isLocked = state.isBoostTokenLocked()
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isLocked) Color(0xFFF0EAE1) else GoldenYellow.copy(alpha = 0.22f))
-                                .border(1.dp, if (isLocked) Color.LightGray else GoldenYellow, RoundedCornerShape(8.dp))
+                                .background(if (isLocked) Color.Black.copy(alpha = 0.35f) else BrightGold.copy(alpha = 0.22f))
+                                .border(1.dp, if (isLocked) Color.White.copy(alpha = 0.25f) else BrightGold, RoundedCornerShape(8.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "☕ " + (if (isTamil) "BOOST டோக்கன்" else "BOOST TOKEN") +
-                                        " • " + (if (isLocked) (if (isTamil) "🔒 பூட்டப்பட்டது" else "🔒 LOCKED") else (if (isTamil) "🔓 திறக்கப்பட்டது" else "🔓 UNLOCKED")),
+                                text = "☕ " + (if (isLocked) (if (isTamil) "🔒 பூட்டு" else "🔒 LOCKED") else (if (isTamil) "🔓 திறப்பு" else "🔓 UNLOCKED")),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
-                                color = if (isLocked) Color.Gray else InkBrown,
+                                color = if (isLocked) Color.LightGray else BrightGold,
                                 maxLines = 1,
                                 softWrap = false
                             )
