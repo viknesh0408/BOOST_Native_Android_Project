@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,14 +23,18 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.data.network.PublicPlayer
+import com.boost.classic.ui.components.BoostAvatars
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.ConfirmLeaveDialog
@@ -69,6 +74,7 @@ fun OnlineLobbyScreen(
     var isServerConnected by remember { mutableStateOf(false) }
     var joinCodeInput by remember { mutableStateOf("") }
     var customActorsText by remember { mutableStateOf("") }
+    var selectedPackId by remember { mutableStateOf("kollywood") }
     var showCustomActors by remember { mutableStateOf(false) }
     var isPublicRoom by remember { mutableStateOf(false) }
     var publicRoomName by remember { mutableStateOf("") }
@@ -112,25 +118,58 @@ fun OnlineLobbyScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(
-                onClick = {
-                    if (roomCode != null) {
-                        showLeaveConfirm = true
-                    } else {
-                        viewModel.leaveRoom()
-                        onBack()
-                    }
-                },
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+            Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(Color.White)
+                    .border(1.5.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                    .clickable {
+                        if (roomCode != null) {
+                            showLeaveConfirm = true
+                        } else {
+                            viewModel.leaveRoom()
+                            onBack()
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "← " + if (isTamil) "முதன்மைப் பக்கம்" else "HOME",
+                    text = "← " + if (isTamil) "முகப்பு" else "HOME",
                     color = WarmBrown,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Black,
                     fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            Text(
+                text = if (roomCode == null) {
+                    if (isTamil) "🌐 ஆன்லைன் ஆட்டம்" else "🌐 Online Match"
+                } else {
+                    if (isTamil) "🎮 அறை: $roomCode" else "🎮 Room: $roomCode"
+                },
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                color = InkBrown,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PaperBeige)
+                    .border(1.dp, PaperBorder, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "3–10",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = WarmBrown,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -148,6 +187,23 @@ fun OnlineLobbyScreen(
         if (roomCode == null) {
             var rejoinableCode by remember {
                 mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.getLastRoomCode(context))
+            }
+            LaunchedEffect(errorMessage) {
+                val lower = errorMessage?.lowercase() ?: return@LaunchedEffect
+                if (lower.contains("host left") || lower.contains("removed") || lower.contains("expired") ||
+                    lower.contains("not found") || lower.contains("closed") || lower.contains("404") || lower.contains("410")
+                ) {
+                    com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, null)
+                    rejoinableCode = null
+                }
+            }
+            LaunchedEffect(rejoinableCode, isServerConnected) {
+                val code = rejoinableCode ?: return@LaunchedEffect
+                if (!isServerConnected) return@LaunchedEffect
+                if (!viewModel.isRoomStillOpen(code)) {
+                    com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, null)
+                    rejoinableCode = null
+                }
             }
             if (rejoinableCode != null) {
                 CartoonCard(
@@ -216,124 +272,150 @@ fun OnlineLobbyScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            // Not in room yet -> Create or Join
+            // Card 1: Player Identity + Cartoon Avatar Picker
+            var selectedAvatarId by remember {
+                mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.getAvatarId(context))
+            }
             CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = Color.White,
-                cornerRadius = 20.dp
+                borderColor = InkBrown,
+                cornerRadius = 18.dp,
+                shadowOffset = 3.dp
             ) {
-                Column(Modifier.padding(20.dp)) {
-                    Text(
-                        text = if (isTamil) "உங்கள் பெயர்" else "Your Display Name",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = WarmBrown
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = displayName,
-                        onValueChange = { 
-                            displayName = it
-                            prefs.edit().putString("display_name", it).apply()
-                        },
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    Spacer(Modifier.height(10.dp))
-
-                    TextButton(
-                        onClick = { showCustomActors = !showCustomActors },
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = (if (showCustomActors) "▼ " else "▶ ") +
-                                (if (isTamil) "விருப்ப நடிகர்கள் (Custom Actors)" else "Custom Actors (Optional)"),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = WarmBrown
+                        Image(
+                            painter = painterResource(id = BoostAvatars.drawableForId(selectedAvatarId)),
+                            contentDescription = displayName,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFFF4D6))
+                                .border(2.5.dp, InkBrown, CircleShape)
                         )
-                    }
-
-                    if (showCustomActors) {
-                        val savedPacks = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getCustomSlipPacks(context) }
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            com.boost.classic.ui.components.ActorThemePacks.packs.forEach { pack ->
-                                OutlinedButton(
-                                    onClick = { customActorsText = pack.actors.joinToString("\n") },
-                                    modifier = Modifier.weight(1f).height(32.dp),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text(
-                                        text = "${pack.icon} ${if (isTamil) pack.titleTa else pack.titleEn}",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = WarmBrown,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isTamil) "உங்கள் பெயர்" else "Your Display Name",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = WarmBrown
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            OutlinedTextField(
+                                value = displayName,
+                                onValueChange = {
+                                    displayName = it
+                                    prefs.edit().putString("display_name", it).apply()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp)
+                            )
                         }
-                        if (savedPacks.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 6.dp)
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                savedPacks.forEach { pack ->
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(PaperBeige)
-                                            .border(1.dp, InkBrown.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                                            .clickable { customActorsText = pack.actors.joinToString("\n") }
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = "⭐ ${pack.name}",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = InkBrown
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        OutlinedTextField(
-                            value = customActorsText,
-                            onValueChange = { customActorsText = it },
-                            modifier = Modifier.fillMaxWidth().height(92.dp),
-                            placeholder = { Text(if (isTamil) "வரிக்கு ஒரு பெயர் (Ajith, Vijay...)" else "1 actor per line (e.g. Ajith, Vijay...)", fontSize = 12.sp) },
-                            shape = RoundedCornerShape(12.dp)
-                        )
                     }
-
                     Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BoostAvatars.all.forEach { avatar ->
+                            val isSelected = selectedAvatarId == avatar.id
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isSelected) BrightGold.copy(alpha = 0.35f) else PaperLight)
+                                    .border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = if (isSelected) InkBrown else PaperBorder,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable {
+                                        selectedAvatarId = avatar.id
+                                        com.boost.classic.ui.components.SettingsPrefs.setAvatarId(context, avatar.id)
+                                    }
+                                    .padding(vertical = 6.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = avatar.drawableResId),
+                                    contentDescription = avatar.labelEn,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .border(1.5.dp, InkBrown, CircleShape)
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = if (isTamil) avatar.labelTa else avatar.labelEn,
+                                    fontSize = 9.sp,
+                                    fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                                    color = InkBrown,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
+            Spacer(Modifier.height(12.dp))
+
+            // Card 2: Host a Match (Create Online Room)
+            CartoonCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = Color.White,
+                borderColor = InkBrown,
+                cornerRadius = 18.dp,
+                shadowOffset = 3.dp
+            ) {
+                Column(Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (isTamil) "🏆 மொத்த ஆட்டங்கள்" else "🏆 Number of Matches",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = WarmBrown
+                            text = if (isTamil) "🏠 புதிய அறை உருவாக்கு" else "🏠 Host a Match",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp,
+                            color = InkBrown
                         )
-                        Text(
-                            text = if (isTamil) "$selectedMatchCount ஆட்டங்கள்" else "$selectedMatchCount Matches",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = GoldenYellow
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(PaperLight)
+                                .border(1.dp, PaperBorder, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = if (isTamil) "$selectedMatchCount ஆட்டங்கள்" else "$selectedMatchCount Matches",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                color = WarmBrown
+                            )
+                        }
                     }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text(
+                        text = if (isTamil) "🏆 மொத்த ஆட்டங்கள்" else "🏆 Number of Matches",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = WarmBrown
+                    )
                     Spacer(Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -362,19 +444,30 @@ fun OnlineLobbyScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LightCream)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (isTamil) "🌐 பொது அறை (எவரும் இணையலாம்)" else "🌐 Public Room (Open Match)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = WarmBrown
-                        )
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = if (isTamil) "🌐 பொது அறை (Public)" else "🌐 Public Room (Open Match)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkBrown
+                            )
+                            Text(
+                                text = if (isTamil) "யார் வேண்டுமானாலும் இணையலாம்" else "Visible in Open Public Rooms list",
+                                fontSize = 10.sp,
+                                color = Color.Gray
+                            )
+                        }
                         Switch(
                             checked = isPublicRoom,
                             onCheckedChange = { isPublicRoom = it }
@@ -382,13 +475,122 @@ fun OnlineLobbyScreen(
                     }
 
                     if (isPublicRoom) {
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
                             value = publicRoomName,
                             onValueChange = { if (it.length <= 28) publicRoomName = it },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(if (isTamil) "அறையின் பெயர் (எ.கா. Chennai Boys)" else "Room Name (e.g. Chennai Boys)", fontSize = 12.sp) },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    val savedPacks = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getCustomSlipPacks(context) }
+                    Text(
+                        text = if (isTamil) "🎭 சீட்டு தொகுப்பு (Slip Pack)" else "🎭 Slip Pack (Theme)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = WarmBrown
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        com.boost.classic.ui.components.ActorThemePacks.packs.forEach { pack ->
+                            val isPackSelected = selectedPackId == pack.id && !showCustomActors
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isPackSelected) GoldenYellow else PaperLight)
+                                    .border(
+                                        width = if (isPackSelected) 2.dp else 1.dp,
+                                        color = if (isPackSelected) InkBrown else PaperBorder,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable {
+                                        selectedPackId = pack.id
+                                        showCustomActors = false
+                                        customActorsText = pack.actors.joinToString("\n")
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = "${pack.icon} ${if (isTamil) pack.titleTa else pack.titleEn}",
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isPackSelected) FontWeight.Black else FontWeight.Bold,
+                                    color = InkBrown,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                        savedPacks.forEach { saved ->
+                            val isSavedSelected = selectedPackId == "saved_${saved.name}" && !showCustomActors
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isSavedSelected) GoldenYellow else PaperBeige)
+                                    .border(
+                                        width = if (isSavedSelected) 2.dp else 1.dp,
+                                        color = if (isSavedSelected) InkBrown else PaperBorder,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable {
+                                        selectedPackId = "saved_${saved.name}"
+                                        showCustomActors = false
+                                        customActorsText = saved.actors.joinToString("\n")
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = "⭐ ${saved.name}",
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSavedSelected) FontWeight.Black else FontWeight.Bold,
+                                    color = InkBrown,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (showCustomActors) GoldenYellow else Color.White)
+                                .border(
+                                    width = if (showCustomActors) 2.dp else 1.dp,
+                                    color = if (showCustomActors) InkBrown else WarmBrown.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable {
+                                    showCustomActors = !showCustomActors
+                                    if (showCustomActors) selectedPackId = "custom"
+                                }
+                                .padding(horizontal = 10.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = "✏️ " + if (isTamil) "தனிப்பயன்" else "Custom",
+                                fontSize = 11.sp,
+                                fontWeight = if (showCustomActors) FontWeight.Black else FontWeight.Bold,
+                                color = InkBrown,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    if (showCustomActors) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = customActorsText,
+                            onValueChange = { customActorsText = it },
+                            modifier = Modifier.fillMaxWidth().height(92.dp),
+                            placeholder = { Text(if (isTamil) "வரிக்கு ஒரு பெயர் (Apple, Dhoni, Vijay...)" else "1 name per line (e.g. Apple, Dhoni, Vijay...)", fontSize = 12.sp) },
                             shape = RoundedCornerShape(12.dp)
                         )
                     }
@@ -408,58 +610,72 @@ fun OnlineLobbyScreen(
                         enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = WarmBrown,
-                        height = 52.dp
+                        contentColor = Color.White,
+                        height = 50.dp
                     ) {
                         Text(
                             text = if (isLoading) {
-                                if (isTamil) "தயவுசெய்து காத்திருக்கவும்..." else "Please wait..."
+                                if (isTamil) "தயவுசெய்து காத்திருக்கவும்..." else "Creating Room..."
                             } else {
-                                if (isTamil) "புதிய அறை உருவாக்கு (CREATE ROOM)" else "Create Online Room"
+                                if (isTamil) "புதிய அறை உருவாக்கு" else "Create Online Room"
                             },
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Black,
                             fontSize = 15.sp
                         )
                     }
+                }
+            }
 
-                    Spacer(Modifier.height(18.dp))
-                    HorizontalDivider()
-                    Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
 
+            // Card 3: Join Existing Room + Open Public Rooms
+            CartoonCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = Color.White,
+                borderColor = InkBrown,
+                cornerRadius = 18.dp,
+                shadowOffset = 3.dp
+            ) {
+                Column(Modifier.padding(16.dp)) {
                     Text(
-                        text = if (isTamil) "அல்லது அறை குறியீட்டுடன் இணையவும்" else "Or Join Existing Room",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = WarmBrown
+                        text = if (isTamil) "🔑 அறை குறியீட்டுடன் இணை" else "🔑 Join Existing Room",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp,
+                        color = InkBrown
                     )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = joinCodeInput,
-                        onValueChange = { if (it.length <= 6) joinCodeInput = it.uppercase() },
+                    Spacer(Modifier.height(8.dp))
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("e.g. B7X2K9") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(
-                        onClick = { viewModel.joinRoom(joinCodeInput, displayName) },
-                        enabled = joinCodeInput.length == 6 && !isLoading,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = if (isTamil) "அறையில் இணை (JOIN ROOM)" else "Join Room",
-                            fontWeight = FontWeight.Bold,
-                            color = WarmBrown,
-                            fontSize = 15.sp
+                        OutlinedTextField(
+                            value = joinCodeInput,
+                            onValueChange = { if (it.length <= 6) joinCodeInput = it.uppercase() },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("e.g. B7X2K9") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
                         )
+                        CartoonButton(
+                            onClick = { viewModel.joinRoom(joinCodeInput, displayName) },
+                            enabled = joinCodeInput.length == 6 && !isLoading,
+                            modifier = Modifier.width(104.dp),
+                            containerColor = GoldenYellow,
+                            contentColor = InkBrown,
+                            height = 54.dp
+                        ) {
+                            Text(
+                                text = if (isTamil) "இணை" else "JOIN",
+                                fontWeight = FontWeight.Black,
+                                fontSize = 14.sp
+                            )
+                        }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                     HorizontalDivider()
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -472,14 +688,24 @@ fun OnlineLobbyScreen(
                             fontSize = 13.sp,
                             color = InkBrown
                         )
-                        TextButton(
-                            onClick = { viewModel.refreshPublicRooms() },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier.height(28.dp)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(PaperLight)
+                                .border(1.dp, PaperBorder, RoundedCornerShape(8.dp))
+                                .clickable { viewModel.refreshPublicRooms() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text(if (isTamil) "↻ புதுப்பி" else "↻ Refresh", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmBrown)
+                            Text(
+                                text = if (isTamil) "↻ புதுப்பி" else "↻ Refresh",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = WarmBrown
+                            )
                         }
                     }
+
+                    Spacer(Modifier.height(6.dp))
 
                     if (publicRooms.isEmpty()) {
                         Text(
@@ -488,7 +714,6 @@ fun OnlineLobbyScreen(
                             color = Color.Gray
                         )
                     } else {
-                        Spacer(Modifier.height(6.dp))
                         publicRooms.forEach { pub ->
                             Row(
                                 modifier = Modifier
@@ -521,48 +746,6 @@ fun OnlineLobbyScreen(
                                     modifier = Modifier.height(34.dp)
                                 ) {
                                     Text(if (isTamil) "இணை" else "JOIN", fontSize = 11.sp, fontWeight = FontWeight.Black, color = InkBrown)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            val recentPlayers = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getRecentPlayers(context) }
-            if (recentPlayers.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(
-                            text = if (isTamil) "👥 சமீபத்தில் ஆடியவர்கள்" else "👥 Recent Online Players",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 13.sp,
-                            color = WarmBrown
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            recentPlayers.forEach { name ->
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(PaperLight)
-                                        .border(1.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = "👤 $name",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = InkBrown
-                                    )
                                 }
                             }
                         }

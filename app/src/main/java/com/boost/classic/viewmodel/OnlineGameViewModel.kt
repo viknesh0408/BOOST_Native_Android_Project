@@ -554,6 +554,12 @@ class OnlineGameViewModel(
         }
     }
 
+    suspend fun isRoomStillOpen(code: String): Boolean {
+        val result = apiClient.getRoomStatus(code)
+        val state = result.getOrNull() ?: return false
+        return state.closeReason.isNullOrBlank() && state.players.isNotEmpty()
+    }
+
     private fun handleKickedFromRoom(reason: String) {
         heartbeatJob?.cancel()
         heartbeatJob = null

@@ -22,6 +22,17 @@ object ActorThemePacks {
             )
         ),
         ActorThemePack(
+            id = "actress",
+            titleEn = "Actress",
+            titleTa = "நடிகைகள்",
+            icon = "💃",
+            actors = listOf(
+                "Nayanthara", "Trisha", "Samantha", "Sai Pallavi",
+                "Keerthy Suresh", "Jyothika", "Tamannaah", "Shruti Haasan",
+                "Anushka", "Kajal"
+            )
+        ),
+        ActorThemePack(
             id = "cricket",
             titleEn = "Cricket",
             titleTa = "கிரிக்கெட்",
@@ -41,6 +52,17 @@ object ActorThemePacks {
                 "Doraemon", "Shinchan", "Chhota Bheem", "Ben 10",
                 "Pikachu", "Tom", "Jerry", "Naruto",
                 "Goku", "Mickey"
+            )
+        ),
+        ActorThemePack(
+            id = "fruits",
+            titleEn = "Fruits",
+            titleTa = "பழங்கள்",
+            icon = "🍎",
+            actors = listOf(
+                "Apple", "Mango", "Banana", "Orange",
+                "Grapes", "Pineapple", "Watermelon", "Strawberry",
+                "Papaya", "Guava"
             )
         )
     )

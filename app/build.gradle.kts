@@ -21,8 +21,8 @@ android {
         applicationId = "com.yuvinatech.boost"
         minSdk = 24
         targetSdk = 36
-        versionCode = 43
-        versionName = "1.42"
+        versionCode = 47
+        versionName = "1.46"
     }
     signingConfigs {
         create("release") {

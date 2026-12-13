@@ -2,6 +2,7 @@ package com.boost.classic.ui.screens
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,12 +27,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.ui.components.AppBuildInfo
+import com.boost.classic.ui.components.BoostAvatars
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.ConfirmLeaveDialog
@@ -1273,6 +1277,7 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     var selectedAvatar by remember { mutableStateOf(PlayerStatsPrefs.getAvatar(context)) }
+    var selectedAvatarId by remember { mutableStateOf(SettingsPrefs.getAvatarId(context)) }
     var displayName by remember { mutableStateOf(PlayerStatsPrefs.getDisplayName(context)) }
     var stats by remember { mutableStateOf(PlayerStatsPrefs.getStats(context)) }
     val historyCount = remember { PlayerStatsPrefs.getMatchHistory(context).size }
@@ -1319,16 +1324,17 @@ fun ProfileScreen(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Box(
+            Image(
+                painter = painterResource(id = BoostAvatars.drawableForId(selectedAvatarId)),
+                contentDescription = displayName,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(78.dp)
+                    .size(86.dp)
+                    .shadow(6.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(BrightGold, GoldenYellow)))
-                    .border(3.dp, InkBrown, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = selectedAvatar, fontSize = 40.sp)
-            }
+                    .background(Color(0xFFFFF4D6))
+                    .border(3.dp, BrightGold, CircleShape)
+            )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = displayName.ifBlank { "Player 1" },
@@ -1366,22 +1372,37 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    PlayerStatsPrefs.avatarOptions.forEach { avatar ->
-                        val isSelected = avatar == selectedAvatar
-                        Box(
+                    BoostAvatars.all.forEach { avatar ->
+                        val isSelected = avatar.id == selectedAvatarId
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (isSelected) BrightGold else PaperLight)
-                                .border(if (isSelected) 2.5.dp else 1.5.dp, InkBrown, RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isSelected) BrightGold.copy(alpha = 0.4f) else PaperLight)
+                                .border(if (isSelected) 2.5.dp else 1.5.dp, InkBrown, RoundedCornerShape(14.dp))
                                 .clickable {
-                                    selectedAvatar = avatar
-                                    PlayerStatsPrefs.setAvatar(context, avatar)
-                                },
-                            contentAlignment = Alignment.Center
+                                    selectedAvatarId = avatar.id
+                                    SettingsPrefs.setAvatarId(context, avatar.id)
+                                }
+                                .padding(vertical = 8.dp)
                         ) {
-                            Text(text = avatar, fontSize = 22.sp)
+                            Image(
+                                painter = painterResource(id = avatar.drawableResId),
+                                contentDescription = avatar.labelEn,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .border(2.dp, InkBrown, CircleShape)
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (isTamil) avatar.labelTa else avatar.labelEn,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
+                                color = InkBrown
+                            )
                         }
                     }
                 }

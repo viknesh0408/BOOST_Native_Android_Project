@@ -3,6 +3,8 @@ package com.boost.classic.ui.components
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,9 +29,21 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
+import com.boost.classic.R
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -519,13 +533,14 @@ fun BoostTokenInHandCard(
     isTamil: Boolean = false,
     isSelectable: Boolean = true,
     isLocked: Boolean = roundNumber <= 1,
+    compact: Boolean = false,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "handTokenPulse")
     val pulseScale by infiniteTransition.animateFloat(
-        initialValue = if (isSelected) 1.02f else 0.95f,
-        targetValue = if (isSelected) 1.09f else 1.04f,
+        initialValue = if (isSelected) 1.03f else 0.96f,
+        targetValue = if (isSelected) 1.10f else 1.04f,
         animationSpec = infiniteRepeatable(
             animation = tween(1000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -549,14 +564,14 @@ fun BoostTokenInHandCard(
         targetValue = when {
             isLocked -> 2.dp
             isSelected -> 10.dp
-            else -> 6.dp
+            else -> 5.dp
         },
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "tokenElevation"
     )
     val borderColor by animateColorAsState(
         targetValue = when {
-            isLocked -> Color.Gray.copy(alpha = 0.5f)
+            isLocked -> Color.Gray.copy(alpha = 0.55f)
             isSelected -> BrightGold
             else -> unlockedGlowColor
         },
@@ -564,17 +579,20 @@ fun BoostTokenInHandCard(
         label = "tokenBorder"
     )
 
+    val cardHeight = if (compact) 130.dp else 140.dp
+    val hPadding = if (compact) 6.dp else 8.dp
+
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .shadow(elevation, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
+            .height(cardHeight)
+            .shadow(elevation, CutPaperSlipShape)
+            .clip(CutPaperSlipShape)
             .background(
-                Brush.horizontalGradient(
+                Brush.verticalGradient(
                     if (isLocked) listOf(
                         Color(0xFFF7F2E7),
                         Color(0xFFEFE8D8),
-                        Color(0xFFE6DDC8)
+                        Color(0xFFE2D7C0)
                     ) else if (isSelected) listOf(
                         Color(0xFFFFFDE7),
                         Color(0xFFFFE082),
@@ -587,41 +605,37 @@ fun BoostTokenInHandCard(
                 )
             )
             .border(
-                width = if (!isLocked) 2.5.dp else 1.5.dp,
+                width = if (isSelected) 3.dp else if (!isLocked) 2.2.dp else 1.6.dp,
                 color = borderColor,
-                shape = RoundedCornerShape(14.dp)
+                shape = CutPaperSlipShape
             )
             .clickable(enabled = effectivelySelectable) { onClick() }
-            .padding(horizontal = 12.dp, vertical = 9.dp)
+            .padding(horizontal = hPadding, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Horizontal fold crease line simulating authentic paper slip
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color(0xFFC49000).copy(alpha = 0.4f), Color.Transparent)
-                    )
-                )
-                .align(Alignment.Center)
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxSize()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
+            Text(
+                text = "TOKEN",
+                fontSize = if (compact) 7.sp else 8.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.sp,
+                color = WarmBrown.copy(alpha = 0.65f),
+                maxLines = 1,
+                softWrap = false
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Coffee Cup glowing badge
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .scale(pulseScale)
+                        .size(if (compact) 34.dp else 38.dp)
+                        .scale(if (isLocked) 1f else pulseScale)
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
@@ -635,74 +649,43 @@ fun BoostTokenInHandCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("☕", fontSize = 19.sp)
+                    Text("☕", fontSize = if (compact) 16.sp else 18.sp)
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isTamil) "☕ BOOST டோக்கன்" else "☕ BOOST TOKEN",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.5.sp,
-                        color = if (isLocked) Color.DarkGray else InkBrown,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (isSelected && !isLocked) {
-                        Text(
-                            text = if (isTamil) "✓ அனுப்ப தேர்வு!" else "✓ SELECTED TO PASS",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = WarmBrown
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = when {
-                            isLocked ->
-                                if (isTamil) "🔒 முதல் சுற்றில் பூட்டப்பட்டது • அடுத்த சுற்றில் அனுப்பலாம்"
-                                else "🔒 Locked for your 1st round • Passable next round"
-                            isSelected ->
-                                if (isTamil) "✓ அடுத்தவருக்கு அனுப்பப்படும்"
-                                else "✓ Will be passed to next player"
-                            else ->
-                                if (isTamil) "🔓 திறக்கப்பட்டது! தட்டினால் அனுப்பலாம்"
-                                else "🔓 Unlocked! Tap to select & pass"
-                        },
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isLocked) Color.Gray else if (isSelected) InkBrown else WarmBrown.copy(alpha = 0.85f)
-                    )
-                }
+                Text(
+                    text = if (isTamil) "டோக்கன்" else "BOOST",
+                    fontSize = if (compact) 10.sp else 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = if (isLocked) Color.DarkGray else InkBrown,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
 
-            Spacer(Modifier.width(8.dp))
-
-            // Selection toggle pill
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(
                         when {
                             isLocked -> Color(0xFFEEEEEE)
                             isSelected -> BrightGold
-                            else -> Color.White.copy(alpha = 0.7f)
+                            else -> Color.White.copy(alpha = 0.8f)
                         }
                     )
                     .border(
                         1.dp,
                         if (isLocked) Color.LightGray else if (isSelected) WarmBrown else GoldenYellow,
-                        RoundedCornerShape(8.dp)
+                        RoundedCornerShape(6.dp)
                     )
-                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                    .padding(horizontal = 5.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = when {
-                        isLocked -> "🔒 " + if (isTamil) "பூட்டப்பட்டது" else "LOCKED"
+                        isLocked -> "🔒 " + if (isTamil) "பூட்டு" else "LOCKED"
                         isSelected -> "✓ " + if (isTamil) "அனுப்பு" else "PASS"
-                        else -> "✋ " + if (isTamil) "கைவசம்" else "HOLD"
+                        else -> "🔓 " + if (isTamil) "தயார்" else "READY"
                     },
-                    fontSize = 10.sp,
+                    fontSize = if (compact) 8.sp else 9.sp,
                     fontWeight = FontWeight.Black,
                     color = if (isLocked) Color.Gray else if (isSelected) InkBrown else WarmBrown,
                     maxLines = 1,
@@ -805,8 +788,31 @@ fun HandStackPileView(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Active Player Turn Strip (Highlights who is currently playing)
+//  Active Player Turn Strip (Classic Cartoon Avatars on Wood Strip)
 // ─────────────────────────────────────────────────────────────────────────────
+data class AvatarOption(
+    val id: String,
+    val labelEn: String,
+    val labelTa: String,
+    val drawableResId: Int
+)
+
+object BoostAvatars {
+    val all = listOf(
+        AvatarOption("male_1", "Boy 1", "சிறுவன் 1", R.drawable.avatar_male_1),
+        AvatarOption("male_2", "Boy 2", "சிறுவன் 2", R.drawable.avatar_male_2),
+        AvatarOption("female_1", "Girl 1", "சிறுமி 1", R.drawable.avatar_female_1),
+        AvatarOption("female_2", "Girl 2", "சிறுமி 2", R.drawable.avatar_female_2)
+    )
+
+    fun drawableForId(avatarId: String): Int =
+        all.find { it.id == avatarId }?.drawableResId ?: R.drawable.avatar_male_1
+
+    fun drawableForSeat(playerIndex: Int, isMe: Boolean, myAvatarId: String): Int =
+        if (isMe) drawableForId(myAvatarId)
+        else all[playerIndex % all.size].drawableResId
+}
+
 data class PlayerTurnInfo(
     val id: String,
     val name: String,
@@ -825,6 +831,9 @@ fun PlayerTurnStrip(
 ) {
     if (players.isEmpty()) return
 
+    val context = LocalContext.current
+    val myAvatarId = remember { SettingsPrefs.getAvatarId(context) }
+
     val listState = rememberLazyListState()
     LaunchedEffect(currentTurnIndex) {
         if (currentTurnIndex in players.indices) {
@@ -835,102 +844,146 @@ fun PlayerTurnStrip(
     val infiniteTransition = rememberInfiniteTransition(label = "activePlayerGlow")
     val activeBorderColor by infiniteTransition.animateColor(
         initialValue = BrightGold,
-        targetValue = Color(0xFFFF6F00),
+        targetValue = Color(0xFFFF8F00),
         animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
+            animation = tween(850, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "activePlayerBorder"
     )
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = if (isTamil) "ஆட்டக்காரர்கள் வரிசை" else "PLAYERS AT TABLE",
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 1.1.sp,
-            color = if (darkSurface) BrightGold.copy(alpha = 0.9f) else WarmBrown.copy(alpha = 0.7f),
-            modifier = Modifier.padding(bottom = 6.dp)
-        )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF8C4E22), Color(0xFF623112))))
+            .border(2.dp, InkBrown, RoundedCornerShape(18.dp))
+            .padding(horizontal = 10.dp, vertical = 10.dp)
+    ) {
         LazyRow(
             state = listState,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             itemsIndexed(players) { index, player ->
                 val isPlaying = index == currentTurnIndex
                 val hasToken = index == boostTokenHolderIndex
+                val isBot = player.name.startsWith("Bot ", ignoreCase = true)
+                val avatarRes = BoostAvatars.drawableForSeat(index, player.isMe, myAvatarId)
 
-                Row(
-                    modifier = Modifier
-                        .shadow(
-                            elevation = if (isPlaying) 12.dp else 1.dp,
-                            shape = RoundedCornerShape(14.dp),
-                            ambientColor = if (isPlaying) BrightGold else Color.Black,
-                            spotColor = if (isPlaying) Color(0xFFFF8F00) else Color.Black
-                        )
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            if (isPlaying) {
-                                Brush.horizontalGradient(listOf(Color(0xFFFFF8E1), Color(0xFFFFD54F)))
-                            } else {
-                                Brush.horizontalGradient(listOf(Color.White, Color(0xFFFAF6EE)))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(if (isPlaying) 98.dp else 86.dp)
+                    ) {
+                        // Circular cartoon avatar portrait
+                        Box(contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(id = avatarRes),
+                                contentDescription = player.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(if (isPlaying) 54.dp else 46.dp)
+                                    .shadow(if (isPlaying) 8.dp else 2.dp, CircleShape)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFFF4D6))
+                                    .border(
+                                        width = if (isPlaying) 3.dp else 2.dp,
+                                        color = if (isPlaying) activeBorderColor else InkBrown,
+                                        shape = CircleShape
+                                    )
+                            )
+                            // Live dot (bottom-left)
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .size(13.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            !player.isConnected -> Color.Gray
+                                            else -> Color(0xFF34C759)
+                                        }
+                                    )
+                                    .border(1.5.dp, InkBrown, CircleShape)
+                            )
+                            // BOOST Token badge (bottom-right)
+                            if (hasToken) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .background(BrightGold)
+                                        .border(1.5.dp, InkBrown, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("☕", fontSize = 9.sp)
+                                }
                             }
-                        )
-                        .border(
-                            width = if (isPlaying) 2.5.dp else 1.8.dp,
-                            color = when {
-                                isPlaying -> activeBorderColor
-                                !player.isConnected -> Color.Gray.copy(alpha = 0.45f)
-                                darkSurface -> BrightGold.copy(alpha = 0.35f)
-                                else -> InkBrown.copy(alpha = 0.7f)
-                            },
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (!player.isConnected) {
-                        Text("📡", fontSize = 11.sp)
-                    } else if (isPlaying) {
+                        }
+
+                        // Parchment nameplate pill
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(SuccessGreen)
-                        )
-                    }
-                    Text(
-                        text = if (isPlaying) {
-                            "▶ ${player.name}"
-                        } else {
-                            player.name
-                        },
-                        fontSize = if (isPlaying) 13.sp else 12.sp,
-                        fontWeight = if (isPlaying) FontWeight.Black else FontWeight.SemiBold,
-                        color = if (isPlaying) InkBrown else Color.DarkGray,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (player.isMe) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (isPlaying) WarmBrown else PaperBeige)
-                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                                .offset(y = (-6).dp)
+                                .shadow(if (isPlaying) 6.dp else 2.dp, RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isPlaying) Brush.horizontalGradient(listOf(Color(0xFFFFF3B0), Color(0xFFFFCF40)))
+                                    else Brush.horizontalGradient(listOf(Color(0xFFFFF4D6), Color(0xFFF5E2B3)))
+                                )
+                                .border(
+                                    width = if (isPlaying) 2.dp else 1.5.dp,
+                                    color = if (isPlaying) activeBorderColor else InkBrown,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (isTamil) "நீங்கள்" else "YOU",
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Black,
-                                color = if (isPlaying) Color.White else WarmBrown
+                                text = buildString {
+                                    if (isPlaying) append("▶ ")
+                                    if (isBot && !isPlaying) append("🤖 ")
+                                    append(player.name)
+                                },
+                                fontSize = if (isPlaying) 11.sp else 10.sp,
+                                fontWeight = if (isPlaying) FontWeight.Black else FontWeight.Bold,
+                                color = InkBrown,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+
+                        if (player.isMe) {
+                            Box(
+                                modifier = Modifier
+                                    .offset(y = (-10).dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(WarmBrown)
+                                    .border(1.dp, InkBrown, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = if (isTamil) "நீங்கள்" else "YOU",
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Color.White
+                                )
+                            }
+                        }
                     }
-                    if (hasToken) {
-                        Text("☕", fontSize = 13.sp)
+
+                    if (index < players.lastIndex) {
+                        Text(
+                            text = "›",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFFFFE5B4),
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        )
                     }
                 }
             }
@@ -1310,6 +1363,326 @@ fun GameNoticeBanner(
                     fontWeight = FontWeight.Black,
                     color = InkBrown
                 )
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Classic Cartoon Wooden Table & Parchment Components
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+fun ParchmentRibbon(
+    text: String,
+    modifier: Modifier = Modifier,
+    fontSize: androidx.compose.ui.unit.TextUnit = 15.sp
+) {
+    Box(
+        modifier = modifier
+            .cartoonSurface(
+                cornerRadius = 14.dp,
+                borderWidth = 2.5.dp,
+                borderColor = InkBrown,
+                shadowOffset = 3.dp,
+                backgroundColor = ParchmentCream
+            )
+            .padding(horizontal = 18.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 0.8.sp,
+            color = InkBrown,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun CartoonWoodPlaque(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 16.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .shadow(4.dp, RoundedCornerShape(cornerRadius))
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(Brush.verticalGradient(listOf(WoodPlaqueTop, WoodPlaqueDeep)))
+            .border(2.5.dp, InkBrown, RoundedCornerShape(cornerRadius)),
+        content = content
+    )
+}
+
+private val seatShirtColors = listOf(
+    Color(0xFF3A7BD5), // Blue
+    Color(0xFFF2B632), // Warm Yellow
+    Color(0xFF4CAF50), // Green
+    Color(0xFFE57332), // Orange
+    Color(0xFF8E5CC8), // Purple
+    Color(0xFFD9433B), // Red
+    Color(0xFF2AA198), // Teal
+    Color(0xFFD96B98), // Pink
+    Color(0xFF6D8B4C), // Olive
+    Color(0xFF5D6D7E)  // Slate
+)
+
+@Composable
+fun CartoonWoodenTableArena(
+    players: List<PlayerTurnInfo>,
+    currentTurnIndex: Int,
+    boostTokenHolderIndex: Int,
+    tokenLocked: Boolean,
+    isTamil: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    if (players.isEmpty()) return
+
+    val infiniteTransition = rememberInfiniteTransition(label = "tableTurnGlow")
+    val activeGlow by infiniteTransition.animateColor(
+        initialValue = BrightGold,
+        targetValue = Color(0xFFFF7B00),
+        animationSpec = infiniteRepeatable(
+            animation = tween(850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tableTurnGlowColor"
+    )
+
+    // Rotate display order so "isMe" sits at the bottom center (index 0 in layout) when present
+    val myIdx = players.indexOfFirst { it.isMe }.takeIf { it >= 0 } ?: 0
+    val orderedIndices = remember(players.size, myIdx) {
+        (0 until players.size).map { offset -> (myIdx + offset) % players.size }
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(258.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val density = LocalDensity.current
+        val boxW = maxWidth
+        val boxH = maxHeight
+        val boxWPx = with(density) { boxW.toPx() }
+        val boxHPx = with(density) { boxH.toPx() }
+
+        // Carved oval cartoon wooden table in the center
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth(0.76f)
+                .fillMaxHeight(0.72f)
+        ) {
+            val w = size.width
+            val h = size.height
+            // Drop shadow under table
+            drawOval(
+                color = Color(0x552B1103),
+                topLeft = Offset(0f, 10f),
+                size = Size(w, h)
+            )
+            // Thick dark wood outer rim
+            drawOval(
+                color = WoodTableRim,
+                topLeft = Offset.Zero,
+                size = Size(w, h)
+            )
+            drawOval(
+                color = InkBrown,
+                topLeft = Offset.Zero,
+                size = Size(w, h),
+                style = Stroke(width = 6f)
+            )
+            // Main sunny teak wooden tabletop
+            val inset = 14f
+            drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(WoodTableLight, WoodTableMid),
+                    center = Offset(w * 0.48f, h * 0.42f),
+                    radius = w * 0.6f
+                ),
+                topLeft = Offset(inset, inset),
+                size = Size(w - inset * 2, h - inset * 2)
+            )
+            drawOval(
+                color = InkBrown,
+                topLeft = Offset(inset, inset),
+                size = Size(w - inset * 2, h - inset * 2),
+                style = Stroke(width = 4f)
+            )
+            // Subtle inner wood grain ring
+            val grainInset = 28f
+            drawOval(
+                color = Color(0x33FFF0C2),
+                topLeft = Offset(grainInset, grainInset),
+                size = Size(w - grainInset * 2, h - grainInset * 2),
+                style = Stroke(width = 2.5f)
+            )
+        }
+
+        // Centerpiece on the wooden table: folded paper slips + BOOST Token status
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy((-8).dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(-12f, 0f, 12f).forEach { rot ->
+                    Box(
+                        modifier = Modifier
+                            .size(width = 30.dp, height = 22.dp)
+                            .rotate(rot)
+                            .shadow(2.dp, RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(ParchmentCream)
+                            .border(1.5.dp, InkBrown, RoundedCornerShape(4.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.7f)
+                                .height(1.5.dp)
+                                .background(PaperBorder)
+                        )
+                    }
+                }
+            }
+            val tokenHolderName = players.getOrNull(boostTokenHolderIndex)?.name ?: "Player"
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(WoodPlaqueDeep.copy(alpha = 0.9f))
+                    .border(1.5.dp, if (tokenLocked) PaperBorder else BrightGold, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "☕ $tokenHolderName" + if (tokenLocked) " 🔒" else " 🔓",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    color = if (tokenLocked) ParchmentCream else BrightGold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        // Seated cartoon players around the wooden table
+        val rx = boxWPx * 0.40f
+        val ry = boxHPx * 0.39f
+        val badgeW = with(density) { 82.dp.toPx() }
+        val badgeH = with(density) { 46.dp.toPx() }
+
+        orderedIndices.forEachIndexed { posIdx, playerIdx ->
+            val player = players[playerIdx]
+            val isTurn = playerIdx == currentTurnIndex
+            val hasToken = playerIdx == boostTokenHolderIndex
+            val seatNum = playerIdx + 1
+
+            // Bottom center = PI/2, then clockwise around the table
+            val angle = (PI / 2.0) + (2.0 * PI * posIdx / players.size)
+            val cx = (boxWPx / 2f) + (rx * cos(angle)).toFloat()
+            val cy = (boxHPx / 2f) + (ry * sin(angle)).toFloat()
+
+            val shirtColor = seatShirtColors[playerIdx % seatShirtColors.size]
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            (cx - badgeW / 2f).roundToInt(),
+                            (cy - badgeH / 2f).roundToInt()
+                        )
+                    }
+                    .width(82.dp)
+            ) {
+                // Avatar head + seat number
+                Box(contentAlignment = Alignment.BottomEnd) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (isTurn) 36.dp else 30.dp)
+                            .shadow(if (isTurn) 8.dp else 2.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(shirtColor)
+                            .border(
+                                width = if (isTurn) 2.5.dp else 2.dp,
+                                color = if (isTurn) activeGlow else InkBrown,
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = player.name.trim().take(1).uppercase().ifEmpty { "P" },
+                            fontSize = if (isTurn) 14.sp else 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White
+                        )
+                    }
+                    // Seat number / Token badge
+                    Box(
+                        modifier = Modifier
+                            .size(15.dp)
+                            .clip(CircleShape)
+                            .background(if (hasToken) BrightGold else ParchmentCream)
+                            .border(1.dp, InkBrown, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (hasToken) "☕" else "$seatNum",
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                    }
+                }
+
+                // Parchment nameplate pill
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            when {
+                                isTurn -> BrightGold
+                                player.isMe -> PaperBeige
+                                else -> ParchmentCream
+                            }
+                        )
+                        .border(
+                            width = if (isTurn) 2.dp else 1.5.dp,
+                            color = if (isTurn) activeGlow else InkBrown,
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    !player.isConnected -> Color.Gray
+                                    isTurn -> SuccessGreen
+                                    else -> Color(0xFF4CAF50)
+                                }
+                            )
+                    )
+                    Text(
+                        text = if (player.isMe && !isTamil) "You" else player.name,
+                        fontSize = 10.sp,
+                        fontWeight = if (isTurn || player.isMe) FontWeight.Black else FontWeight.Bold,
+                        color = InkBrown,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

@@ -6,6 +6,7 @@ object SettingsPrefs {
     private const val PREFS_NAME = "boost_settings_prefs"
     private const val KEY_SOUND = "sound_enabled"
     private const val KEY_BOOST_VOICE = "boost_shout_voice"
+    private const val KEY_AVATAR_ID = "player_avatar_id"
     private const val KEY_HAPTICS = "haptics_enabled"
     private const val KEY_NOTIFICATIONS = "notifications_enabled"
     private const val KEY_REACTIONS_MUTED = "reactions_muted"
@@ -27,6 +28,14 @@ object SettingsPrefs {
 
     fun setBoostVoiceId(context: Context, voiceId: String) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_BOOST_VOICE, voiceId).apply()
+    }
+
+    fun getAvatarId(context: Context): String =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_AVATAR_ID, "male_1")
+            ?: "male_1"
+
+    fun setAvatarId(context: Context, avatarId: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_AVATAR_ID, avatarId).apply()
     }
 
     fun isReactionsMuted(context: Context): Boolean =
