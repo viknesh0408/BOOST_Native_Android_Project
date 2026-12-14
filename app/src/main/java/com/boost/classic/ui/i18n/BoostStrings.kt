@@ -6,7 +6,6 @@ object BoostStrings {
     fun tagline(isTamil: Boolean) = if (isTamil) "3 ஒரே பெயர் • 1 பூஸ்ட் • வேகமான கை!" else "3 Matching Names • 1 BOOST • Fastest Hand!"
 
     // Menu
-    fun playLocal(isTamil: Boolean) = if (isTamil) "உள்ளூர் ஆட்டம் (ஒரு போன்)" else "Play Local (Pass Phone)"
     fun playOnline(isTamil: Boolean) = if (isTamil) "ஆன்லைன் ஆட்டம் (தனி போன்)" else "Play Online (Multiplayer)"
     fun howToPlay(isTamil: Boolean) = if (isTamil) "விளையாடும் முறை" else "How to Play"
     fun settings(isTamil: Boolean) = if (isTamil) "அமைப்புகள்" else "Settings"

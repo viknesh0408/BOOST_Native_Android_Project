@@ -34,18 +34,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import com.boost.classic.core.engine.GamePhase
 import com.boost.classic.notifications.BoostNotificationScheduler
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.ConfirmLeaveDialog
 import com.boost.classic.ui.screens.*
 import com.boost.classic.ui.theme.*
-import com.boost.classic.viewmodel.LocalGameViewModel
 import com.boost.classic.viewmodel.OnlineGameViewModel
 
 class MainActivity : ComponentActivity() {
 
-    private val localGameViewModel: LocalGameViewModel by viewModels()
     private val onlineGameViewModel: OnlineGameViewModel by viewModels()
     private var pendingJoinCode by mutableStateOf<String?>(null)
     private var playUpdateManager: AppUpdateManager? = null
@@ -97,7 +94,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             BoostTheme {
                 MainAppNavHost(
-                    localViewModel = localGameViewModel,
                     onlineViewModel = onlineGameViewModel,
                     pendingJoinCode = pendingJoinCode,
                     onDeepLinkHandled = { pendingJoinCode = null }
@@ -202,9 +198,8 @@ class MainActivity : ComponentActivity() {
 enum class ScreenRoute {
     SPLASH,
     MENU,
-    LOCAL_SETUP,
-    LOCAL_GAMEPLAY,
     ONLINE_LOBBY,
+    PUBLIC_ROOMS,
     ONLINE_GAMEPLAY,
     PROFILE,
     MATCH_HISTORY,
@@ -214,15 +209,13 @@ enum class ScreenRoute {
 
 @Composable
 fun MainAppNavHost(
-    localViewModel: LocalGameViewModel,
     onlineViewModel: OnlineGameViewModel,
     pendingJoinCode: String? = null,
     onDeepLinkHandled: () -> Unit = {}
 ) {
     var currentRoute by remember { mutableStateOf(ScreenRoute.SPLASH) }
     var showExitAppConfirm by remember { mutableStateOf(false) }
-    val isTamil by localViewModel.isTamil.collectAsState()
-    val localGameState by localViewModel.gameState.collectAsState()
+    var isTamil by remember { mutableStateOf(false) }
     val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
     val availableUpdate by onlineViewModel.availableUpdate.collectAsState()
     val updateCheckStatus by onlineViewModel.updateCheckStatus.collectAsState()
@@ -261,10 +254,10 @@ fun MainAppNavHost(
 
     // Dynamically adjust status bar & navigation bar icon colors for every screen
     val view = LocalView.current
-    val isFullDarkScreen = currentRoute == ScreenRoute.SPLASH ||
-        (currentRoute == ScreenRoute.LOCAL_GAMEPLAY && localGameState?.phase == GamePhase.HANDOFF_PRIVACY)
+    val isFullDarkScreen = currentRoute == ScreenRoute.SPLASH
     val isDarkHeaderScreen = isFullDarkScreen ||
         currentRoute == ScreenRoute.MENU ||
+        currentRoute == ScreenRoute.PUBLIC_ROOMS ||
         currentRoute == ScreenRoute.PROFILE ||
         currentRoute == ScreenRoute.MATCH_HISTORY ||
         currentRoute == ScreenRoute.HOW_TO_PLAY ||
@@ -282,12 +275,8 @@ fun MainAppNavHost(
     // Handle mobile Back button: go 1 step back or ask exit confirmation on Main Menu
     BackHandler(enabled = currentRoute != ScreenRoute.SPLASH) {
         when (currentRoute) {
-            ScreenRoute.LOCAL_SETUP -> {
+            ScreenRoute.PUBLIC_ROOMS -> {
                 currentRoute = ScreenRoute.MENU
-            }
-            ScreenRoute.LOCAL_GAMEPLAY -> {
-                localViewModel.returnToMenu()
-                currentRoute = ScreenRoute.LOCAL_SETUP
             }
             ScreenRoute.ONLINE_LOBBY -> {
                 if (onlineViewModel.roomCode.value != null) {
@@ -347,8 +336,8 @@ fun MainAppNavHost(
                 MainMenuScreen(
                     isTamil = isTamil,
                     openPublicRoomsCount = publicRooms.size,
-                    onPlayLocal = { currentRoute = ScreenRoute.LOCAL_SETUP },
                     onPlayOnline = { currentRoute = ScreenRoute.ONLINE_LOBBY },
+                    onPublicRooms = { currentRoute = ScreenRoute.PUBLIC_ROOMS },
                     onProfile = { currentRoute = ScreenRoute.PROFILE },
                     onSettings = { currentRoute = ScreenRoute.SETTINGS }
                 )
@@ -378,79 +367,24 @@ fun MainAppNavHost(
                 )
             }
 
-            ScreenRoute.LOCAL_SETUP -> {
-                LocalSetupScreen(
-                    viewModel = localViewModel,
-                    onStartGame = {
-                        if (localViewModel.gameState.value != null) {
-                            currentRoute = ScreenRoute.LOCAL_GAMEPLAY
-                        }
-                    },
-                    onBack = { currentRoute = ScreenRoute.MENU }
-                )
-            }
-
-            ScreenRoute.LOCAL_GAMEPLAY -> {
-                val state = localGameState
-                if (state == null) {
-                    currentRoute = ScreenRoute.LOCAL_SETUP
-                } else {
-                    when (state.phase) {
-                        GamePhase.HANDOFF_PRIVACY -> {
-                            PrivacyHandoffView(
-                                state = state,
-                                isTamil = isTamil,
-                                onReveal = { localViewModel.confirmHandoff() }
-                            )
-                        }
-
-                        GamePhase.BOOST_DECLARED, GamePhase.STACKING -> {
-                            BoostAnnouncementAndStackingScreen(
-                                viewModel = localViewModel,
-                                state = state,
-                                onViewResults = { /* transitions to FINISHED when all stacked */ }
-                            )
-                        }
-
-                        GamePhase.FINISHED -> {
-                            val tournamentState by localViewModel.tournamentState.collectAsState()
-                            ResultsScreen(
-                                state = state,
-                                tournamentState = tournamentState,
-                                isTamil = isTamil,
-                                onNextMatch = {
-                                    localViewModel.startNextMatch()
-                                },
-                                onPlayAgain = {
-                                    val players = state.players.map { it.name }
-                                    val actors = state.players.flatMap { it.cards.map { c -> c.actorName } }.distinct()
-                                    localViewModel.startTournament(players, actors, tournamentState.totalMatches)
-                                },
-                                onReturnHome = {
-                                    localViewModel.returnToMenu()
-                                    currentRoute = ScreenRoute.MENU
-                                }
-                            )
-                        }
-
-                        else -> {
-                            LocalGameplayScreen(
-                                viewModel = localViewModel,
-                                state = state,
-                                onExit = {
-                                    localViewModel.returnToMenu()
-                                    currentRoute = ScreenRoute.MENU
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
             ScreenRoute.ONLINE_LOBBY -> {
                 OnlineLobbyScreen(
                     viewModel = onlineViewModel,
                     isTamil = isTamil,
+                    onBack = { currentRoute = ScreenRoute.MENU }
+                )
+            }
+
+            ScreenRoute.PUBLIC_ROOMS -> {
+                LaunchedEffect(onlinePublicState?.roomCode) {
+                    if (onlinePublicState != null && currentRoute == ScreenRoute.PUBLIC_ROOMS) {
+                        currentRoute = ScreenRoute.ONLINE_LOBBY
+                    }
+                }
+                PublicRoomsScreen(
+                    viewModel = onlineViewModel,
+                    isTamil = isTamil,
+                    onHostPublicRoom = { currentRoute = ScreenRoute.ONLINE_LOBBY },
                     onBack = { currentRoute = ScreenRoute.MENU }
                 )
             }
@@ -501,7 +435,7 @@ fun MainAppNavHost(
                     onCheckForUpdate = {
                         onlineViewModel.checkForAppUpdate(com.boost.classic.ui.components.AppBuildInfo.getVersionCode(context), manual = true)
                     },
-                    onToggleLanguage = { localViewModel.toggleLanguage() },
+                    onToggleLanguage = { isTamil = !isTamil },
                     onHowToPlay = { currentRoute = ScreenRoute.HOW_TO_PLAY },
                     onBack = { currentRoute = ScreenRoute.MENU }
                 )

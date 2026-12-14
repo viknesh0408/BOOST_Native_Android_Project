@@ -12,8 +12,8 @@ object ActorThemePacks {
     val packs: List<ActorThemePack> = listOf(
         ActorThemePack(
             id = "kollywood",
-            titleEn = "Kollywood",
-            titleTa = "கோலிவுட்",
+            titleEn = "Actors",
+            titleTa = "நடிகர்கள்",
             icon = "🎬",
             actors = listOf(
                 "Ajith", "Vijay", "Rajinikanth", "Kamal",

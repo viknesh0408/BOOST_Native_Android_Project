@@ -1,9 +1,14 @@
 package com.boost.classic.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.boost.classic.R
 
 // ── Core Palette ─────────────────────────────────────────────────────────────
 val InkBrown       = Color(0xFF1A0F05)       // Deep ink for primary text
@@ -54,10 +59,55 @@ private val BoostColorScheme = lightColorScheme(
     onError            = Color.White
 )
 
+// ── Typography (Baloo 2 Bold/ExtraBold + Nunito SemiBold/Bold/ExtraBold + Patrick Hand) ───
+val BoostDisplayFont = FontFamily(
+    Font(R.font.baloo2_bold, FontWeight.Normal),
+    Font(R.font.baloo2_bold, FontWeight.Medium),
+    Font(R.font.baloo2_bold, FontWeight.SemiBold),
+    Font(R.font.baloo2_bold, FontWeight.Bold),
+    Font(R.font.baloo2_extrabold, FontWeight.ExtraBold),
+    Font(R.font.baloo2_extrabold, FontWeight.Black)
+)
+
+val BoostBodyFont = FontFamily(
+    Font(R.font.nunito_regular, FontWeight.Normal),
+    Font(R.font.nunito_regular, FontWeight.Medium),
+    Font(R.font.nunito_regular, FontWeight.SemiBold),
+    Font(R.font.nunito_bold, FontWeight.Bold),
+    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
+    Font(R.font.nunito_extrabold, FontWeight.Black)
+)
+
+val PaperSlipFont = FontFamily(
+    Font(R.font.patrick_hand, FontWeight.Normal),
+    Font(R.font.patrick_hand, FontWeight.Bold),
+    Font(R.font.patrick_hand, FontWeight.ExtraBold)
+)
+
+private val defaultTypography = Typography()
+val BoostTypography = Typography(
+    displayLarge = defaultTypography.displayLarge.copy(fontFamily = BoostDisplayFont),
+    displayMedium = defaultTypography.displayMedium.copy(fontFamily = BoostDisplayFont),
+    displaySmall = defaultTypography.displaySmall.copy(fontFamily = BoostDisplayFont),
+    headlineLarge = defaultTypography.headlineLarge.copy(fontFamily = BoostDisplayFont),
+    headlineMedium = defaultTypography.headlineMedium.copy(fontFamily = BoostDisplayFont),
+    headlineSmall = defaultTypography.headlineSmall.copy(fontFamily = BoostDisplayFont),
+    titleLarge = defaultTypography.titleLarge.copy(fontFamily = BoostDisplayFont),
+    titleMedium = defaultTypography.titleMedium.copy(fontFamily = BoostDisplayFont),
+    titleSmall = defaultTypography.titleSmall.copy(fontFamily = BoostBodyFont),
+    bodyLarge = defaultTypography.bodyLarge.copy(fontFamily = BoostBodyFont),
+    bodyMedium = defaultTypography.bodyMedium.copy(fontFamily = BoostBodyFont),
+    bodySmall = defaultTypography.bodySmall.copy(fontFamily = BoostBodyFont),
+    labelLarge = defaultTypography.labelLarge.copy(fontFamily = BoostDisplayFont),
+    labelMedium = defaultTypography.labelMedium.copy(fontFamily = BoostBodyFont),
+    labelSmall = defaultTypography.labelSmall.copy(fontFamily = BoostBodyFont)
+)
+
 @Composable
 fun BoostTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = BoostColorScheme,
+        typography = BoostTypography,
         content = content
     )
 }

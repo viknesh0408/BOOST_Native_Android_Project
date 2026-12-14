@@ -212,8 +212,8 @@ fun SplashScreen(
 fun MainMenuScreen(
     isTamil: Boolean,
     openPublicRoomsCount: Int = 0,
-    onPlayLocal: () -> Unit,
     onPlayOnline: () -> Unit,
+    onPublicRooms: () -> Unit,
     onProfile: () -> Unit,
     onSettings: () -> Unit
 ) {
@@ -261,8 +261,8 @@ fun MainMenuScreen(
         ) {
             // Top bar: Classic Cartoon Profile pill (left) + Settings gear icon (right)
             val context = LocalContext.current
-            val profileAvatar = remember { PlayerStatsPrefs.getAvatar(context) }
-            val profileName = remember { PlayerStatsPrefs.getDisplayName(context) }
+            val profileAvatarId = SettingsPrefs.getAvatarId(context)
+            val profileName = PlayerStatsPrefs.getDisplayName(context)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -275,20 +275,20 @@ fun MainMenuScreen(
                         .background(PaperBeige)
                         .border(2.dp, InkBrown, RoundedCornerShape(21.dp))
                         .clickable { onProfile() }
-                        .padding(start = 6.dp, end = 12.dp),
+                        .padding(start = 5.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Box(
+                    Image(
+                        painter = painterResource(id = BoostAvatars.drawableForId(profileAvatarId)),
+                        contentDescription = profileName,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
-                            .background(GoldenYellow)
-                            .border(1.5.dp, InkBrown, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = profileAvatar, fontSize = 15.sp)
-                    }
+                            .background(Color(0xFFFFF4D6))
+                            .border(1.5.dp, InkBrown, CircleShape)
+                    )
                     Text(
                         text = profileName,
                         fontWeight = FontWeight.Black,
@@ -451,27 +451,27 @@ fun MainMenuScreen(
 
         Spacer(Modifier.height(18.dp))
 
-        // ── Two Primary Classic Mode Cards ───────────────────────────────────
+        // ── Primary Classic Mode Cards ───────────────────────────────────────
         val menuItems = listOf(
             MenuItemData(
-                title    = BoostStrings.playLocal(isTamil),
-                subtitle = if (isTamil) "3-10 வீரர்கள் • போனை மாற்றி விளையாடு" else "3–10 players • Pass the phone around",
-                icon     = "📱",
-                badge    = if (isTamil) "ஆட்டம் தயார்" else "READY",
-                badgeColor = SuccessGreen,
-                onClick  = onPlayLocal
+                title    = BoostStrings.playOnline(isTamil),
+                subtitle = if (isTamil) "அறை உருவாக்கவும் அல்லது குறியீட்டால் இணையவும்" else "Create a room or join by code",
+                icon     = "🌐",
+                badge    = if (isTamil) "ஆன்லைன்" else "ONLINE",
+                badgeColor = Color(0xFF1565C0),
+                onClick  = onPlayOnline
             ),
             MenuItemData(
-                title    = BoostStrings.playOnline(isTamil),
-                subtitle = null,
-                icon     = "🌐",
+                title    = if (isTamil) "பொது அறை (Public Room)" else "Public Room",
+                subtitle = if (isTamil) "திறந்த அறைகளில் உடனே இணையுங்கள்" else "Browse & join open live tables",
+                icon     = "🌍",
                 badge    = if (openPublicRoomsCount > 0) {
                     if (isTamil) "● $openPublicRoomsCount திறந்தது" else "● $openPublicRoomsCount OPEN"
                 } else {
-                    if (isTamil) "மல்டிபிளேயர்" else "ONLINE"
+                    if (isTamil) "நேரலை" else "LIVE"
                 },
-                badgeColor = if (openPublicRoomsCount > 0) SuccessGreen else Color(0xFF1565C0),
-                onClick  = onPlayOnline
+                badgeColor = if (openPublicRoomsCount > 0) SuccessGreen else WarmBrown,
+                onClick  = onPublicRooms
             )
         )
 
@@ -878,7 +878,6 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
-    var selectedBoostVoice by remember { mutableStateOf(SettingsPrefs.getBoostVoiceId(context)) }
     var hapticsEnabled by remember { mutableStateOf(SettingsPrefs.isHapticsEnabled(context)) }
 
     Column(
@@ -965,75 +964,6 @@ fun SettingsScreen(
                         },
                         colors          = SwitchDefaults.colors(checkedThumbColor = GoldenYellow, checkedTrackColor = WarmBrown)
                     )
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(PaperBeige),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("🎙️", fontSize = 19.sp)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text       = if (isTamil) "BOOST கூவல் குரல்" else "Boost Shout Voice",
-                                fontWeight = FontWeight.Bold,
-                                fontSize   = 15.sp,
-                                color      = InkBrown
-                            )
-                            Text(
-                                text     = if (isTamil) "கேட்க மற்றும் தேர்ந்தெடுக்க தட்டவும்" else "Tap a voice to preview & select",
-                                fontSize = 12.sp,
-                                color    = Color.Gray
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SoundEffects.boostVoices.forEach { voice ->
-                            val isSelected = selectedBoostVoice == voice.id
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isSelected) GoldenYellow else PaperLight)
-                                    .border(
-                                        width = if (isSelected) 2.dp else 1.dp,
-                                        color = if (isSelected) InkBrown else Color.LightGray,
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                    .clickable {
-                                        selectedBoostVoice = voice.id
-                                        SettingsPrefs.setBoostVoiceId(context, voice.id)
-                                        SoundEffects.previewBoostVoice(context, voice.id)
-                                    }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "▶ " + (if (isTamil) voice.labelTa else voice.labelEn),
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
-                                    color = InkBrown,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -1278,6 +1208,7 @@ fun ProfileScreen(
     val context = LocalContext.current
     var selectedAvatar by remember { mutableStateOf(PlayerStatsPrefs.getAvatar(context)) }
     var selectedAvatarId by remember { mutableStateOf(SettingsPrefs.getAvatarId(context)) }
+    var selectedBoostVoice by remember { mutableStateOf(SettingsPrefs.getBoostVoiceId(context)) }
     var displayName by remember { mutableStateOf(PlayerStatsPrefs.getDisplayName(context)) }
     var stats by remember { mutableStateOf(PlayerStatsPrefs.getStats(context)) }
     val historyCount = remember { PlayerStatsPrefs.getMatchHistory(context).size }
@@ -1352,7 +1283,7 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Avatar Picker & Display Name Card
+        // Display Name, Avatar Picker & Boost Shout Voice Card
         CartoonCard(
             modifier = Modifier.padding(horizontal = 16.dp),
             containerColor = Color.White,
@@ -1361,53 +1292,6 @@ fun ProfileScreen(
             shadowOffset = 4.dp
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = if (isTamil) "🎭 அவதாரம் தேர்வு" else "🎭 Choose Avatar",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
-                    color = WarmBrown
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    BoostAvatars.all.forEach { avatar ->
-                        val isSelected = avatar.id == selectedAvatarId
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSelected) BrightGold.copy(alpha = 0.4f) else PaperLight)
-                                .border(if (isSelected) 2.5.dp else 1.5.dp, InkBrown, RoundedCornerShape(14.dp))
-                                .clickable {
-                                    selectedAvatarId = avatar.id
-                                    SettingsPrefs.setAvatarId(context, avatar.id)
-                                }
-                                .padding(vertical = 8.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = avatar.drawableResId),
-                                contentDescription = avatar.labelEn,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .border(2.dp, InkBrown, CircleShape)
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = if (isTamil) avatar.labelTa else avatar.labelEn,
-                                fontSize = 10.sp,
-                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
-                                color = InkBrown
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
                 Text(
                     text = if (isTamil) "👤 உங்கள் பெயர்" else "👤 Display Name",
                     fontWeight = FontWeight.Black,
@@ -1458,6 +1342,119 @@ fun ProfileScreen(
                         fontWeight = FontWeight.Bold,
                         color = SuccessGreen
                     )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(14.dp))
+
+                Text(
+                    text = if (isTamil) "🎭 அவதாரம் தேர்வு" else "🎭 Choose Avatar",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp,
+                    color = WarmBrown
+                )
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BoostAvatars.all.chunked(4).forEach { rowAvatars ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowAvatars.forEach { avatar ->
+                                val isSelected = avatar.id == selectedAvatarId
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (isSelected) BrightGold.copy(alpha = 0.4f) else PaperLight)
+                                        .border(if (isSelected) 2.5.dp else 1.5.dp, InkBrown, RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            selectedAvatarId = avatar.id
+                                            SettingsPrefs.setAvatarId(context, avatar.id)
+                                        }
+                                        .padding(vertical = 8.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = avatar.drawableResId),
+                                        contentDescription = avatar.labelEn,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .border(2.dp, InkBrown, CircleShape)
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = if (isTamil) avatar.labelTa else avatar.labelEn,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
+                                        color = InkBrown,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            repeat(4 - rowAvatars.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(14.dp))
+
+                Text(
+                    text = if (isTamil) "🎙️ BOOST கூவல் குரல்" else "🎙️ Boost Shout Voice",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp,
+                    color = WarmBrown
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (isTamil) "கேட்க மற்றும் தேர்ந்தெடுக்க தட்டவும்" else "Tap a voice to preview & select",
+                    fontSize = 11.sp,
+                    color = Color.Gray
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SoundEffects.boostVoices.forEach { voice ->
+                        val isSelected = selectedBoostVoice == voice.id
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) GoldenYellow else PaperLight)
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) InkBrown else Color.LightGray,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable {
+                                    selectedBoostVoice = voice.id
+                                    SettingsPrefs.setBoostVoiceId(context, voice.id)
+                                    SoundEffects.previewBoostVoice(context, voice.id)
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "▶ " + (if (isTamil) voice.labelTa else voice.labelEn),
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                                color = InkBrown,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1843,7 +1840,6 @@ fun MatchHistoryScreen(
         Spacer(Modifier.height(16.dp))
 
         if (matchHistory.isNotEmpty()) {
-            val localMatches = matchHistory.filter { it.mode == "LOCAL" }
             val onlineMatches = matchHistory.filter { it.mode == "ONLINE" }
             val onlineWins = onlineMatches.count { it.myRank == 1 }
             val avgRank = matchHistory.map { it.myRank }.average()
@@ -1861,12 +1857,6 @@ fun MatchHistoryScreen(
                         .padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StatMiniItem(
-                        icon = "📱",
-                        label = if (isTamil) "உள்ளூர்" else "Local",
-                        value = "${localMatches.size}",
-                        modifier = Modifier.weight(1f)
-                    )
                     StatMiniItem(
                         icon = "🌐",
                         label = if (isTamil) "ஆன்லைன்" else "Online",

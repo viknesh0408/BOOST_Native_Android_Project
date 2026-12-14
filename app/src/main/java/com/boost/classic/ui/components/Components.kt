@@ -207,6 +207,13 @@ private val CutPaperSlipShape = GenericShape { size, _ ->
 // ─────────────────────────────────────────────────────────────────────────────
 //  Folded Paper Card  (the authentic Tamil cutting paper slip)
 // ─────────────────────────────────────────────────────────────────────────────
+private val paperSlipTextures = listOf(
+    R.drawable.paper_slip_1,
+    R.drawable.paper_slip_2,
+    R.drawable.paper_slip_3,
+    R.drawable.paper_slip_4
+)
+
 @Composable
 fun FoldedCardView(
     card: Card,
@@ -216,6 +223,7 @@ fun FoldedCardView(
     isFolded: Boolean = false,
     compact: Boolean = false,
     badgeText: String? = null,
+    variantSeed: Int = 0,
     onClick: () -> Unit = {}
 ) {
     // Animated elevation
@@ -243,6 +251,11 @@ fun FoldedCardView(
 
     val cardHeight = if (compact) 130.dp else 140.dp
     val hPadding = if (compact) 6.dp else 10.dp
+    val slipTextureRes = remember(card.id, card.actorName, variantSeed) {
+        val base = (card.actorName.hashCode() and 0x7FFFFFFF)
+        val idx = (base + variantSeed) % paperSlipTextures.size
+        paperSlipTextures[idx]
+    }
 
     Box(
         modifier = modifier
@@ -251,47 +264,6 @@ fun FoldedCardView(
             .rotate(tilt)
             .shadow(elevation, CutPaperSlipShape)
             .clip(CutPaperSlipShape)
-            .background(
-                brush = if (isSelected)
-                    Brush.verticalGradient(listOf(Color(0xFFFFFEF7), Color(0xFFFFF3CC), Color(0xFFFFE599)))
-                else
-                    Brush.verticalGradient(listOf(Color(0xFFFFFDF7), Color(0xFFFFF7E0), Color(0xFFFDE6A8)))
-            )
-            .drawBehind {
-                // Faint notebook ruled horizontal lines
-                val lineSpacing = size.height / 7f
-                for (row in 1..6) {
-                    val y = row * lineSpacing
-                    drawLine(
-                        color = Color(0xFF90CAF9).copy(alpha = 0.28f),
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 1.2f
-                    )
-                }
-                // Faint vertical notebook margin line on the left
-                val marginX = size.width * 0.14f
-                drawLine(
-                    color = Color(0xFFE57373).copy(alpha = 0.30f),
-                    start = Offset(marginX, 0f),
-                    end = Offset(marginX, size.height),
-                    strokeWidth = 1.4f
-                )
-                // Center horizontal fold crease (shadow + highlight)
-                val midY = size.height / 2f
-                drawLine(
-                    color = Color(0xFF8D6E63).copy(alpha = 0.25f),
-                    start = Offset(0f, midY),
-                    end = Offset(size.width, midY),
-                    strokeWidth = 2.0f
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = 0.65f),
-                    start = Offset(0f, midY + 2f),
-                    end = Offset(size.width, midY + 2f),
-                    strokeWidth = 1.5f
-                )
-            }
             .border(
                 width = if (isSelected) 3.dp else 1.8.dp,
                 color = borderColor,
@@ -299,15 +271,29 @@ fun FoldedCardView(
             )
             .clickable(
                 enabled = isSelectable
-            ) { onClick() }
-            .padding(horizontal = hPadding, vertical = 10.dp),
+            ) { onClick() },
         contentAlignment = Alignment.Center
     ) {
+        Image(
+            painter = painterResource(id = slipTextureRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
+        if (isSelected) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(BrightGold.copy(alpha = 0.22f))
+            )
+        }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = hPadding, vertical = 10.dp)
         ) {
             // Top mini label
             Text(
@@ -344,11 +330,12 @@ fun FoldedCardView(
                 }
                 Text(
                     text = card.actorName,
-                    fontSize = textSize,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = PaperSlipFont,
+                    fontSize = (textSize.value + 2f).sp,
+                    fontWeight = FontWeight.Bold,
                     color = InkBrown,
                     textAlign = TextAlign.Center,
-                    lineHeight = if (compact) 13.sp else 16.sp,
+                    lineHeight = if (compact) 14.sp else 17.sp,
                     maxLines = 2
                 )
             }
@@ -802,7 +789,16 @@ object BoostAvatars {
         AvatarOption("male_1", "Boy 1", "சிறுவன் 1", R.drawable.avatar_male_1),
         AvatarOption("male_2", "Boy 2", "சிறுவன் 2", R.drawable.avatar_male_2),
         AvatarOption("female_1", "Girl 1", "சிறுமி 1", R.drawable.avatar_female_1),
-        AvatarOption("female_2", "Girl 2", "சிறுமி 2", R.drawable.avatar_female_2)
+        AvatarOption("female_2", "Girl 2", "சிறுமி 2", R.drawable.avatar_female_2),
+        AvatarOption("friend_1", "Priya", "பிரியா", R.drawable.avatar_friend_1),
+        AvatarOption("friend_2", "Arjun", "அர்ஜுன்", R.drawable.avatar_friend_2),
+        AvatarOption("friend_3", "Karthik", "கார்த்திக்", R.drawable.avatar_friend_3),
+        AvatarOption("friend_4", "Vikram", "விக்ரம்", R.drawable.avatar_friend_4),
+        AvatarOption("friend_5", "Divya", "திவ்யா", R.drawable.avatar_friend_5),
+        AvatarOption("friend_6", "Meera", "மீரா", R.drawable.avatar_friend_6),
+        AvatarOption("friend_7", "Kavya", "காவ்யா", R.drawable.avatar_friend_7),
+        AvatarOption("friend_8", "Ananya", "அனன்யா", R.drawable.avatar_friend_8),
+        AvatarOption("friend_9", "Nithya", "நித்யா", R.drawable.avatar_friend_9)
     )
 
     fun drawableForId(avatarId: String): Int =
@@ -827,18 +823,18 @@ fun PlayerTurnStrip(
     boostTokenHolderIndex: Int,
     isTamil: Boolean = false,
     darkSurface: Boolean = false,
+    turnSecondsRemaining: Int? = null,
+    turnTotalSeconds: Int = 60,
+    isBoostTokenLocked: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     if (players.isEmpty()) return
 
     val context = LocalContext.current
-    val myAvatarId = remember { SettingsPrefs.getAvatarId(context) }
-
-    val listState = rememberLazyListState()
-    LaunchedEffect(currentTurnIndex) {
-        if (currentTurnIndex in players.indices) {
-            listState.animateScrollToItem(currentTurnIndex)
-        }
+    val myAvatarId = SettingsPrefs.getAvatarId(context)
+    val playerCount = players.size
+    val meIndex = remember(players) {
+        players.indexOfFirst { it.isMe }.takeIf { it >= 0 } ?: 0
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "activePlayerGlow")
@@ -852,138 +848,264 @@ fun PlayerTurnStrip(
         label = "activePlayerBorder"
     )
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF8C4E22), Color(0xFF623112))))
-            .border(2.dp, InkBrown, RoundedCornerShape(18.dp))
-            .padding(horizontal = 10.dp, vertical = 10.dp)
-    ) {
-        LazyRow(
-            state = listState,
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            itemsIndexed(players) { index, player ->
-                val isPlaying = index == currentTurnIndex
-                val hasToken = index == boostTokenHolderIndex
-                val isBot = player.name.startsWith("Bot ", ignoreCase = true)
-                val avatarRes = BoostAvatars.drawableForSeat(index, player.isMe, myAvatarId)
+    val bannerShape = remember {
+        GenericShape { size, _ ->
+            val w = size.width
+            val h = size.height
+            val notch = (h * 0.14f).coerceIn(2.5f, 5f)
+            moveTo(notch, 0f)
+            lineTo(w * 0.30f, 1.5f)
+            lineTo(w * 0.55f, 0f)
+            lineTo(w * 0.80f, 1.5f)
+            lineTo(w - notch, 0f)
+            lineTo(w, h * 0.28f)
+            lineTo(w - notch * 0.8f, h * 0.52f)
+            lineTo(w, h * 0.78f)
+            lineTo(w - notch, h)
+            lineTo(w * 0.65f, h - 1.5f)
+            lineTo(w * 0.35f, h)
+            lineTo(notch, h)
+            lineTo(0f, h * 0.74f)
+            lineTo(notch * 0.8f, h * 0.48f)
+            lineTo(0f, h * 0.24f)
+            close()
+        }
+    }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(if (isPlaying) 98.dp else 86.dp)
-                    ) {
-                        // Circular cartoon avatar portrait
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(id = avatarRes),
-                                contentDescription = player.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(if (isPlaying) 54.dp else 46.dp)
-                                    .shadow(if (isPlaying) 8.dp else 2.dp, CircleShape)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFFFF4D6))
-                                    .border(
-                                        width = if (isPlaying) 3.dp else 2.dp,
-                                        color = if (isPlaying) activeBorderColor else InkBrown,
-                                        shape = CircleShape
-                                    )
-                            )
-                            // Live dot (bottom-left)
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .size(13.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        when {
-                                            !player.isConnected -> Color.Gray
-                                            else -> Color(0xFF34C759)
-                                        }
-                                    )
-                                    .border(1.5.dp, InkBrown, CircleShape)
-                            )
-                            // BOOST Token badge (bottom-right)
-                            if (hasToken) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .size(18.dp)
-                                        .clip(CircleShape)
-                                        .background(BrightGold)
-                                        .border(1.5.dp, InkBrown, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("☕", fontSize = 9.sp)
-                                }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val availableWidth = maxWidth
+        val tableHeight = when {
+            playerCount <= 4 -> (availableWidth * 0.64f).coerceIn(208.dp, 260.dp)
+            playerCount <= 7 -> (availableWidth * 0.72f).coerceIn(232.dp, 295.dp)
+            else -> (availableWidth * 0.80f).coerceIn(256.dp, 330.dp)
+        }
+
+        val baseAvatarSize = when {
+            playerCount <= 5 -> (availableWidth * 0.135f).coerceIn(40.dp, 54.dp)
+            playerCount <= 7 -> (availableWidth * 0.115f).coerceIn(35.dp, 46.dp)
+            else -> (availableWidth * 0.098f).coerceIn(30.dp, 40.dp)
+        }
+        val activeAvatarSize = baseAvatarSize + 5.dp
+        val ringBoxSize = activeAvatarSize + 10.dp
+        val nameplateMaxWidth = when {
+            playerCount <= 5 -> (availableWidth * 0.24f).coerceIn(72.dp, 94.dp)
+            playerCount <= 7 -> (availableWidth * 0.21f).coerceIn(62.dp, 82.dp)
+            else -> (availableWidth * 0.18f).coerceIn(52.dp, 72.dp)
+        }
+        val nameFontSize = when {
+            playerCount <= 5 -> 10.sp
+            playerCount <= 7 -> 9.5.sp
+            else -> 8.5.sp
+        }
+        val tokenFontSize = if (playerCount >= 8) 9.sp else 10.5.sp
+
+        val density = LocalDensity.current
+        val edgePadPx = with(density) { 8.dp.toPx() }
+        val estNodeWidthPx = with(density) { nameplateMaxWidth.toPx() }
+        val estNodeHeightPx = with(density) { (ringBoxSize + 18.dp).toPx() }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(tableHeight)
+                .shadow(6.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
+                .border(2.5.dp, InkBrown, RoundedCornerShape(22.dp))
+        ) {
+            // Wooden round/oval tabletop background
+            Image(
+                painter = painterResource(id = R.drawable.wooden_table_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Center pile of folded paper chits on the table
+            val slipW = (availableWidth * 0.115f).coerceIn(34.dp, 48.dp)
+            val slipH = slipW * 1.25f
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                val slipConfigs = listOf(
+                    Triple(R.drawable.paper_slip_1, -24f, Pair((-8).dp, 4.dp)),
+                    Triple(R.drawable.paper_slip_2, 18f, Pair(8.dp, 2.dp)),
+                    Triple(R.drawable.paper_slip_3, -8f, Pair((-3).dp, (-4).dp)),
+                    Triple(R.drawable.paper_slip_4, 10f, Pair(3.dp, 0.dp))
+                )
+                slipConfigs.forEach { (resId, angle, offsetPair) ->
+                    Image(
+                        painter = painterResource(id = resId),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .offset(x = offsetPair.first, y = offsetPair.second)
+                            .rotate(angle)
+                            .size(width = slipW, height = slipH)
+                            .shadow(3.dp, RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(4.dp))
+                            .border(1.dp, InkBrown.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                    )
+                }
+            }
+
+            // Oval arrangement of all players anchored with local player at bottom center
+            androidx.compose.ui.layout.Layout(
+                modifier = Modifier.fillMaxSize(),
+                content = {
+                    players.forEachIndexed { index, player ->
+                        val isPlaying = index == currentTurnIndex
+                        val hasToken = index == boostTokenHolderIndex
+                        val isBot = player.name.startsWith("Bot ", ignoreCase = true)
+                        val avatarRes = BoostAvatars.drawableForSeat(index, player.isMe, myAvatarId)
+                        val timerProgress = if (isPlaying && turnSecondsRemaining != null && turnTotalSeconds > 0) {
+                            (turnSecondsRemaining.toFloat() / turnTotalSeconds.toFloat()).coerceIn(0f, 1f)
+                        } else null
+                        val timerRingColor = when {
+                            turnSecondsRemaining != null && turnSecondsRemaining <= 15 -> ErrorRed
+                            else -> BrightGold
+                        }
+
+                        val displayLabel = buildString {
+                            if (isBot) append("🤖 ")
+                            append(player.name)
+                            if (player.isMe && playerCount <= 6) {
+                                append(if (isTamil) " (நீங்கள்)" else " (You)")
                             }
                         }
 
-                        // Parchment nameplate pill
-                        Box(
-                            modifier = Modifier
-                                .offset(y = (-6).dp)
-                                .shadow(if (isPlaying) 6.dp else 2.dp, RoundedCornerShape(12.dp))
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isPlaying) Brush.horizontalGradient(listOf(Color(0xFFFFF3B0), Color(0xFFFFCF40)))
-                                    else Brush.horizontalGradient(listOf(Color(0xFFFFF4D6), Color(0xFFF5E2B3)))
-                                )
-                                .border(
-                                    width = if (isPlaying) 2.dp else 1.5.dp,
-                                    color = if (isPlaying) activeBorderColor else InkBrown,
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.widthIn(max = nameplateMaxWidth)
                         ) {
-                            Text(
-                                text = buildString {
-                                    if (isPlaying) append("▶ ")
-                                    if (isBot && !isPlaying) append("🤖 ")
-                                    append(player.name)
-                                },
-                                fontSize = if (isPlaying) 11.sp else 10.sp,
-                                fontWeight = if (isPlaying) FontWeight.Black else FontWeight.Bold,
-                                color = InkBrown,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(ringBoxSize)
+                                    .drawBehind {
+                                        if (isPlaying) {
+                                            drawCircle(
+                                                color = activeBorderColor.copy(alpha = 0.34f),
+                                                radius = size.minDimension * 0.54f
+                                            )
+                                        }
+                                    }
+                            ) {
+                                if (timerProgress != null) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val strokeW = 3.dp.toPx()
+                                        drawArc(
+                                            color = Color.Black.copy(alpha = 0.4f),
+                                            startAngle = -90f,
+                                            sweepAngle = 360f,
+                                            useCenter = false,
+                                            style = Stroke(width = strokeW)
+                                        )
+                                        drawArc(
+                                            color = timerRingColor,
+                                            startAngle = -90f,
+                                            sweepAngle = 360f * timerProgress,
+                                            useCenter = false,
+                                            style = Stroke(width = strokeW, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                        )
+                                    }
+                                }
 
-                        if (player.isMe) {
+                                Image(
+                                    painter = painterResource(id = avatarRes),
+                                    contentDescription = player.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(if (isPlaying) activeAvatarSize else baseAvatarSize)
+                                        .shadow(if (isPlaying) 6.dp else 3.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFFF4D6))
+                                        .border(
+                                            width = if (isPlaying && timerProgress == null) 2.5.dp else 1.8.dp,
+                                            color = if (isPlaying && timerProgress == null) activeBorderColor else InkBrown,
+                                            shape = CircleShape
+                                        )
+                                )
+
+                                // BOOST Token + Lock/Unlock status badge (bottom-right)
+                                if (hasToken) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .shadow(3.dp, RoundedCornerShape(8.dp))
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isBoostTokenLocked) Color(0xFFF2ECE1) else BrightGold)
+                                            .border(
+                                                width = 1.4.dp,
+                                                color = if (isBoostTokenLocked) WarmBrown else InkBrown,
+                                                shape = RoundedCornerShape(8.dp)
+                                            )
+                                            .padding(horizontal = 4.dp, vertical = 1.5.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = if (isBoostTokenLocked) "☕🔒" else "☕🔓",
+                                            fontSize = tokenFontSize
+                                        )
+                                    }
+                                }
+                            }
+
                             Box(
                                 modifier = Modifier
-                                    .offset(y = (-10).dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(WarmBrown)
-                                    .border(1.dp, InkBrown, RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                                    .offset(y = (-5).dp)
+                                    .shadow(if (isPlaying) 5.dp else 2.dp, bannerShape)
+                                    .clip(bannerShape)
+                                    .border(
+                                        width = if (isPlaying) 1.8.dp else 1.2.dp,
+                                        color = if (isPlaying) activeBorderColor else InkBrown.copy(alpha = 0.85f),
+                                        shape = bannerShape
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.paper_nameplate_bg),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                                if (isPlaying) {
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .background(BrightGold.copy(alpha = 0.30f))
+                                    )
+                                }
                                 Text(
-                                    text = if (isTamil) "நீங்கள்" else "YOU",
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color.White
+                                    text = displayLabel,
+                                    fontSize = nameFontSize,
+                                    fontWeight = if (isPlaying || player.isMe) FontWeight.ExtraBold else FontWeight.Bold,
+                                    color = InkBrown,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                 )
                             }
                         }
                     }
+                }
+            ) { measurables, constraints ->
+                val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+                val placeables = measurables.map { it.measure(childConstraints) }
+                val wPx = constraints.maxWidth.toFloat()
+                val hPx = constraints.maxHeight.toFloat()
+                val rx = (wPx / 2f - estNodeWidthPx / 2f - edgePadPx).coerceAtLeast(10f)
+                val ry = (hPx / 2f - estNodeHeightPx / 2f - edgePadPx).coerceAtLeast(10f)
 
-                    if (index < players.lastIndex) {
-                        Text(
-                            text = "›",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color(0xFFFFE5B4),
-                            modifier = Modifier.padding(horizontal = 2.dp)
-                        )
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeables.forEachIndexed { index, placeable ->
+                        val relativeIndex = (index - meIndex + playerCount) % playerCount
+                        val angleRad = (PI / 2.0) + (2.0 * PI * relativeIndex.toDouble() / playerCount.toDouble())
+                        val cx = wPx / 2f + rx * cos(angleRad).toFloat()
+                        val cy = hPx / 2f + ry * sin(angleRad).toFloat()
+                        val x = (cx - placeable.width / 2f).roundToInt().coerceIn(0, (constraints.maxWidth - placeable.width).coerceAtLeast(0))
+                        val y = (cy - placeable.height / 2f).roundToInt().coerceIn(0, (constraints.maxHeight - placeable.height).coerceAtLeast(0))
+                        placeable.placeRelative(x, y)
                     }
                 }
             }
@@ -1084,7 +1206,7 @@ fun VoiceChatBar(
                     .padding(horizontal = 9.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = if (isSpeakerEnabled) "🎧" else "🔈",
+                    text = if (isSpeakerEnabled) "🔊" else "🔇",
                     fontSize = 12.sp
                 )
             }
@@ -1192,23 +1314,6 @@ fun VoiceChatBar(
                             }
                         }
                     }
-                }
-            }
-
-            if (onToggleMuteReactions != null) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (reactionsMuted) Color(0xFFFFEBEE) else PaperLight)
-                        .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
-                        .clickable {
-                            SoundEffects.playButtonTap(context)
-                            onToggleMuteReactions()
-                        }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = if (reactionsMuted) "🔕" else "🔔", fontSize = 12.sp)
                 }
             }
         }
