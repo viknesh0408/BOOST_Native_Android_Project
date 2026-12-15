@@ -622,84 +622,6 @@ fun OnlineLobbyScreen(
                             )
                         }
                     }
-
-                    Spacer(Modifier.height(14.dp))
-                    HorizontalDivider()
-                    Spacer(Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (isTamil) "🌐 திறந்த பொது அறைகள்" else "🌐 Open Public Rooms",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 13.sp,
-                            color = InkBrown
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(PaperLight)
-                                .border(1.dp, PaperBorder, RoundedCornerShape(8.dp))
-                                .clickable { viewModel.refreshPublicRooms() }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = if (isTamil) "↻ புதுப்பி" else "↻ Refresh",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = WarmBrown
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(6.dp))
-
-                    if (publicRooms.isEmpty()) {
-                        Text(
-                            text = if (isTamil) "தற்போது பொது அறைகள் இல்லை." else "No open public rooms right now.",
-                            fontSize = 11.sp,
-                            color = Color.Gray
-                        )
-                    } else {
-                        publicRooms.forEach { pub ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 3.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(PaperBeige.copy(alpha = 0.45f))
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = pub.roomName?.takeIf { it.isNotBlank() } ?: "${pub.hostName}'s Room",
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 13.sp,
-                                        color = InkBrown
-                                    )
-                                    Text(
-                                        text = "${pub.hostName} • ${pub.roomCode} • ${pub.playerCount}/${pub.maxPlayers} players",
-                                        fontSize = 11.sp,
-                                        color = WarmBrown
-                                    )
-                                }
-                                Button(
-                                    onClick = { viewModel.joinRoom(pub.roomCode, displayName) },
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.height(34.dp)
-                                ) {
-                                    Text(if (isTamil) "இணை" else "JOIN", fontSize = 11.sp, fontWeight = FontWeight.Black, color = InkBrown)
-                                }
-                            }
-                        }
-                    }
                 }
             }
         } else {
@@ -1105,21 +1027,7 @@ fun PublicRoomsScreen(
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(BrightGold)
-                        .border(1.5.dp, InkBrown, RoundedCornerShape(12.dp))
-                        .clickable { viewModel.refreshPublicRooms() }
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        text = if (isTamil) "↻ புதுப்பி" else "↻ Refresh",
-                        color = InkBrown,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 11.sp
-                    )
-                }
+                Spacer(Modifier.width(56.dp))
             }
         }
 

@@ -175,31 +175,52 @@ fun CartoonButton(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Cut Paper Slip Shape (serrated scissor-cut top & bottom edges)
+//  Organic Torn/Deckled Paper Edge Shape (dynamic per seed & dimensions)
 // ─────────────────────────────────────────────────────────────────────────────
-private val CutPaperSlipShape = GenericShape { size, _ ->
+private fun organicPaperShape(
+    seed: Int,
+    roughnessFraction: Float = 0.038f
+): GenericShape = GenericShape { size, _ ->
     val w = size.width
     val h = size.height
-    val teethCount = 10
-    val toothW = w / teethCount
-    val toothH = (h * 0.032f).coerceIn(4f, 10f)
+    if (w <= 0f || h <= 0f) return@GenericShape
 
-    moveTo(0f, toothH)
-    // Top serrated edge (left -> right)
-    for (i in 0 until teethCount) {
-        val midX = (i + 0.5f) * toothW
-        val endX = (i + 1) * toothW
-        lineTo(midX, 0f)
-        lineTo(endX, toothH)
+    val rng = kotlin.random.Random(seed)
+    val amp = (minOf(w, h) * roughnessFraction).coerceIn(2.2f, 8.5f)
+    val stepsH = (w / 11f).roundToInt().coerceIn(8, 28)
+    val stepsV = (h / 11f).roundToInt().coerceIn(6, 28)
+    val phase1 = rng.nextFloat() * 6.28f
+    val phase2 = rng.nextFloat() * 6.28f
+
+    fun jitter(t: Float, freq: Float, p: Float): Float {
+        val wave = 0.5f + 0.30f * kotlin.math.sin(t * freq + p) +
+            0.20f * kotlin.math.cos(t * (freq * 2.3f) + phase2)
+        val micro = (rng.nextFloat() - 0.5f) * 0.55f
+        return ((wave + micro).coerceIn(0f, 1f)) * amp
     }
-    // Right edge
-    lineTo(w, h - toothH)
-    // Bottom serrated edge (right -> left)
-    for (i in teethCount - 1 downTo 0) {
-        val midX = (i + 0.5f) * toothW
-        val startX = i * toothW
-        lineTo(midX, h)
-        lineTo(startX, h - toothH)
+
+    val startY = jitter(0f, 5f, phase1)
+    moveTo(jitter(0f, 4f, phase2) * 0.5f, startY)
+
+    // Top edge (left -> right)
+    for (i in 1..stepsH) {
+        val t = i.toFloat() / stepsH
+        lineTo(t * w, jitter(t, 7.5f, phase1))
+    }
+    // Right edge (top -> bottom)
+    for (i in 1..stepsV) {
+        val t = i.toFloat() / stepsV
+        lineTo(w - jitter(t, 6.8f, phase2), t * h)
+    }
+    // Bottom edge (right -> left)
+    for (i in 1..stepsH) {
+        val t = i.toFloat() / stepsH
+        lineTo((1f - t) * w, h - jitter(t, 7.2f, phase1 + 1.3f))
+    }
+    // Left edge (bottom -> top)
+    for (i in 1 until stepsV) {
+        val t = i.toFloat() / stepsV
+        lineTo(jitter(t, 6.5f, phase2 + 2.1f), (1f - t) * h)
     }
     close()
 }
@@ -256,18 +277,24 @@ fun FoldedCardView(
         val idx = (base + variantSeed) % paperSlipTextures.size
         paperSlipTextures[idx]
     }
+    val slipShape = remember(card.id, card.actorName, variantSeed) {
+        organicPaperShape(
+            seed = (card.actorName.hashCode() * 31) + variantSeed,
+            roughnessFraction = 0.042f
+        )
+    }
 
     Box(
         modifier = modifier
             .height(cardHeight)
             .scale(scale)
             .rotate(tilt)
-            .shadow(elevation, CutPaperSlipShape)
-            .clip(CutPaperSlipShape)
+            .shadow(elevation, slipShape)
+            .clip(slipShape)
             .border(
                 width = if (isSelected) 3.dp else 1.8.dp,
                 color = borderColor,
-                shape = CutPaperSlipShape
+                shape = slipShape
             )
             .clickable(
                 enabled = isSelectable
@@ -568,12 +595,13 @@ fun BoostTokenInHandCard(
 
     val cardHeight = if (compact) 130.dp else 140.dp
     val hPadding = if (compact) 6.dp else 8.dp
+    val tokenSlipShape = remember { organicPaperShape(seed = 909, roughnessFraction = 0.042f) }
 
     Box(
         modifier = modifier
             .height(cardHeight)
-            .shadow(elevation, CutPaperSlipShape)
-            .clip(CutPaperSlipShape)
+            .shadow(elevation, tokenSlipShape)
+            .clip(tokenSlipShape)
             .background(
                 Brush.verticalGradient(
                     if (isLocked) listOf(
@@ -594,7 +622,7 @@ fun BoostTokenInHandCard(
             .border(
                 width = if (isSelected) 3.dp else if (!isLocked) 2.2.dp else 1.6.dp,
                 color = borderColor,
-                shape = CutPaperSlipShape
+                shape = tokenSlipShape
             )
             .clickable(enabled = effectivelySelectable) { onClick() }
             .padding(horizontal = hPadding, vertical = 10.dp),
@@ -872,25 +900,21 @@ fun PlayerTurnStrip(
         }
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val availableWidth = maxWidth
-        val tableHeight = when {
-            playerCount <= 4 -> (availableWidth * 0.64f).coerceIn(208.dp, 260.dp)
-            playerCount <= 7 -> (availableWidth * 0.72f).coerceIn(232.dp, 295.dp)
-            else -> (availableWidth * 0.80f).coerceIn(256.dp, 330.dp)
-        }
+        val tableSize = availableWidth.coerceIn(250.dp, 356.dp)
 
         val baseAvatarSize = when {
-            playerCount <= 5 -> (availableWidth * 0.135f).coerceIn(40.dp, 54.dp)
-            playerCount <= 7 -> (availableWidth * 0.115f).coerceIn(35.dp, 46.dp)
-            else -> (availableWidth * 0.098f).coerceIn(30.dp, 40.dp)
+            playerCount <= 5 -> (tableSize * 0.145f).coerceIn(40.dp, 54.dp)
+            playerCount <= 7 -> (tableSize * 0.125f).coerceIn(35.dp, 46.dp)
+            else -> (tableSize * 0.105f).coerceIn(30.dp, 40.dp)
         }
         val activeAvatarSize = baseAvatarSize + 5.dp
         val ringBoxSize = activeAvatarSize + 10.dp
         val nameplateMaxWidth = when {
-            playerCount <= 5 -> (availableWidth * 0.24f).coerceIn(72.dp, 94.dp)
-            playerCount <= 7 -> (availableWidth * 0.21f).coerceIn(62.dp, 82.dp)
-            else -> (availableWidth * 0.18f).coerceIn(52.dp, 72.dp)
+            playerCount <= 5 -> (tableSize * 0.25f).coerceIn(72.dp, 94.dp)
+            playerCount <= 7 -> (tableSize * 0.22f).coerceIn(62.dp, 82.dp)
+            else -> (tableSize * 0.19f).coerceIn(52.dp, 72.dp)
         }
         val nameFontSize = when {
             playerCount <= 5 -> 10.sp
@@ -906,11 +930,10 @@ fun PlayerTurnStrip(
 
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(tableHeight)
-                .shadow(6.dp, RoundedCornerShape(22.dp))
-                .clip(RoundedCornerShape(22.dp))
-                .border(2.5.dp, InkBrown, RoundedCornerShape(22.dp))
+                .size(tableSize)
+                .shadow(6.dp, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .border(2.5.dp, InkBrown, RoundedCornerShape(24.dp))
         ) {
             // Wooden round/oval tabletop background
             Image(
@@ -921,7 +944,7 @@ fun PlayerTurnStrip(
             )
 
             // Center pile of folded paper chits on the table
-            val slipW = (availableWidth * 0.115f).coerceIn(34.dp, 48.dp)
+            val slipW = (tableSize * 0.125f).coerceIn(34.dp, 46.dp)
             val slipH = slipW * 1.25f
             Box(
                 contentAlignment = Alignment.Center,
@@ -933,7 +956,8 @@ fun PlayerTurnStrip(
                     Triple(R.drawable.paper_slip_3, -8f, Pair((-3).dp, (-4).dp)),
                     Triple(R.drawable.paper_slip_4, 10f, Pair(3.dp, 0.dp))
                 )
-                slipConfigs.forEach { (resId, angle, offsetPair) ->
+                slipConfigs.forEachIndexed { idx, (resId, angle, offsetPair) ->
+                    val pileShape = remember(idx) { organicPaperShape(seed = 500 + idx, roughnessFraction = 0.05f) }
                     Image(
                         painter = painterResource(id = resId),
                         contentDescription = null,
@@ -942,9 +966,9 @@ fun PlayerTurnStrip(
                             .offset(x = offsetPair.first, y = offsetPair.second)
                             .rotate(angle)
                             .size(width = slipW, height = slipH)
-                            .shadow(3.dp, RoundedCornerShape(4.dp))
-                            .clip(RoundedCornerShape(4.dp))
-                            .border(1.dp, InkBrown.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                            .shadow(3.dp, pileShape)
+                            .clip(pileShape)
+                            .border(1.dp, InkBrown.copy(alpha = 0.55f), pileShape)
                     )
                 }
             }
@@ -1051,15 +1075,21 @@ fun PlayerTurnStrip(
                                 }
                             }
 
+                            val playerBannerShape = remember(player.id, index) {
+                                organicPaperShape(
+                                    seed = (player.id.hashCode() * 31) + index + 77,
+                                    roughnessFraction = 0.11f
+                                )
+                            }
                             Box(
                                 modifier = Modifier
                                     .offset(y = (-5).dp)
-                                    .shadow(if (isPlaying) 5.dp else 2.dp, bannerShape)
-                                    .clip(bannerShape)
+                                    .shadow(if (isPlaying) 5.dp else 2.dp, playerBannerShape)
+                                    .clip(playerBannerShape)
                                     .border(
                                         width = if (isPlaying) 1.8.dp else 1.2.dp,
                                         color = if (isPlaying) activeBorderColor else InkBrown.copy(alpha = 0.85f),
-                                        shape = bannerShape
+                                        shape = playerBannerShape
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1096,13 +1126,14 @@ fun PlayerTurnStrip(
                 val hPx = constraints.maxHeight.toFloat()
                 val rx = (wPx / 2f - estNodeWidthPx / 2f - edgePadPx).coerceAtLeast(10f)
                 val ry = (hPx / 2f - estNodeHeightPx / 2f - edgePadPx).coerceAtLeast(10f)
+                val radius = minOf(rx, ry)
 
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     placeables.forEachIndexed { index, placeable ->
                         val relativeIndex = (index - meIndex + playerCount) % playerCount
                         val angleRad = (PI / 2.0) + (2.0 * PI * relativeIndex.toDouble() / playerCount.toDouble())
-                        val cx = wPx / 2f + rx * cos(angleRad).toFloat()
-                        val cy = hPx / 2f + ry * sin(angleRad).toFloat()
+                        val cx = wPx / 2f + radius * cos(angleRad).toFloat()
+                        val cy = hPx / 2f + radius * sin(angleRad).toFloat()
                         val x = (cx - placeable.width / 2f).roundToInt().coerceIn(0, (constraints.maxWidth - placeable.width).coerceAtLeast(0))
                         val y = (cy - placeable.height / 2f).roundToInt().coerceIn(0, (constraints.maxHeight - placeable.height).coerceAtLeast(0))
                         placeable.placeRelative(x, y)
