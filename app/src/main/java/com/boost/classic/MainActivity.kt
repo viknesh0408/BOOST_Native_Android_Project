@@ -272,6 +272,15 @@ fun MainAppNavHost(
         }
     }
 
+    // Keep screen awake while in an active online lobby or match
+    val keepScreenAwake = currentRoute == ScreenRoute.ONLINE_GAMEPLAY || currentRoute == ScreenRoute.ONLINE_LOBBY
+    DisposableEffect(keepScreenAwake) {
+        view.keepScreenOn = keepScreenAwake
+        onDispose {
+            view.keepScreenOn = false
+        }
+    }
+
     // Handle mobile Back button: go 1 step back or ask exit confirmation on Main Menu
     BackHandler(enabled = currentRoute != ScreenRoute.SPLASH) {
         when (currentRoute) {

@@ -37,10 +37,18 @@ data class MatchPlayerResult(
     val points: Int
 )
 
+data class MatchRoundBreakdown(
+    val matchNumber: Int,
+    val winnerName: String,
+    val winningActorName: String? = null,
+    val myRank: Int,
+    val myPoints: Int
+)
+
 data class MatchHistoryEntry(
     val id: String = java.util.UUID.randomUUID().toString(),
     val timestampMillis: Long = System.currentTimeMillis(),
-    val mode: String = "LOCAL", // "LOCAL" or "ONLINE"
+    val mode: String = "ONLINE",
     val myRank: Int = 1,
     val pointsEarned: Int = 0,
     val winnerName: String = "",
@@ -49,7 +57,8 @@ data class MatchHistoryEntry(
     val matchNumber: Int = 1,
     val totalMatches: Int = 1,
     val roomCode: String? = null,
-    val rankings: List<MatchPlayerResult> = emptyList()
+    val rankings: List<MatchPlayerResult> = emptyList(),
+    val matchBreakdowns: List<MatchRoundBreakdown>? = null
 )
 
 object PlayerStatsPrefs {

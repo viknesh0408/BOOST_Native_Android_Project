@@ -354,6 +354,18 @@ class OnlineGameViewModel(
         }
     }
 
+    private val seriesBreakdowns = mutableMapOf<Int, com.boost.classic.ui.components.MatchRoundBreakdown>()
+
+    fun recordSeriesMatchBreakdown(breakdown: com.boost.classic.ui.components.MatchRoundBreakdown) {
+        if (breakdown.matchNumber == 1 && seriesBreakdowns.keys.any { it > 1 }) {
+            seriesBreakdowns.clear()
+        }
+        seriesBreakdowns[breakdown.matchNumber] = breakdown
+    }
+
+    fun getSeriesMatchBreakdowns(): List<com.boost.classic.ui.components.MatchRoundBreakdown> =
+        seriesBreakdowns.values.sortedBy { it.matchNumber }
+
     fun startNextMatch() {
         val code = _roomCode.value ?: return
         val token = _sessionToken.value ?: return
