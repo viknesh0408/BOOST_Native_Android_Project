@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boost.classic.ui.components.AppBuildInfo
 import com.boost.classic.ui.components.BoostAvatars
+import com.boost.classic.ui.components.BoostIcons
 import com.boost.classic.ui.components.CartoonButton
 import com.boost.classic.ui.components.CartoonCard
 import com.boost.classic.ui.components.ConfirmLeaveDialog
@@ -237,29 +238,19 @@ fun MainMenuScreen(
         itemsVisible = true
     }
 
+    com.boost.classic.ui.components.WoodDeskBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(LightCream, Color(0xFFFFF2D6), Color(0xFFFCE8BA))
-                )
-            )
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // ── Classic Vintage Hero Header ──────────────────────────────────────
+        // ── Classic Wooden Desk Hero Header ──────────────────────────────────
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF120803), DeepBrown, Color(0xFF4A2010))
-                    )
-                )
                 .statusBarsPadding()
-                .padding(top = 10.dp, bottom = 28.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 10.dp, bottom = 16.dp, start = 20.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top bar: Classic Cartoon Profile pill (left) + Settings gear icon (right)
@@ -309,12 +300,7 @@ fun MainMenuScreen(
                         .background(Color.White.copy(alpha = 0.12f))
                         .border(1.dp, GoldenYellow.copy(alpha = 0.35f), CircleShape)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = BoostStrings.settings(isTamil),
-                        tint = GoldenYellow,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    BoostIcons.SettingsGear(size = 22.dp)
                 }
             }
 
@@ -425,9 +411,9 @@ fun MainMenuScreen(
             )
         }
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(14.dp))
 
-        // ── Classic Mode Divider ─────────────────────────────────────────────
+        // ── Classic Mode Parchment Pill Divider ──────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -437,29 +423,26 @@ fun MainMenuScreen(
         ) {
             HorizontalDivider(
                 modifier = Modifier.weight(1f),
-                color = WarmBrown.copy(alpha = 0.25f)
+                color = BrightGold.copy(alpha = 0.45f)
             )
-            Text(
-                text = if (isTamil) "✦ ஆட்டத்தைத் தேர்ந்தெடுக்கவும் ✦" else "✦ CHOOSE GAME MODE ✦",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.2.sp,
-                color = WarmBrown.copy(alpha = 0.75f)
+            com.boost.classic.ui.components.ParchmentTitleBanner(
+                title = if (isTamil) "ஆட்டத்தைத் தேர்ந்தெடுக்கவும்" else "• CHOOSE GAME MODE •",
+                seed = 88
             )
             HorizontalDivider(
                 modifier = Modifier.weight(1f),
-                color = WarmBrown.copy(alpha = 0.25f)
+                color = BrightGold.copy(alpha = 0.45f)
             )
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
 
         // ── Primary Classic Mode Cards ───────────────────────────────────────
         val menuItems = listOf(
             MenuItemData(
                 title    = BoostStrings.playOnline(isTamil),
                 subtitle = if (isTamil) "அறை உருவாக்கவும் அல்லது குறியீட்டால் இணையவும்" else "Create a room or join by code",
-                icon     = "🌐",
+                icon     = "ONLINE",
                 badge    = if (isTamil) "ஆன்லைன்" else "ONLINE",
                 badgeColor = Color(0xFF1565C0),
                 onClick  = onPlayOnline
@@ -467,7 +450,7 @@ fun MainMenuScreen(
             MenuItemData(
                 title    = if (isTamil) "பொது அறை (Public Room)" else "Public Room",
                 subtitle = if (isTamil) "திறந்த அறைகளில் உடனே இணையுங்கள்" else "Browse & join open live tables",
-                icon     = "🌍",
+                icon     = "PUBLIC",
                 badge    = if (openPublicRoomsCount > 0) {
                     if (isTamil) "● $openPublicRoomsCount திறந்தது" else "● $openPublicRoomsCount OPEN"
                 } else {
@@ -499,11 +482,12 @@ fun MainMenuScreen(
         Text(
             text = "✦  Boost · v$appVersionName · YuvinaTech  ✦",
             fontSize = 11.sp,
-            color = WarmBrown.copy(alpha = 0.6f),
+            color = PaperLight.copy(alpha = 0.85f),
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.8.sp
         )
         Spacer(Modifier.height(16.dp))
+    }
     }
 }
 
@@ -615,18 +599,10 @@ fun MenuCardButton(
         label = "menuBtnPress"
     )
 
-    Box(
+    com.boost.classic.ui.components.ParchmentCard(
         modifier = modifier
-            .fillMaxWidth()
             .scale(scale)
             .graphicsLayer { translationY = pressOffset.toPx() }
-            .cartoonSurface(
-                cornerRadius = 18.dp,
-                borderWidth = 2.5.dp,
-                borderColor = InkBrown,
-                shadowOffset = if (isPressed) 1.dp else 4.dp,
-                backgroundColor = Color.White
-            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -634,7 +610,9 @@ fun MenuCardButton(
                     com.boost.classic.ui.components.SoundEffects.playButtonTap(context)
                     item.onClick()
                 }
-            )
+            ),
+        seed = item.title.hashCode(),
+        roughness = 0.032f
     ) {
         Row(
             modifier = Modifier
@@ -642,7 +620,7 @@ fun MenuCardButton(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Cartoon icon box
+            // Custom 2D cartoon icon box
             Box(
                 modifier = Modifier
                     .size(52.dp)
@@ -653,7 +631,11 @@ fun MenuCardButton(
                     .border(2.dp, InkBrown, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = item.icon, fontSize = 26.sp)
+                when (item.icon) {
+                    "ONLINE" -> BoostIcons.Globe(size = 28.dp)
+                    "PUBLIC" -> BoostIcons.Cards(size = 28.dp)
+                    else -> BoostIcons.CupToken(size = 28.dp)
+                }
             }
 
             Spacer(Modifier.width(14.dp))
@@ -732,51 +714,32 @@ fun HowToPlayScreen(
 ) {
     val rules = BoostStrings.rulesList(isTamil)
 
+    com.boost.classic.ui.components.WoodDeskBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightCream)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
-        // Header
-        Column(
+        // Wooden Desk Header
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(listOf(DeepBrown, Color(0xFF4A2010)))
-                )
                 .statusBarsPadding()
-                .padding(top = 16.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
-                ) {
-                    Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "📖",
-                fontSize = 32.sp
+            com.boost.classic.ui.components.StitchedWoodBackButton(
+                text = "← " + if (isTamil) "பின்னால்" else "BACK",
+                onClick = onBack
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text       = BoostStrings.howToPlay(isTamil),
-                fontSize   = 22.sp,
-                fontWeight = FontWeight.Black,
-                color      = Color.White,
-                letterSpacing = 1.sp
+            com.boost.classic.ui.components.ParchmentTitleBanner(
+                title = BoostStrings.howToPlay(isTamil),
+                seed = 81,
+                leadingIcon = { BoostIcons.Cards(size = 18.dp) }
             )
+            Spacer(Modifier.width(56.dp))
         }
 
         Spacer(Modifier.height(16.dp))
@@ -865,6 +828,7 @@ fun HowToPlayScreen(
 
         Spacer(Modifier.height(32.dp))
     }
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -883,10 +847,10 @@ fun SettingsScreen(
     var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
     var hapticsEnabled by remember { mutableStateOf(SettingsPrefs.isHapticsEnabled(context)) }
 
+    com.boost.classic.ui.components.WoodDeskBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightCream)
             .navigationBarsPadding()
     ) {
         Column(
@@ -894,39 +858,26 @@ fun SettingsScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Header
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(DeepBrown, Color(0xFF4A2010))))
-                .statusBarsPadding()
-                .padding(top = 16.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+            // Wooden Desk Settings Header
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick  = onBack,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
-                ) {
-                    Text("← " + if (isTamil) "பின்னால்" else "BACK", color = GoldenYellow, fontWeight = FontWeight.Bold)
-                }
+                com.boost.classic.ui.components.StitchedWoodBackButton(
+                    text = "← " + if (isTamil) "பின்னால்" else "BACK",
+                    onClick = onBack
+                )
+                com.boost.classic.ui.components.ParchmentTitleBanner(
+                    title = BoostStrings.settings(isTamil),
+                    seed = 83,
+                    leadingIcon = { BoostIcons.SettingsGear(size = 18.dp) }
+                )
+                Spacer(Modifier.width(56.dp))
             }
-            Spacer(Modifier.height(8.dp))
-            Text("⚙️", fontSize = 32.sp)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text       = BoostStrings.settings(isTamil),
-                fontSize   = 22.sp,
-                fontWeight = FontWeight.Black,
-                color      = Color.White
-            )
-        }
 
         Spacer(Modifier.height(20.dp))
 
@@ -1143,22 +1094,23 @@ fun SettingsScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(BrightGold)
+                            .background(com.boost.classic.ui.components.ForestGreen)
                             .border(1.5.dp, InkBrown, RoundedCornerShape(10.dp))
                             .clickable { openInstagram() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = if (isTamil) "பின்தொடர் →" else "FOLLOW →",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
-                            color = InkBrown
+                            color = Color.White
                         )
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -1224,7 +1176,7 @@ fun ProfileScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = com.boost.classic.R.drawable.game_bg_texture),
+            painter = painterResource(id = com.boost.classic.R.drawable.wood_desk_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
@@ -1235,14 +1187,12 @@ fun ProfileScreen(
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
         ) {
-        // Classic Cartoon Header
+        // Wooden Desk Profile Header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF120803), DeepBrown, Color(0xFF4A2010))))
                 .statusBarsPadding()
-                .padding(top = 12.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 10.dp, bottom = 18.dp, start = 20.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -1250,44 +1200,47 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick = onBack,
+                com.boost.classic.ui.components.StitchedWoodBackButton(
+                    text = "← " + if (isTamil) "பின்னால்" else "BACK",
+                    onClick = onBack
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Box(contentAlignment = Alignment.TopCenter) {
+                Image(
+                    painter = painterResource(id = BoostAvatars.drawableForId(selectedAvatarId)),
+                    contentDescription = displayName,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                ) {
-                    Text(
-                        text = "← " + if (isTamil) "பின்னால்" else "BACK",
-                        color = GoldenYellow,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                        .padding(top = 12.dp)
+                        .size(86.dp)
+                        .shadow(8.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFFF4D6))
+                        .border(3.5.dp, BrightGold, CircleShape)
+                )
+                BoostIcons.Crown(size = 24.dp)
             }
             Spacer(Modifier.height(6.dp))
-            Image(
-                painter = painterResource(id = BoostAvatars.drawableForId(selectedAvatarId)),
-                contentDescription = displayName,
-                contentScale = ContentScale.Crop,
+            com.boost.classic.ui.components.ParchmentTitleBanner(
+                title = displayName.ifBlank { "Player 1" },
+                seed = 91
+            )
+            Spacer(Modifier.height(4.dp))
+            Box(
                 modifier = Modifier
-                    .size(86.dp)
-                    .shadow(6.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFFF4D6))
-                    .border(3.dp, BrightGold, CircleShape)
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = displayName.ifBlank { "Player 1" },
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Black,
-                color = Color.White
-            )
-            Text(
-                text = if (isTamil) "பூஸ்ட் வீரர் சுயவிவரம்" else "Boost Player Profile",
-                fontSize = 12.sp,
-                color = GoldenYellow.copy(alpha = 0.9f),
-                fontWeight = FontWeight.Bold
-            )
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFFB71C1C))
+                    .border(1.2.dp, BrightGold.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = if (isTamil) "பூஸ்ட் வீரர் சுயவிவரம்" else "Boost Player Profile",
+                    fontSize = 11.sp,
+                    color = Color.White,
+                    fontWeight = FontWeight.Black
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -1886,21 +1839,19 @@ fun MatchHistoryScreen(
         }
     }
 
+    com.boost.classic.ui.components.WoodDeskBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightCream)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
-        // Classic Cartoon Header
+        // Wooden Desk Match History Header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF120803), DeepBrown, Color(0xFF4A2010))))
                 .statusBarsPadding()
-                .padding(top = 12.dp, bottom = 22.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 12.dp, bottom = 14.dp, start = 16.dp, end = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -1908,47 +1859,24 @@ fun MatchHistoryScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                ) {
-                    Text(
-                        text = "← " + if (isTamil) "பின்னால்" else "BACK",
-                        color = GoldenYellow,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                com.boost.classic.ui.components.StitchedWoodBackButton(
+                    text = "← " + if (isTamil) "பின்னால்" else "BACK",
+                    onClick = onBack
+                )
+                com.boost.classic.ui.components.ParchmentTitleBanner(
+                    title = if (isTamil) "ஆட்ட வரலாறு" else "Match History",
+                    seed = 85,
+                    leadingIcon = { BoostIcons.Trophy(size = 18.dp) }
+                )
                 if (matchHistory.isNotEmpty()) {
-                    TextButton(
-                        onClick = { showClearHistoryConfirm = true },
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.White.copy(alpha = 0.14f))
-                    ) {
-                        Text(
-                            text = if (isTamil) "அழி" else "CLEAR",
-                            color = GoldenYellow,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
-                        )
-                    }
+                    com.boost.classic.ui.components.StitchedWoodBackButton(
+                        text = if (isTamil) "அழி" else "CLEAR",
+                        onClick = { showClearHistoryConfirm = true }
+                    )
+                } else {
+                    Spacer(Modifier.width(56.dp))
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = if (isTamil) "📜 ஆட்ட வரலாறு" else "📜 Match History",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Black,
-                color = Color.White
-            )
-            Text(
-                text = if (isTamil) "சமீபத்திய ஆன்லைன் ஆட்டங்கள்" else "Recent Online Matches",
-                fontSize = 12.sp,
-                color = GoldenYellow.copy(alpha = 0.9f),
-                fontWeight = FontWeight.Bold
-            )
         }
 
         Spacer(Modifier.height(16.dp))
@@ -2030,6 +1958,7 @@ fun MatchHistoryScreen(
         }
 
         Spacer(Modifier.height(24.dp))
+    }
     }
 
     if (showClearHistoryConfirm) {

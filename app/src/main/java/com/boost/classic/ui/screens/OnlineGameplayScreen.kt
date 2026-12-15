@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.boost.classic.core.engine.Card
 import com.boost.classic.data.network.PublicPlayer
 import com.boost.classic.data.network.PublicRoomState
+import com.boost.classic.ui.components.BoostIcons
 import com.boost.classic.ui.components.BoostTokenBadge
 import com.boost.classic.ui.components.BoostTokenInHandCard
 import com.boost.classic.ui.components.CartoonButton
@@ -133,7 +134,7 @@ fun OnlineGameplayScreen(
         val adaptiveBtnHeight = if (isVerySmallHeight) 44.dp else if (isSmallHeight) 48.dp else 52.dp
 
         Image(
-            painter = painterResource(id = R.drawable.game_bg_texture),
+            painter = painterResource(id = R.drawable.wood_desk_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
@@ -182,32 +183,54 @@ fun OnlineGameplayScreen(
                 )
             }
 
-            Column(
+            val hudPaperShape = remember { com.boost.classic.ui.components.organicPaperShape(seed = 102, roughnessFraction = 0.08f) }
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFFFF8E8).copy(alpha = 0.88f))
-                    .border(1.4.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .shadow(4.dp, hudPaperShape)
+                    .clip(hudPaperShape)
+                    .border(1.8.dp, InkBrown, hudPaperShape),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = if (isTamil) "🌐 ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} • ${BoostStrings.roundLabel(isTamil, publicState.roundNumber)}" else "🌐 Match ${publicState.matchNumber}/${publicState.totalMatches} • ${BoostStrings.roundLabel(isTamil, publicState.roundNumber)}",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Black,
-                    color = InkBrown,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                Image(
+                    painter = painterResource(id = R.drawable.paper_nameplate_bg),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
                 )
-                Text(
-                    text = if (isTamil) "அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = WarmBrown.copy(alpha = 0.75f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(Color(0xFFFFF8E8).copy(alpha = 0.28f))
                 )
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        BoostIcons.Globe(size = 15.dp)
+                        Text(
+                            text = if (isTamil) "ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} • ${BoostStrings.roundLabel(isTamil, publicState.roundNumber)}" else "Match ${publicState.matchNumber}/${publicState.totalMatches} • ${BoostStrings.roundLabel(isTamil, publicState.roundNumber)}",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = if (isTamil) "அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = WarmBrown,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Spacer(Modifier.width(64.dp))
@@ -262,6 +285,7 @@ fun OnlineGameplayScreen(
             isTamil = isTamil,
             turnSecondsRemaining = secondsLeft,
             isBoostTokenLocked = tokenLocked,
+            activeReaction = visibleReaction,
             modifier = Modifier.weight(1f)
         )
 
@@ -276,23 +300,27 @@ fun OnlineGameplayScreen(
 
         Spacer(Modifier.height(vGap))
 
-        // Tactile Warm Parchment Secret Folded Cards Stage
-        CartoonCard(
+        // Tactile Parchment Secret Folded Cards Stage
+        com.boost.classic.ui.components.ParchmentCard(
             modifier = Modifier.fillMaxWidth(),
-            containerColor = Color(0xFFFFF8E8),
-            borderColor = InkBrown,
-            cornerRadius = 20.dp,
-            shadowOffset = 4.dp
+            seed = 212,
+            roughness = 0.025f
         ) {
             Column(Modifier.padding(if (isSmallHeight) 10.dp else 14.dp)) {
-                Text(
-                    text = "🃏 " + BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
-                    fontWeight = FontWeight.Black,
-                    fontSize = if (isSmallHeight) 14.sp else 16.sp,
-                    color = InkBrown,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BoostIcons.Cards(size = if (isSmallHeight) 16.dp else 18.dp)
+                    Text(
+                        text = BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
+                        fontWeight = FontWeight.Black,
+                        fontSize = if (isSmallHeight) 14.sp else 16.sp,
+                        color = InkBrown,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 Spacer(Modifier.height(if (isSmallHeight) 8.dp else 10.dp))
 
@@ -360,136 +388,123 @@ fun OnlineGameplayScreen(
                 // Pass Button
                 val isHoldingToken = isBoostTokenHolder
                 val isPassEnabled = isMyTurn && (selectedCardId != null || (isHoldingToken && isBoostTokenSelected))
+                val canShoutBoost = isMyTurn && !publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true
 
                 val passButtonText = when {
                     !isMyTurn ->
                         if (isTamil) "உங்கள் முறைக்கு காத்திருக்கவும்" else "WAITING FOR YOUR TURN"
 
                     isHoldingToken && isBoostTokenSelected ->
-                        if (isTamil) "☕ BOOST டோக்கனை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு"
-                        else "☕ Pass BOOST Token to ${nextPlayer?.displayName ?: "Next"}"
+                        if (isTamil) "BOOST டோக்கனை அனுப்பு"
+                        else "Pass BOOST Token"
 
                     else ->
                         BoostStrings.passCardButton(isTamil, nextPlayer?.displayName ?: "Next Player")
                 }
 
-                CartoonButton(
-                    onClick = {
-                        SoundEffects.playPassCard(context)
-                        viewModel.passSelectedCard()
-                    },
-                    enabled = isPassEnabled,
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) GoldenYellow else WarmBrown,
-                    contentColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) InkBrown else Color.White,
-                    height = adaptiveBtnHeight,
-                    paperSeed = 202
-                ) {
-                    Text(
-                        text = passButtonText,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
+                if (canShoutBoost) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CartoonButton(
+                            onClick = {
+                                SoundEffects.playPassCard(context)
+                                viewModel.passSelectedCard()
+                            },
+                            enabled = isPassEnabled,
+                            modifier = Modifier.weight(1f),
+                            containerColor = com.boost.classic.ui.components.ForestGreen,
+                            contentColor = Color.White,
+                            height = adaptiveBtnHeight,
+                            paperSeed = 202
+                        ) {
+                            Text(
+                                text = passButtonText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        CartoonButton(
+                            onClick = { viewModel.declareBoost() },
+                            modifier = Modifier.weight(1f),
+                            containerColor = BrightGold,
+                            contentColor = InkBrown,
+                            height = adaptiveBtnHeight,
+                            paperSeed = 303
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                BoostIcons.Trophy(size = 16.dp)
+                                Text(
+                                    text = BoostStrings.iHaveBoost(isTamil),
+                                    color = InkBrown,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 14.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    CartoonButton(
+                        onClick = {
+                            SoundEffects.playPassCard(context)
+                            viewModel.passSelectedCard()
+                        },
+                        enabled = isPassEnabled,
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = com.boost.classic.ui.components.ForestGreen,
+                        contentColor = Color.White,
+                        height = adaptiveBtnHeight,
+                        paperSeed = 202
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (isHoldingToken && isBoostTokenSelected) {
+                                BoostIcons.CupToken(size = 16.dp)
+                            }
+                            Text(
+                                text = passButtonText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
 
-                // If holding 3 matching cards -> SHOUT BOOST! (Only on your turn, and locked during Round 1)
-                if (isMyTurn && !publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
-                    Spacer(Modifier.height(12.dp))
-                    CartoonButton(
-                        onClick = { viewModel.declareBoost() },
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = GoldenYellow,
-                        contentColor = InkBrown,
-                        height = adaptiveBtnHeight,
-                        paperSeed = 303
-                    ) {
-                        Text(
-                            text = BoostStrings.iHaveBoost(isTamil),
-                            color = InkBrown,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 17.sp,
-                            letterSpacing = 1.sp
-                        )
-                    }
-                } else if (!isMyTurn && !publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
-                    Spacer(Modifier.height(10.dp))
+                if (!isMyTurn && !publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        text = if (isTamil) "✨ 3 ஒரே பெயர் கிடைத்துள்ளது! உங்கள் முறை வரும்போது BOOST கூவலாம்." else "✨ 3 Matching cards! Wait for your turn to shout BOOST.",
+                        text = if (isTamil) "3 ஒரே பெயர் கிடைத்துள்ளது! உங்கள் முறை வரும்போது BOOST கூவலாம்." else "3 Matching cards! Wait for your turn to shout BOOST.",
                         fontSize = 11.sp,
-                        color = GoldenYellow,
+                        color = WarmBrown,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 } else if (publicState.isBoostShoutLocked() && privateState?.hasThreeMatchingCards == true) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        text = if (isTamil) "✨ 3 ஒரே பெயர் கிடைத்துள்ளது! முதல் சுற்று (Round 1) முடிந்தவுடன் BOOST கூவலாம்." else "✨ 3 Matching cards! Complete Round 1 to unlock shouting BOOST.",
+                        text = if (isTamil) "3 ஒரே பெயர் கிடைத்துள்ளது! முதல் சுற்று முடிந்தவுடன் BOOST கூவலாம்." else "3 Matching cards! Complete Round 1 to unlock shouting BOOST.",
                         fontSize = 11.sp,
-                        color = GoldenYellow,
+                        color = WarmBrown,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
         }
     }
-
-        // Floating Animated Quick Reaction Bubble (overlay — never shifts gameplay layout)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = visibleReaction != null,
-            enter = androidx.compose.animation.fadeIn(tween(180)) +
-                androidx.compose.animation.slideInVertically(
-                    initialOffsetY = { -it / 2 },
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
-                ) +
-                androidx.compose.animation.scaleIn(initialScale = 0.85f),
-            exit = androidx.compose.animation.fadeOut(tween(220)) +
-                androidx.compose.animation.slideOutVertically(targetOffsetY = { -it / 2 }),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 56.dp, start = 20.dp, end = 20.dp)
-        ) {
-            visibleReaction?.let { rx ->
-                Row(
-                    modifier = Modifier
-                        .shadow(10.dp, RoundedCornerShape(24.dp))
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Brush.horizontalGradient(listOf(DeepBrown, Color(0xFF4A2010))))
-                        .border(2.dp, GoldenYellow, RoundedCornerShape(24.dp))
-                        .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(GoldenYellow)
-                            .border(1.5.dp, InkBrown, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = rx.emoji, fontSize = 16.sp)
-                    }
-                    Text(
-                        text = rx.senderName,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Black,
-                        color = GoldenYellow,
-                        maxLines = 1
-                    )
-                    if (!rx.label.isNullOrBlank()) {
-                        Text(
-                            text = rx.label,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
     }
 
     if (showLeaveConfirm) {
@@ -620,7 +635,7 @@ fun OnlineBoostAndStackingScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.game_bg_texture),
+            painter = painterResource(id = R.drawable.wood_desk_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()

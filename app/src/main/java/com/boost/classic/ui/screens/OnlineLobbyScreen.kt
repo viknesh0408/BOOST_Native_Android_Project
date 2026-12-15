@@ -105,7 +105,7 @@ fun OnlineLobbyScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = com.boost.classic.R.drawable.game_bg_texture),
+            painter = painterResource(id = com.boost.classic.R.drawable.wood_desk_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
@@ -115,76 +115,54 @@ fun OnlineLobbyScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            // 2D Cartoon Dark Espresso Header
-            Box(
+            // Wooden Desk Top Bar (Stitched Wood Back + Torn Parchment Title + 3-10 Gold Badge)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFF2B160C), Color(0xFF4A2513))))
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.14f))
-                            .border(1.4.dp, BrightGold.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                            .clickable {
-                                if (roomCode != null) {
-                                    showLeaveConfirm = true
-                                } else {
-                                    viewModel.leaveRoom()
-                                    onBack()
-                                }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "← " + if (isTamil) "முகப்பு" else "HOME",
-                            color = BrightGold,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-
-                    Text(
-                        text = if (roomCode == null) {
-                            if (isTamil) "🌐 ஆன்லைன் ஆட்டம்" else "🌐 Online Match"
+                com.boost.classic.ui.components.StitchedWoodBackButton(
+                    text = "← " + if (isTamil) "முகப்பு" else "HOME",
+                    onClick = {
+                        if (roomCode != null) {
+                            showLeaveConfirm = true
                         } else {
-                            if (isTamil) "🎮 அறை: $roomCode" else "🎮 Room: $roomCode"
-                        },
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(BrightGold)
-                            .border(1.5.dp, InkBrown, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "3–10",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            color = InkBrown,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                            viewModel.leaveRoom()
+                            onBack()
+                        }
                     }
+                )
+
+                com.boost.classic.ui.components.ParchmentTitleBanner(
+                    title = if (roomCode == null) {
+                        if (isTamil) "ஆன்லைன் ஆட்டம்" else "Online Match"
+                    } else {
+                        if (isTamil) "அறை: $roomCode" else "Room: $roomCode"
+                    },
+                    seed = 73,
+                    leadingIcon = { com.boost.classic.ui.components.BoostIcons.Globe(size = 18.dp) }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .shadow(4.dp, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(BrightGold)
+                        .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "3–10",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkBrown,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
@@ -582,7 +560,7 @@ fun OnlineLobbyScreen(
                         },
                         enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
-                        containerColor = WarmBrown,
+                        containerColor = com.boost.classic.ui.components.ForestGreen,
                         contentColor = Color.White,
                         height = 50.dp
                     ) {
@@ -640,8 +618,8 @@ fun OnlineLobbyScreen(
                             onClick = { viewModel.joinRoom(joinCodeInput, displayName) },
                             enabled = joinCodeInput.length == 6 && !isLoading,
                             modifier = Modifier.width(104.dp),
-                            containerColor = GoldenYellow,
-                            contentColor = InkBrown,
+                            containerColor = WarmBrown,
+                            contentColor = Color.White,
                             height = 54.dp
                         ) {
                             Text(
@@ -1013,7 +991,7 @@ fun PublicRoomsScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = com.boost.classic.R.drawable.game_bg_texture),
+            painter = painterResource(id = com.boost.classic.R.drawable.wood_desk_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
@@ -1023,66 +1001,42 @@ fun PublicRoomsScreen(
                 .fillMaxSize()
                 .navigationBarsPadding()
         ) {
-            // 2D Cartoon Dark Espresso Header
-            Box(
+            // Wooden Desk Top Bar for Public Rooms
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-                    .background(
-                        Brush.verticalGradient(listOf(Color(0xFF2B160C), Color(0xFF4A2513)))
-                    )
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                com.boost.classic.ui.components.StitchedWoodBackButton(
+                    text = if (isTamil) "← முகப்பு" else "← HOME",
+                    onClick = onBack
+                )
+
+                com.boost.classic.ui.components.ParchmentTitleBanner(
+                    title = if (isTamil) "பொது அறைகள்" else "Public Rooms",
+                    seed = 77,
+                    leadingIcon = { com.boost.classic.ui.components.BoostIcons.Globe(size = 18.dp) }
+                )
+
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .border(1.2.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
-                        .clickable { onBack() }
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                        .shadow(4.dp, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (publicRooms.isNotEmpty()) SuccessGreen else BrightGold)
+                        .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = if (isTamil) "← முகப்பு" else "← HOME",
-                        color = Color.White,
+                        text = if (publicRooms.isNotEmpty()) "${publicRooms.size} OPEN" else "LIVE",
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Black,
-                        fontSize = 11.sp
+                        color = if (publicRooms.isNotEmpty()) Color.White else InkBrown
                     )
                 }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = if (isTamil) "🌍 பொது அறைகள்" else "🌍 Public Rooms",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color.White
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (publicRooms.isNotEmpty()) SuccessGreen else Color.White.copy(alpha = 0.16f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = if (publicRooms.isNotEmpty()) "${publicRooms.size} OPEN" else "LIVE",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                Spacer(Modifier.width(56.dp))
             }
-        }
 
         Column(
             modifier = Modifier
