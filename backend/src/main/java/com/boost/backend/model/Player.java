@@ -85,6 +85,10 @@ public class Player {
         return totalScore;
     }
 
+    public void setTotalScore(int totalScore) {
+        this.totalScore = totalScore;
+    }
+
     public void addScore(int points) {
         this.totalScore += points;
     }

@@ -177,7 +177,7 @@ fun CartoonButton(
 // ─────────────────────────────────────────────────────────────────────────────
 //  Organic Torn/Deckled Paper Edge Shape (dynamic per seed & dimensions)
 // ─────────────────────────────────────────────────────────────────────────────
-private fun organicPaperShape(
+fun organicPaperShape(
     seed: Int,
     roughnessFraction: Float = 0.038f
 ): GenericShape = GenericShape { size, _ ->
@@ -816,17 +816,17 @@ object BoostAvatars {
     val all = listOf(
         AvatarOption("male_1", "Boy 1", "சிறுவன் 1", R.drawable.avatar_male_1),
         AvatarOption("male_2", "Boy 2", "சிறுவன் 2", R.drawable.avatar_male_2),
+        AvatarOption("friend_2", "Boy 3", "சிறுவன் 3", R.drawable.avatar_friend_2),
+        AvatarOption("friend_3", "Boy 4", "சிறுவன் 4", R.drawable.avatar_friend_3),
+        AvatarOption("friend_4", "Boy 5", "சிறுவன் 5", R.drawable.avatar_friend_4),
         AvatarOption("female_1", "Girl 1", "சிறுமி 1", R.drawable.avatar_female_1),
         AvatarOption("female_2", "Girl 2", "சிறுமி 2", R.drawable.avatar_female_2),
-        AvatarOption("friend_1", "Priya", "பிரியா", R.drawable.avatar_friend_1),
-        AvatarOption("friend_2", "Arjun", "அர்ஜுன்", R.drawable.avatar_friend_2),
-        AvatarOption("friend_3", "Karthik", "கார்த்திக்", R.drawable.avatar_friend_3),
-        AvatarOption("friend_4", "Vikram", "விக்ரம்", R.drawable.avatar_friend_4),
-        AvatarOption("friend_5", "Divya", "திவ்யா", R.drawable.avatar_friend_5),
-        AvatarOption("friend_6", "Meera", "மீரா", R.drawable.avatar_friend_6),
-        AvatarOption("friend_7", "Kavya", "காவ்யா", R.drawable.avatar_friend_7),
-        AvatarOption("friend_8", "Ananya", "அனன்யா", R.drawable.avatar_friend_8),
-        AvatarOption("friend_9", "Nithya", "நித்யா", R.drawable.avatar_friend_9)
+        AvatarOption("friend_1", "Girl 3", "சிறுமி 3", R.drawable.avatar_friend_1),
+        AvatarOption("friend_5", "Girl 4", "சிறுமி 4", R.drawable.avatar_friend_5),
+        AvatarOption("friend_6", "Girl 5", "சிறுமி 5", R.drawable.avatar_friend_6),
+        AvatarOption("friend_7", "Girl 6", "சிறுமி 6", R.drawable.avatar_friend_7),
+        AvatarOption("friend_8", "Girl 7", "சிறுமி 7", R.drawable.avatar_friend_8),
+        AvatarOption("friend_9", "Girl 8", "சிறுமி 8", R.drawable.avatar_friend_9)
     )
 
     fun drawableForId(avatarId: String): Int =

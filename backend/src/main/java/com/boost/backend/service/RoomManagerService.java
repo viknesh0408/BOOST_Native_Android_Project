@@ -187,12 +187,16 @@ public class RoomManagerService {
         if (room.getStatus() != RoomStatus.COMPLETED) {
             throw new IllegalStateException("Current match is not completed yet.");
         }
-        if (room.getMatchNumber() >= room.getTotalMatches()) {
-            throw new IllegalStateException("All " + room.getTotalMatches() + " matches are already completed!");
-        }
-
         player.touchActivity();
-        room.setMatchNumber(room.getMatchNumber() + 1);
+        if (room.getMatchNumber() >= room.getTotalMatches()) {
+            // Allow continuing with the same players by starting a fresh series
+            room.setMatchNumber(1);
+            for (Player p : room.getPlayers()) {
+                p.setTotalScore(0);
+            }
+        } else {
+            room.setMatchNumber(room.getMatchNumber() + 1);
+        }
         gameEngine.startMatch(room, room.getCustomActors());
         broadcastPublicState(room);
         for (Player p : room.getPlayers()) {
