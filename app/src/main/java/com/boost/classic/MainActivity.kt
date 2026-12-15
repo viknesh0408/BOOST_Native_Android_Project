@@ -257,6 +257,7 @@ fun MainAppNavHost(
     val isFullDarkScreen = currentRoute == ScreenRoute.SPLASH
     val isDarkHeaderScreen = isFullDarkScreen ||
         currentRoute == ScreenRoute.MENU ||
+        currentRoute == ScreenRoute.ONLINE_LOBBY ||
         currentRoute == ScreenRoute.PUBLIC_ROOMS ||
         currentRoute == ScreenRoute.PROFILE ||
         currentRoute == ScreenRoute.MATCH_HISTORY ||

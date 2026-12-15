@@ -125,7 +125,13 @@ fun OnlineGameplayScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isSmallHeight = maxHeight < 710.dp
+        val isVerySmallHeight = maxHeight < 630.dp
+        val vGap = if (isVerySmallHeight) 5.dp else if (isSmallHeight) 7.dp else 10.dp
+        val adaptiveCardHeight = if (isVerySmallHeight) 88.dp else if (isSmallHeight) 104.dp else 124.dp
+        val adaptiveBtnHeight = if (isVerySmallHeight) 44.dp else if (isSmallHeight) 48.dp else 52.dp
+
         Image(
             painter = painterResource(id = R.drawable.game_bg_texture),
             contentDescription = null,
@@ -137,8 +143,7 @@ fun OnlineGameplayScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = if (isSmallHeight) 8.dp else 10.dp)
         ) {
         // Tactile Game HUD Header Bar
         Row(
@@ -146,23 +151,34 @@ fun OnlineGameplayScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val leavePaperShape = remember { com.boost.classic.ui.components.organicPaperShape(seed = 101, roughnessFraction = 0.11f) }
             Box(
                 modifier = Modifier
-                    .shadow(2.dp, RoundedCornerShape(12.dp))
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PaperLight)
-                    .border(1.8.dp, InkBrown, RoundedCornerShape(12.dp))
-                    .clickable { showLeaveConfirm = true }
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                    .shadow(3.dp, leavePaperShape)
+                    .clip(leavePaperShape)
+                    .border(1.8.dp, InkBrown, leavePaperShape)
+                    .clickable { showLeaveConfirm = true },
                 contentAlignment = Alignment.Center
             ) {
+                Image(
+                    painter = painterResource(id = R.drawable.paper_nameplate_bg),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(PaperLight.copy(alpha = 0.35f))
+                )
                 Text(
                     text = if (isTamil) "← வெளியேறு" else "← LEAVE",
                     color = InkBrown,
                     fontWeight = FontWeight.Black,
                     fontSize = 11.sp,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
 
@@ -210,7 +226,7 @@ fun OnlineGameplayScreen(
         )
 
         val tokenLocked = publicState.isBoostTokenLocked()
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(vGap))
 
         // Voice Chat & Quick Reactions Bar
         VoiceChatBar(
@@ -229,9 +245,9 @@ fun OnlineGameplayScreen(
             onSendReaction = { emoji, label -> viewModel.sendReaction(emoji, label) }
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(vGap))
 
-        // Clean Active Players Turn Strip
+        // Clean Active Players Round Table (fills remaining vertical space cleanly without scrolling)
         PlayerTurnStrip(
             players = publicState.players.map { p ->
                 PlayerTurnInfo(
@@ -245,19 +261,20 @@ fun OnlineGameplayScreen(
             boostTokenHolderIndex = publicState.boostTokenHolderIndex,
             isTamil = isTamil,
             turnSecondsRemaining = secondsLeft,
-            isBoostTokenLocked = tokenLocked
+            isBoostTokenLocked = tokenLocked,
+            modifier = Modifier.weight(1f)
         )
 
         // Error banner
         if (!errorMessage.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             GameNoticeBanner(
                 message = errorMessage ?: "",
                 onDismiss = { viewModel.clearError() }
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(vGap))
 
         // Tactile Warm Parchment Secret Folded Cards Stage
         CartoonCard(
@@ -267,24 +284,24 @@ fun OnlineGameplayScreen(
             cornerRadius = 20.dp,
             shadowOffset = 4.dp
         ) {
-            Column(Modifier.padding(14.dp)) {
+            Column(Modifier.padding(if (isSmallHeight) 10.dp else 14.dp)) {
                 Text(
                     text = "🃏 " + BoostStrings.privateCardsTitle(isTamil, myPlayer?.displayName ?: "You"),
                     fontWeight = FontWeight.Black,
-                    fontSize = 16.sp,
+                    fontSize = if (isSmallHeight) 14.sp else 16.sp,
                     color = InkBrown,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(if (isSmallHeight) 8.dp else 10.dp))
 
                 val secretCards = privateState?.secretCards ?: emptyList()
                 if (secretCards.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(120.dp),
+                            .height(adaptiveCardHeight),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(color = GoldenYellow)
@@ -308,6 +325,7 @@ fun OnlineGameplayScreen(
                                 isFolded = false,
                                 badgeText = if (isNewCard) (if (isTamil) "புதிய" else "NEW") else null,
                                 variantSeed = idx,
+                                customCardHeight = adaptiveCardHeight,
                                 onClick = {
                                     if (isMyTurn) {
                                         SoundEffects.playCardSelect(context)
@@ -324,6 +342,7 @@ fun OnlineGameplayScreen(
                                 isSelectable = isMyTurn && !publicState.isBoostTokenLocked(),
                                 isLocked = publicState.isBoostTokenLocked(),
                                 compact = isCompactRow,
+                                customCardHeight = adaptiveCardHeight,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     if (isMyTurn && !publicState.isBoostTokenLocked()) {
@@ -336,7 +355,7 @@ fun OnlineGameplayScreen(
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(if (isSmallHeight) 10.dp else 14.dp))
 
                 // Pass Button
                 val isHoldingToken = isBoostTokenHolder
@@ -349,10 +368,6 @@ fun OnlineGameplayScreen(
                     isHoldingToken && isBoostTokenSelected ->
                         if (isTamil) "☕ BOOST டோக்கனை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு"
                         else "☕ Pass BOOST Token to ${nextPlayer?.displayName ?: "Next"}"
-
-                    selectedCardId != null && isHoldingToken ->
-                        if (isTamil) "சீட்டை ${nextPlayer?.displayName ?: "அடுத்தவர்"}-க்கு அனுப்பு (☕ BOOST டோக்கன் கைவசம்)"
-                        else "Pass Card to ${nextPlayer?.displayName ?: "Next"} (Keep ☕ BOOST in hand)"
 
                     else ->
                         BoostStrings.passCardButton(isTamil, nextPlayer?.displayName ?: "Next Player")
@@ -367,7 +382,8 @@ fun OnlineGameplayScreen(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) GoldenYellow else WarmBrown,
                     contentColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) InkBrown else Color.White,
-                    height = 54.dp
+                    height = adaptiveBtnHeight,
+                    paperSeed = 202
                 ) {
                     Text(
                         text = passButtonText,
@@ -384,7 +400,8 @@ fun OnlineGameplayScreen(
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = GoldenYellow,
                         contentColor = InkBrown,
-                        height = 56.dp
+                        height = adaptiveBtnHeight,
+                        paperSeed = 303
                     ) {
                         Text(
                             text = BoostStrings.iHaveBoost(isTamil),
@@ -800,7 +817,8 @@ fun OnlineBoostAndStackingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = PaperLight,
                 contentColor = InkBrown,
-                height = 46.dp
+                height = 46.dp,
+                paperSeed = 501
             ) {
                 Text(
                     text = if (isTamil) "← கடைசி ஆட்ட முடிவைப் பார்" else "← View Last Match Result",
@@ -816,7 +834,8 @@ fun OnlineBoostAndStackingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = BrightGold,
                     contentColor = InkBrown,
-                    height = 52.dp
+                    height = 52.dp,
+                    paperSeed = 502
                 ) {
                     Text(
                         text = if (isTamil) "▶ அதே வீரர்களுடன் தொடரவும் (${publicState.totalMatches} ஆட்டங்கள்)" else "▶ Continue Next Match (Same Players)",
@@ -1081,7 +1100,8 @@ fun OnlineBoostAndStackingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = BrightGold,
                     contentColor = InkBrown,
-                    height = 54.dp
+                    height = 54.dp,
+                    paperSeed = 503
                 ) {
                     Text(
                         text = if (isTamil) "🏆 இறுதி தரவரிசையைக் காட்டு" else "🏆 Show Final Rank",
@@ -1115,7 +1135,8 @@ fun OnlineBoostAndStackingScreen(
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = GoldenYellow,
                         contentColor = InkBrown,
-                        height = 52.dp
+                        height = 52.dp,
+                        paperSeed = 504
                     ) {
                         Text(
                             text = if (isTamil) "அடுத்த ஆட்டம் தொடங்கு (${publicState.matchNumber + 1}/${publicState.totalMatches})" else "▶ Play Next Match (${publicState.matchNumber + 1}/${publicState.totalMatches})",
@@ -1145,7 +1166,8 @@ fun OnlineBoostAndStackingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = WarmBrown,
                 contentColor = Color.White,
-                height = 52.dp
+                height = 52.dp,
+                paperSeed = 505
             ) {
                 Text(
                     text = BoostStrings.returnHome(isTamil),

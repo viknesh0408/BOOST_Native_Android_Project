@@ -103,80 +103,97 @@ fun OnlineLobbyScreen(
     val myPlayer = publicState?.players?.find { it.id == myPlayerId }
     val isReady = myPlayer?.isReady ?: false
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightCream)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(18.dp)
-    ) {
-        // Top Navigation Bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = com.boost.classic.R.drawable.game_bg_texture),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
         ) {
+            // 2D Cartoon Dark Espresso Header
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White)
-                    .border(1.5.dp, InkBrown.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
-                    .clickable {
-                        if (roomCode != null) {
-                            showLeaveConfirm = true
-                        } else {
-                            viewModel.leaveRoom()
-                            onBack()
-                        }
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF2B160C), Color(0xFF4A2513))))
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .border(1.4.dp, BrightGold.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                            .clickable {
+                                if (roomCode != null) {
+                                    showLeaveConfirm = true
+                                } else {
+                                    viewModel.leaveRoom()
+                                    onBack()
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "← " + if (isTamil) "முகப்பு" else "HOME",
+                            color = BrightGold,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "← " + if (isTamil) "முகப்பு" else "HOME",
-                    color = WarmBrown,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    softWrap = false
-                )
+
+                    Text(
+                        text = if (roomCode == null) {
+                            if (isTamil) "🌐 ஆன்லைன் ஆட்டம்" else "🌐 Online Match"
+                        } else {
+                            if (isTamil) "🎮 அறை: $roomCode" else "🎮 Room: $roomCode"
+                        },
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(BrightGold)
+                            .border(1.5.dp, InkBrown, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "3–10",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
             }
 
-            Text(
-                text = if (roomCode == null) {
-                    if (isTamil) "🌐 ஆன்லைன் ஆட்டம்" else "🌐 Online Match"
-                } else {
-                    if (isTamil) "🎮 அறை: $roomCode" else "🎮 Room: $roomCode"
-                },
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Black,
-                color = InkBrown,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Box(
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PaperBeige)
-                    .border(1.dp, PaperBorder, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 9.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Text(
-                    text = "3–10",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Black,
-                    color = WarmBrown,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
 
         LaunchedEffect(roomCode) {
             if (!roomCode.isNullOrBlank()) {
@@ -276,10 +293,10 @@ fun OnlineLobbyScreen(
             val selectedAvatarId = com.boost.classic.ui.components.SettingsPrefs.getAvatarId(context)
             CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color.White,
+                containerColor = Color(0xFFFFF8E8),
                 borderColor = InkBrown,
                 cornerRadius = 18.dp,
-                shadowOffset = 3.dp
+                shadowOffset = 4.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -314,7 +331,13 @@ fun OnlineLobbyScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White,
+                                focusedBorderColor = InkBrown,
+                                unfocusedBorderColor = PaperBorder
+                            )
                         )
                     }
                 }
@@ -325,10 +348,10 @@ fun OnlineLobbyScreen(
             // Card 2: Host a Match (Create Online Room)
             CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color.White,
+                containerColor = Color(0xFFFFF8E8),
                 borderColor = InkBrown,
                 cornerRadius = 18.dp,
-                shadowOffset = 3.dp
+                shadowOffset = 4.dp
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Row(
@@ -581,10 +604,10 @@ fun OnlineLobbyScreen(
             // Card 3: Join Existing Room + Open Public Rooms
             CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color.White,
+                containerColor = Color(0xFFFFF8E8),
                 borderColor = InkBrown,
                 cornerRadius = 18.dp,
-                shadowOffset = 3.dp
+                shadowOffset = 4.dp
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
@@ -605,7 +628,13 @@ fun OnlineLobbyScreen(
                             modifier = Modifier.weight(1f),
                             placeholder = { Text("e.g. B7X2K9") },
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White,
+                                focusedBorderColor = InkBrown,
+                                unfocusedBorderColor = PaperBorder
+                            )
                         )
                         CartoonButton(
                             onClick = { viewModel.joinRoom(joinCodeInput, displayName) },
@@ -625,15 +654,16 @@ fun OnlineLobbyScreen(
                 }
             }
         } else {
-            // In room -> Lobby
-            Card(
+            // In room -> 2D Cartoon Waiting Room Lobby
+            CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                containerColor = Color(0xFFFFF8E8),
+                borderColor = InkBrown,
+                cornerRadius = 20.dp,
+                shadowOffset = 4.dp
             ) {
                 Column(
-                    Modifier.padding(20.dp),
+                    Modifier.padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -644,42 +674,54 @@ fun OnlineLobbyScreen(
                         letterSpacing = 1.sp,
                         color = WarmBrown
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = roomCode ?: "",
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 4.sp,
-                        color = GoldenYellow
-                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF3E210E), Color(0xFF5D2E12))))
+                            .border(2.5.dp, BrightGold, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 24.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = roomCode ?: "",
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 5.sp,
+                            color = BrightGold
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = if (isTamil) "நண்பர்களிடம் இந்த குறியீட்டைக் கொடுத்து இணையச் சொல்லுங்கள் (3-10 வீரர்கள்) • 🏆 ${publicState?.totalMatches ?: 5} ஆட்டங்கள்" else "Share this 6-character code with friends (3–10 players) • 🏆 ${publicState?.totalMatches ?: 5} Matches",
                         fontSize = 11.sp,
-                        color = Color.Gray,
+                        color = WarmBrown,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
 
                     Spacer(Modifier.height(12.dp))
 
-                    // Share Room Code buttons
+                    // Share Room Code Cartoon Buttons
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Button(
+                        CartoonButton(
                             onClick = {
                                 val code = roomCode ?: ""
                                 clipboardManager.setText(AnnotatedString(code))
                                 copiedNotice = "Code Copied!"
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = PaperBeige),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                            containerColor = PaperLight,
+                            contentColor = InkBrown,
+                            height = 42.dp,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Text("📋 Copy Code", fontSize = 12.sp, color = InkBrown, fontWeight = FontWeight.Bold)
+                            Text("📋 Copy Code", fontSize = 12.sp, fontWeight = FontWeight.Black)
                         }
 
-                        Button(
+                        CartoonButton(
                             onClick = {
                                 val code = roomCode ?: ""
                                 val matchesCount = publicState?.totalMatches ?: 5
@@ -694,17 +736,18 @@ fun OnlineLobbyScreen(
                                 }
                                 context.startActivity(Intent.createChooser(shareIntent, "Share Room Code"))
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                            containerColor = BrightGold,
+                            contentColor = InkBrown,
+                            height = 42.dp,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Text("📤 Share Invite", fontSize = 12.sp, color = InkBrown, fontWeight = FontWeight.Bold)
+                            Text("📤 Share Invite", fontSize = 12.sp, fontWeight = FontWeight.Black)
                         }
                     }
 
                     if (copiedNotice != null) {
                         Spacer(Modifier.height(6.dp))
-                        Text(copiedNotice ?: "", color = SuccessGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(copiedNotice ?: "", color = SuccessGreen, fontSize = 11.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -725,11 +768,12 @@ fun OnlineLobbyScreen(
 
             // Player List
             val players = publicState?.players ?: emptyList()
-            Card(
+            CartoonCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                containerColor = Color(0xFFFFF8E8),
+                borderColor = InkBrown,
+                cornerRadius = 20.dp,
+                shadowOffset = 4.dp
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Row(
@@ -902,6 +946,8 @@ fun OnlineLobbyScreen(
                 onDismiss = if (isWakeupMsg) null else ({ viewModel.clearError() })
             )
         }
+            }
+        }
     }
 
     if (showLeaveConfirm) {
@@ -965,22 +1011,29 @@ fun PublicRoomsScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightCream)
-            .navigationBarsPadding()
-    ) {
-        // Dark Espresso Header
-        Box(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = com.boost.classic.R.drawable.game_bg_texture),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(listOf(Color(0xFF3E2723), Color(0xFF4E342E)))
-                )
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .fillMaxSize()
+                .navigationBarsPadding()
         ) {
+            // 2D Cartoon Dark Espresso Header
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                    .background(
+                        Brush.verticalGradient(listOf(Color(0xFF2B160C), Color(0xFF4A2513)))
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1351,5 +1404,6 @@ fun PublicRoomsScreen(
                 }
             }
         }
+    }
     }
 }

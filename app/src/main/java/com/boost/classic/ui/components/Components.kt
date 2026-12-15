@@ -110,6 +110,7 @@ fun CartoonButton(
     borderColor: Color = InkBrown,
     cornerRadius: Dp = 16.dp,
     height: Dp = 54.dp,
+    paperSeed: Int? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -129,27 +130,46 @@ fun CartoonButton(
     val activeBg = if (enabled) containerColor else Color(0xFFD6CFC2)
     val activeBorder = if (enabled) borderColor else Color(0xFF9E9689)
     val activeContent = if (enabled) contentColor else Color(0xFF7D7568)
+    val paperShape = remember(paperSeed) {
+        paperSeed?.let { organicPaperShape(seed = it, roughnessFraction = 0.08f) }
+    }
 
     Box(
         modifier = modifier
             .requiredHeight(height)
             .scale(scale)
-            .drawBehind {
-                val radiusPx = cornerRadius.toPx()
-                val shadowPx = (4.dp - pressOffset).coerceAtLeast(0.dp).toPx()
-                if (shadowPx > 0f) {
-                    drawRoundRect(
-                        color = activeBorder,
-                        topLeft = Offset(0f, shadowPx),
-                        size = size,
-                        cornerRadius = CornerRadius(radiusPx, radiusPx)
-                    )
+            .then(
+                if (paperShape == null) {
+                    Modifier.drawBehind {
+                        val radiusPx = cornerRadius.toPx()
+                        val shadowPx = (4.dp - pressOffset).coerceAtLeast(0.dp).toPx()
+                        if (shadowPx > 0f) {
+                            drawRoundRect(
+                                color = activeBorder,
+                                topLeft = Offset(0f, shadowPx),
+                                size = size,
+                                cornerRadius = CornerRadius(radiusPx, radiusPx)
+                            )
+                        }
+                    }
+                } else {
+                    Modifier
                 }
-            }
+            )
             .graphicsLayer { translationY = pressOffset.toPx() }
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(activeBg)
-            .border(2.5.dp, activeBorder, RoundedCornerShape(cornerRadius))
+            .then(
+                if (paperShape != null) {
+                    Modifier
+                        .shadow((4.dp - pressOffset).coerceAtLeast(0.dp), paperShape)
+                        .clip(paperShape)
+                        .border(2.2.dp, activeBorder, paperShape)
+                } else {
+                    Modifier
+                        .clip(RoundedCornerShape(cornerRadius))
+                        .background(activeBg)
+                        .border(2.5.dp, activeBorder, RoundedCornerShape(cornerRadius))
+                }
+            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -158,16 +178,34 @@ fun CartoonButton(
                     SoundEffects.playButtonTap(context)
                     onClick()
                 }
-            )
-            .padding(horizontal = 16.dp),
+            ),
         contentAlignment = Alignment.Center
     ) {
+        if (paperShape != null) {
+            Image(
+                painter = painterResource(id = R.drawable.paper_nameplate_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            val tintAlpha = when {
+                !enabled -> 0.72f
+                contentColor == Color.White -> 0.84f
+                else -> 0.40f
+            }
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(activeBg.copy(alpha = tintAlpha))
+            )
+        }
         CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides activeContent
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(horizontal = 16.dp),
                 content = content
             )
         }
@@ -245,6 +283,7 @@ fun FoldedCardView(
     compact: Boolean = false,
     badgeText: String? = null,
     variantSeed: Int = 0,
+    customCardHeight: Dp? = null,
     onClick: () -> Unit = {}
 ) {
     // Animated elevation
@@ -270,7 +309,7 @@ fun FoldedCardView(
         label = "cardBorder"
     )
 
-    val cardHeight = if (compact) 130.dp else 140.dp
+    val cardHeight = customCardHeight ?: if (compact) 130.dp else 140.dp
     val hPadding = if (compact) 6.dp else 10.dp
     val slipTextureRes = remember(card.id, card.actorName, variantSeed) {
         val base = (card.actorName.hashCode() and 0x7FFFFFFF)
@@ -548,6 +587,7 @@ fun BoostTokenInHandCard(
     isSelectable: Boolean = true,
     isLocked: Boolean = roundNumber <= 1,
     compact: Boolean = false,
+    customCardHeight: Dp? = null,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -593,7 +633,7 @@ fun BoostTokenInHandCard(
         label = "tokenBorder"
     )
 
-    val cardHeight = if (compact) 130.dp else 140.dp
+    val cardHeight = customCardHeight ?: if (compact) 130.dp else 140.dp
     val hPadding = if (compact) 6.dp else 8.dp
     val tokenSlipShape = remember { organicPaperShape(seed = 909, roughnessFraction = 0.042f) }
 
@@ -902,7 +942,11 @@ fun PlayerTurnStrip(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val availableWidth = maxWidth
-        val tableSize = availableWidth.coerceIn(250.dp, 356.dp)
+        val tableSize = if (maxHeight != Dp.Infinity) {
+            minOf(availableWidth, maxHeight).coerceIn(190.dp, 356.dp)
+        } else {
+            availableWidth.coerceIn(250.dp, 356.dp)
+        }
 
         val baseAvatarSize = when {
             playerCount <= 5 -> (tableSize * 0.145f).coerceIn(40.dp, 54.dp)
@@ -1178,7 +1222,7 @@ fun VoiceChatBar(
                 borderWidth = 2.dp,
                 borderColor = InkBrown,
                 shadowOffset = 3.dp,
-                backgroundColor = Color.White
+                backgroundColor = Color(0xFFFFF8E8)
             )
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1188,12 +1232,13 @@ fun VoiceChatBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Mic toggle pill
+            // Mic toggle pill (crumpled paper)
+            val micPaperShape = remember { organicPaperShape(seed = 601, roughnessFraction = 0.11f) }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isMicEnabled) SuccessGreen else PaperLight)
-                    .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                    .shadow(2.dp, micPaperShape)
+                    .clip(micPaperShape)
+                    .border(1.8.dp, InkBrown, micPaperShape)
                     .clickable {
                         SoundEffects.playButtonTap(context)
                         if (isMicEnabled) {
@@ -1210,8 +1255,18 @@ fun VoiceChatBar(
                             }
                         }
                     }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
+                Image(
+                    painter = painterResource(id = R.drawable.paper_nameplate_bg),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(if (isMicEnabled) SuccessGreen.copy(alpha = 0.82f) else PaperLight.copy(alpha = 0.35f))
+                )
                 Text(
                     text = if (isMicEnabled) {
                         if (isTamil) "🎙️ மைக் ON" else "🎙️ MIC ON"
@@ -1220,25 +1275,38 @@ fun VoiceChatBar(
                     },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    color = if (isMicEnabled) Color.White else InkBrown
+                    color = if (isMicEnabled) Color.White else InkBrown,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
 
-            // Voice speaker toggle pill
+            // Voice speaker toggle pill (crumpled paper)
+            val spkPaperShape = remember { organicPaperShape(seed = 602, roughnessFraction = 0.11f) }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSpeakerEnabled) PaperBeige else Color(0xFFEEEEEE))
-                    .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                    .shadow(2.dp, spkPaperShape)
+                    .clip(spkPaperShape)
+                    .border(1.8.dp, InkBrown, spkPaperShape)
                     .clickable {
                         SoundEffects.playButtonTap(context)
                         onToggleSpeaker()
                     }
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
             ) {
+                Image(
+                    painter = painterResource(id = R.drawable.paper_nameplate_bg),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(if (isSpeakerEnabled) PaperBeige.copy(alpha = 0.35f) else Color(0xFFD6CFC2).copy(alpha = 0.7f))
+                )
                 Text(
                     text = if (isSpeakerEnabled) "🔊" else "🔇",
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
                 )
             }
         }
@@ -1281,27 +1349,42 @@ fun VoiceChatBar(
             }
 
             if (onSendReaction != null) {
+                val reactPaperShape = remember { organicPaperShape(seed = 603, roughnessFraction = 0.11f) }
                 Box {
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(BrightGold)
-                            .border(1.8.dp, InkBrown, RoundedCornerShape(10.dp))
+                            .shadow(2.dp, reactPaperShape)
+                            .clip(reactPaperShape)
+                            .border(1.8.dp, InkBrown, reactPaperShape)
                             .clickable {
                                 SoundEffects.playButtonTap(context)
                                 showEmojiPicker = !showEmojiPicker
                             }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(text = "😊", fontSize = 12.sp)
-                        Text(
-                            text = if (isTamil) "எமோஜி ▾" else "React ▾",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            color = InkBrown
+                        Image(
+                            painter = painterResource(id = R.drawable.paper_nameplate_bg),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize()
                         )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(BrightGold.copy(alpha = 0.45f))
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(text = "😊", fontSize = 12.sp)
+                            Text(
+                                text = if (isTamil) "எமோஜி ▾" else "React ▾",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkBrown
+                            )
+                        }
                     }
 
                     DropdownMenu(
