@@ -152,60 +152,28 @@ fun OnlineGameplayScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val leavePaperShape = remember { com.boost.classic.ui.components.organicPaperShape(seed = 101, roughnessFraction = 0.11f) }
-            Box(
-                modifier = Modifier
-                    .shadow(3.dp, leavePaperShape)
-                    .clip(leavePaperShape)
-                    .border(1.8.dp, InkBrown, leavePaperShape)
-                    .clickable { showLeaveConfirm = true },
-                contentAlignment = Alignment.Center
+            com.boost.classic.ui.components.SettingsParchmentCard(
+                modifier = Modifier.clickable { showLeaveConfirm = true },
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.paper_nameplate_bg),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(PaperLight.copy(alpha = 0.35f))
-                )
                 Text(
                     text = if (isTamil) "← வெளியேறு" else "← LEAVE",
                     color = InkBrown,
                     fontWeight = FontWeight.Black,
                     fontSize = 11.sp,
                     maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    softWrap = false
                 )
             }
 
-            val hudPaperShape = remember { com.boost.classic.ui.components.organicPaperShape(seed = 102, roughnessFraction = 0.08f) }
-            Box(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 8.dp)
-                    .shadow(4.dp, hudPaperShape)
-                    .clip(hudPaperShape)
-                    .border(1.8.dp, InkBrown, hudPaperShape),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.paper_nameplate_bg),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(Color(0xFFFFF8E8).copy(alpha = 0.28f))
-                )
                 Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(

@@ -2128,6 +2128,89 @@ fun CartoonWoodenTableArena(
 }
 
 /**
+ * 2D cartoon wooden signboard plaque with wood grain, beveled frame, and 4 brass corner rivets.
+ */
+@Composable
+fun WoodenBoardTitleCrest(
+    title: String = "BOOST!",
+    fontSize: androidx.compose.ui.unit.TextUnit = 48.sp,
+    letterSpacing: androidx.compose.ui.unit.TextUnit = 4.sp,
+    horizontalPadding: Dp = 40.dp,
+    verticalPadding: Dp = 14.dp,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val innerShape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = modifier
+            .shadow(16.dp, shape)
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF6B3515), Color(0xFF47200B), Color(0xFF361606))
+                )
+            )
+            .border(3.dp, InkBrown, shape)
+            .padding(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(innerShape)
+                .border(1.8.dp, Color(0xFFD4923D).copy(alpha = 0.85f), innerShape),
+            contentAlignment = Alignment.Center
+        ) {
+            // Subtle wood grain & plank texture across the entire plaque
+            Image(
+                painter = painterResource(id = R.drawable.wood_desk_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = 0.35f }
+            )
+            // 4 brass corner rivets
+            val rivetMod = Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(Brush.radialGradient(listOf(Color(0xFFFFE680), GoldenYellow, Color(0xFF8C5A12))))
+                .border(1.dp, InkBrown, CircleShape)
+            Box(Modifier.align(Alignment.TopStart).padding(8.dp).then(rivetMod))
+            Box(Modifier.align(Alignment.TopEnd).padding(8.dp).then(rivetMod))
+            Box(Modifier.align(Alignment.BottomStart).padding(8.dp).then(rivetMod))
+            Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).then(rivetMod))
+
+            // Carved/painted gold title with crisp dark ink shadow
+            Box(
+                modifier = Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = title,
+                    fontFamily = BoostDisplayFont,
+                    color = InkBrown,
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = letterSpacing,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.offset(x = 2.dp, y = 3.dp)
+                )
+                Text(
+                    text = title,
+                    fontFamily = BoostDisplayFont,
+                    color = Color(0xFFFFDF73),
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = letterSpacing,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+    }
+}
+
+/**
  * Dynamic 9-patch aged parchment sheet with curled corners and crumpled edges.
  * Scales cleanly to any mobile screen width and any card height without distorting corners.
  */

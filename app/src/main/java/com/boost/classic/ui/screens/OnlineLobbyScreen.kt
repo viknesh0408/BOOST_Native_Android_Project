@@ -58,7 +58,6 @@ fun OnlineLobbyScreen(
     val roomCode by viewModel.roomCode.collectAsState()
     val isHost by viewModel.isHost.collectAsState()
     val publicState by viewModel.publicRoomState.collectAsState()
-    val connectionStatus by viewModel.connectionStatus.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val myPlayerId by viewModel.myPlayerId.collectAsState()
@@ -743,12 +742,6 @@ fun OnlineLobbyScreen(
                             fontSize = 14.sp,
                             color = InkBrown
                         )
-                        Text(
-                            text = "● $connectionStatus",
-                            color = if (connectionStatus == "Connected") SuccessGreen else Color.Gray,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                     Spacer(Modifier.height(10.dp))
 
@@ -862,37 +855,7 @@ fun OnlineLobbyScreen(
             }
         }
 
-        if (isLoading || (!isServerConnected && roomCode == null && errorMessage.isNullOrBlank())) {
-            Spacer(Modifier.height(14.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = GoldenYellow.copy(alpha = 0.16f)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, GoldenYellow.copy(alpha = 0.45f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = WarmBrown
-                    )
-                    Text(
-                        text = if (isLoading) {
-                            if (isTamil) "சர்வர் தயாராகிறது, தயவுசெய்து காத்திருக்கவும்..." else "Preparing server, please wait..."
-                        } else {
-                            if (isTamil) "ஆன்லைன் சர்வர் இணைக்கப்படுகிறது, காத்திருக்கவும்..." else "Server is waking up, please wait a moment..."
-                        },
-                        color = InkBrown,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        } else if (!errorMessage.isNullOrBlank()) {
+        if (!errorMessage.isNullOrBlank()) {
             Spacer(Modifier.height(14.dp))
             val isWakeupMsg = errorMessage?.contains("waking up", ignoreCase = true) == true ||
                 errorMessage?.contains("Please wait", ignoreCase = true) == true

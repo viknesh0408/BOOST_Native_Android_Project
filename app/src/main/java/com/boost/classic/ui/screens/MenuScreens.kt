@@ -131,30 +131,14 @@ fun SplashScreen(
             ) {
                 val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
                 val logoFontSp = ((maxWidth.value * 0.145f) / fontScale).coerceIn(32f, 52f)
-                Box(
-                    modifier = Modifier
-                        .scale(scale * glowPulse)
-                        .shadow(24.dp, RoundedCornerShape(28.dp))
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold)
-                            )
-                        )
-                        .border(2.5.dp, BrightGold.copy(alpha = 0.7f), RoundedCornerShape(28.dp))
-                        .padding(horizontal = 32.dp, vertical = 18.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "BOOST!",
-                        color = Color.White,
-                        fontSize = logoFontSp.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 3.sp,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                com.boost.classic.ui.components.WoodenBoardTitleCrest(
+                    title = "BOOST!",
+                    fontSize = logoFontSp.sp,
+                    letterSpacing = 3.sp,
+                    horizontalPadding = 32.dp,
+                    verticalPadding = 16.dp,
+                    modifier = Modifier.scale(scale * glowPulse)
+                )
             }
 
             Spacer(Modifier.height(28.dp))
@@ -361,36 +345,15 @@ fun MainMenuScreen(
                 )
             }
 
-            // Double-framed vintage BOOST! crest with crisp cartoon ink outline
-            Box(
-                modifier = Modifier
-                    .scale(heroPulse)
-                    .shadow(18.dp, RoundedCornerShape(24.dp))
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFF7A3E10), GoldenYellow, BrightGold))
-                    )
-                    .border(2.5.dp, InkBrown, RoundedCornerShape(24.dp))
-                    .padding(3.dp)
-                    .border(1.5.dp, Color(0xFFFFF3C4), RoundedCornerShape(21.dp))
-                    .padding(4.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(19.dp))
-                        .border(1.dp, Color(0xFF5D2E0C).copy(alpha = 0.45f), RoundedCornerShape(19.dp))
-                        .padding(horizontal = 42.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "BOOST!",
-                        color = Color.White,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 4.sp
-                    )
-                }
-            }
+            // 2D Cartoon Wooden Signboard BOOST! crest
+            com.boost.classic.ui.components.WoodenBoardTitleCrest(
+                title = "BOOST!",
+                fontSize = 48.sp,
+                letterSpacing = 4.sp,
+                horizontalPadding = 42.dp,
+                verticalPadding = 14.dp,
+                modifier = Modifier.scale(heroPulse)
+            )
 
             Spacer(Modifier.height(16.dp))
 
