@@ -201,17 +201,12 @@ fun OnlineLobbyScreen(
                 }
             }
             if (rejoinableCode != null) {
-                CartoonCard(
+                com.boost.classic.ui.components.SettingsParchmentCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = Color(0xFFFFF4D2),
-                    borderColor = InkBrown,
-                    cornerRadius = 16.dp,
-                    shadowOffset = 4.dp
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -269,17 +264,12 @@ fun OnlineLobbyScreen(
 
             // Card 1: Player Identity
             val selectedAvatarId = com.boost.classic.ui.components.SettingsPrefs.getAvatarId(context)
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color(0xFFFFF8E8),
-                borderColor = InkBrown,
-                cornerRadius = 18.dp,
-                shadowOffset = 4.dp
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -324,14 +314,11 @@ fun OnlineLobbyScreen(
             Spacer(Modifier.height(12.dp))
 
             // Card 2: Host a Match (Create Online Room)
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color(0xFFFFF8E8),
-                borderColor = InkBrown,
-                cornerRadius = 18.dp,
-                shadowOffset = 4.dp
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -580,14 +567,11 @@ fun OnlineLobbyScreen(
             Spacer(Modifier.height(12.dp))
 
             // Card 3: Join Existing Room + Open Public Rooms
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color(0xFFFFF8E8),
-                borderColor = InkBrown,
-                cornerRadius = 18.dp,
-                shadowOffset = 4.dp
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.fillMaxWidth()) {
                     Text(
                         text = if (isTamil) "🔑 அறை குறியீட்டுடன் இணை" else "🔑 Join Existing Room",
                         fontWeight = FontWeight.Black,
@@ -633,15 +617,12 @@ fun OnlineLobbyScreen(
             }
         } else {
             // In room -> 2D Cartoon Waiting Room Lobby
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color(0xFFFFF8E8),
-                borderColor = InkBrown,
-                cornerRadius = 20.dp,
-                shadowOffset = 4.dp
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp)
             ) {
                 Column(
-                    Modifier.padding(18.dp),
+                    Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -746,14 +727,11 @@ fun OnlineLobbyScreen(
 
             // Player List
             val players = publicState?.players ?: emptyList()
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color(0xFFFFF8E8),
-                borderColor = InkBrown,
-                cornerRadius = 20.dp,
-                shadowOffset = 4.dp
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1046,17 +1024,12 @@ fun PublicRoomsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Joining-as identity pill + Host CTA
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color.White,
-                borderColor = InkBrown,
-                cornerRadius = 16.dp,
-                shadowOffset = 3.dp
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1163,17 +1136,12 @@ fun PublicRoomsScreen(
             }
 
             if (filteredRooms.isEmpty()) {
-                CartoonCard(
+                com.boost.classic.ui.components.SettingsParchmentCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = Color.White,
-                    borderColor = InkBrown,
-                    cornerRadius = 18.dp,
-                    shadowOffset = 3.dp
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 24.dp)
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -1235,17 +1203,12 @@ fun PublicRoomsScreen(
                     val isFull = seatsLeft == 0
                     val occupancy = (pub.playerCount.toFloat() / pub.maxPlayers.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
 
-                    CartoonCard(
+                    com.boost.classic.ui.components.SettingsParchmentCard(
                         modifier = Modifier.fillMaxWidth(),
-                        containerColor = Color.White,
-                        borderColor = InkBrown,
-                        cornerRadius = 18.dp,
-                        shadowOffset = 3.dp
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(

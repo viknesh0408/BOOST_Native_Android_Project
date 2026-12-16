@@ -599,8 +599,9 @@ fun MenuCardButton(
         label = "menuBtnPress"
     )
 
-    com.boost.classic.ui.components.ParchmentCard(
+    com.boost.classic.ui.components.SettingsParchmentCard(
         modifier = modifier
+            .fillMaxWidth()
             .scale(scale)
             .graphicsLayer { translationY = pressOffset.toPx() }
             .clickable(
@@ -611,13 +612,10 @@ fun MenuCardButton(
                     item.onClick()
                 }
             ),
-        seed = item.title.hashCode(),
-        roughness = 0.032f
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Custom 2D cartoon icon box
@@ -745,19 +743,12 @@ fun HowToPlayScreen(
         Spacer(Modifier.height(16.dp))
 
         // Intro card
-        Card(
-            modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape     = RoundedCornerShape(16.dp),
-            colors    = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(3.dp)
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(listOf(PaperBeige, PaperLight))
-                    )
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
                 Text("ℹ️", fontSize = 20.sp)
@@ -784,17 +775,14 @@ fun HowToPlayScreen(
                 enter   = slideInHorizontally(initialOffsetX = { 50 }, animationSpec = tween(300)) +
                           fadeIn(tween(300))
             ) {
-                Card(
+                com.boost.classic.ui.components.SettingsParchmentCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    shape     = RoundedCornerShape(14.dp),
-                    colors    = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(2.dp)
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
                 ) {
                     Row(
-                        modifier = Modifier
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top
                     ) {
                         Box(
@@ -1885,17 +1873,12 @@ fun MatchHistoryScreen(
             val onlineWins = onlineMatches.count { it.myRank == 1 }
             val avgRank = matchHistory.map { it.myRank }.average()
 
-            CartoonCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                containerColor = Color.White,
-                borderColor = InkBrown,
-                cornerRadius = 16.dp,
-                shadowOffset = 3.dp
+            com.boost.classic.ui.components.SettingsParchmentCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatMiniItem(
@@ -1917,17 +1900,12 @@ fun MatchHistoryScreen(
         }
 
         if (filteredHistory.isEmpty()) {
-            CartoonCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                containerColor = Color.White,
-                borderColor = InkBrown,
-                cornerRadius = 18.dp,
-                shadowOffset = 4.dp
+            com.boost.classic.ui.components.SettingsParchmentCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 22.dp)
             ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1998,14 +1976,14 @@ private fun MatchHistoryRow(
         if (isTamil) "📱 உள்ளூர்" else "📱 Local"
     }
 
-    Column(
+    com.boost.classic.ui.components.SettingsParchmentCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (entry.myRank == 1) GoldenYellow.copy(alpha = 0.14f) else PaperLight)
-            .border(1.5.dp, InkBrown.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-            .clickable(enabled = entry.rankings.isNotEmpty()) { expanded = !expanded }
-            .padding(12.dp)
+            .clickable(enabled = entry.rankings.isNotEmpty()) { expanded = !expanded },
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2179,6 +2157,7 @@ private fun MatchHistoryRow(
                 }
             }
         }
+    }
     }
 }
 

@@ -751,14 +751,11 @@ fun OnlineBoostAndStackingScreen(
             Spacer(Modifier.height(14.dp))
 
             // Cumulative Match Leaderboard (total points only, no last match delta)
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = Color(0xFFFFF8E8),
-                borderColor = InkBrown,
-                cornerRadius = 18.dp,
-                shadowOffset = 3.dp
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.fillMaxWidth()) {
                     Text(
                         text = if (isTamil) "🏆 மொத்த தொடர் புள்ளிகள் (${publicState.totalMatches} ஆட்டங்கள்)" else "🏆 Overall Standings (${publicState.totalMatches} Matches)",
                         fontWeight = FontWeight.Black,
@@ -1030,14 +1027,11 @@ fun OnlineBoostAndStackingScreen(
         }
 
         // Live Hand Stack Order
-        CartoonCard(
+        com.boost.classic.ui.components.SettingsParchmentCard(
             modifier = Modifier.fillMaxWidth(),
-            containerColor = Color(0xFFFFF8E8),
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 3.dp
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Column(Modifier.padding(14.dp)) {
+            Column(Modifier.fillMaxWidth()) {
                 Text(
                     text = "✋ " + BoostStrings.handStackedOrderTitle(isTamil),
                     fontWeight = FontWeight.Black,
@@ -1126,12 +1120,9 @@ fun OnlineBoostAndStackingScreen(
                 }
                 Spacer(Modifier.height(10.dp))
             } else {
-                CartoonCard(
+                com.boost.classic.ui.components.SettingsParchmentCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = Color(0xFFFFF3D1),
-                    borderColor = InkBrown.copy(alpha = 0.5f),
-                    cornerRadius = 16.dp,
-                    shadowOffset = 2.dp
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
                 ) {
                     Text(
                         text = if (isTamil) "⏳ ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} முடிந்தது — மொத்த புள்ளிகள் ஆட்டம் ${publicState.totalMatches} முடிந்தவுடன் காட்டப்படும்!" else "⏳ Match ${publicState.matchNumber}/${publicState.totalMatches} Complete — Overall total scores will be revealed after Match ${publicState.totalMatches}!",
@@ -1139,7 +1130,7 @@ fun OnlineBoostAndStackingScreen(
                         fontWeight = FontWeight.Bold,
                         color = WarmBrown,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(14.dp)
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 Spacer(Modifier.height(14.dp))

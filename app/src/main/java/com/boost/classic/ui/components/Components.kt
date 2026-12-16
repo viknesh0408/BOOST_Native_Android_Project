@@ -1416,17 +1416,12 @@ fun VoiceChatBar(
         }
     }
 
+    SettingsParchmentCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+    ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .cartoonSurface(
-                cornerRadius = 14.dp,
-                borderWidth = 2.dp,
-                borderColor = InkBrown,
-                shadowOffset = 3.dp,
-                backgroundColor = Color(0xFFFFF8E8)
-            )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -1660,6 +1655,7 @@ fun VoiceChatBar(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -1763,17 +1759,12 @@ fun GameNoticeBanner(
     onDismiss: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    SettingsParchmentCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+    ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .cartoonSurface(
-                cornerRadius = 16.dp,
-                borderWidth = 2.dp,
-                borderColor = InkBrown,
-                shadowOffset = 3.dp,
-                backgroundColor = if (isLoadingNotice) PaperLight else PaperBeige
-            )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -1812,6 +1803,7 @@ fun GameNoticeBanner(
                 )
             }
         }
+    }
     }
 }
 
