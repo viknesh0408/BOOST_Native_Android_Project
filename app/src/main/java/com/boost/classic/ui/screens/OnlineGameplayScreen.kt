@@ -414,8 +414,8 @@ fun OnlineGameplayScreen(
                             },
                             enabled = isPassEnabled,
                             modifier = Modifier.weight(1f),
-                            containerColor = com.boost.classic.ui.components.ForestGreen,
-                            contentColor = Color.White,
+                            containerColor = if (isHoldingToken && isBoostTokenSelected) GoldenYellow else WarmBrown,
+                            contentColor = if (isHoldingToken && isBoostTokenSelected) InkBrown else Color.White,
                             height = adaptiveBtnHeight,
                             paperSeed = 202
                         ) {
@@ -458,8 +458,8 @@ fun OnlineGameplayScreen(
                         },
                         enabled = isPassEnabled,
                         modifier = Modifier.fillMaxWidth(),
-                        containerColor = com.boost.classic.ui.components.ForestGreen,
-                        contentColor = Color.White,
+                        containerColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) GoldenYellow else WarmBrown,
+                        contentColor = if (isHoldingToken && isBoostTokenSelected && isMyTurn) InkBrown else Color.White,
                         height = adaptiveBtnHeight,
                         paperSeed = 202
                     ) {

@@ -33,7 +33,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -391,6 +393,44 @@ fun organicPaperShape(
     close()
 }
 
+private fun organicSidesPaperShape(
+    seed: Int,
+    roughnessFraction: Float = 0.12f
+): GenericShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return@GenericShape
+
+    val rng = kotlin.random.Random(seed)
+    val amp = (minOf(w, h) * roughnessFraction).coerceIn(2.2f, 7.0f)
+    val stepsV = (h / 8f).roundToInt().coerceIn(5, 18)
+    val phase = rng.nextFloat() * 6.28f
+
+    fun jitterX(t: Float, p: Float): Float {
+        val wave = 0.5f + 0.35f * kotlin.math.sin(t * 7.2f + p) +
+            0.15f * kotlin.math.cos(t * 15f + phase)
+        val micro = (rng.nextFloat() - 0.5f) * 0.5f
+        return ((wave + micro).coerceIn(0f, 1f)) * amp
+    }
+
+    // Straight top edge
+    moveTo(jitterX(0f, phase), 0f)
+    lineTo(w - jitterX(0f, phase + 1.7f), 0f)
+    // Crumpled right edge
+    for (i in 1..stepsV) {
+        val t = i.toFloat() / stepsV
+        lineTo(w - jitterX(t, phase + 1.7f), t * h)
+    }
+    // Straight bottom edge
+    lineTo(jitterX(1f, phase), h)
+    // Crumpled left edge
+    for (i in 1 until stepsV) {
+        val t = i.toFloat() / stepsV
+        lineTo(jitterX(1f - t, phase), (1f - t) * h)
+    }
+    close()
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 //  Folded Paper Card  (the authentic Tamil cutting paper slip)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -489,14 +529,7 @@ fun FoldedCardView(
                 .fillMaxSize()
                 .padding(horizontal = hPadding, vertical = 10.dp)
         ) {
-            // Top mini label
-            Text(
-                text = "BOOST",
-                fontSize = if (compact) 7.sp else 8.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp,
-                color = WarmBrown.copy(alpha = 0.5f)
-            )
+            Spacer(Modifier.height(2.dp))
 
             // Middle content
             if (isFolded) {
@@ -514,19 +547,19 @@ fun FoldedCardView(
             } else {
                 val len = card.actorName.length
                 val textSize = when {
-                    compact && len > 11 -> 9.sp
-                    compact && len > 8  -> 10.sp
-                    compact             -> 12.sp
-                    len > 13            -> 9.5.sp
-                    len > 10            -> 10.5.sp
-                    len > 7             -> 12.5.sp
-                    else                -> 15.sp
+                    compact && len > 11 -> 10.sp
+                    compact && len > 8  -> 11.sp
+                    compact             -> 13.sp
+                    len > 13            -> 10.5.sp
+                    len > 10            -> 11.5.sp
+                    len > 7             -> 13.5.sp
+                    else                -> 15.5.sp
                 }
                 Text(
                     text = card.actorName,
-                    fontFamily = PaperSlipFont,
-                    fontSize = (textSize.value + 2f).sp,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = BoostDisplayFont,
+                    fontSize = textSize,
+                    fontWeight = FontWeight.ExtraBold,
                     color = InkBrown,
                     textAlign = TextAlign.Center,
                     lineHeight = if (compact) 14.sp else 17.sp,
@@ -762,9 +795,9 @@ fun BoostTokenInHandCard(
     )
 
     val cardHeight = customCardHeight ?: if (compact) 130.dp else 140.dp
-    val isTightHeight = cardHeight < 120.dp
-    val hPadding = if (compact) 6.dp else 8.dp
-    val vPadding = if (isTightHeight) 6.dp else 10.dp
+    val isTightHeight = cardHeight < 126.dp
+    val hPadding = if (compact) 5.dp else 8.dp
+    val vPadding = if (isTightHeight) 5.dp else 7.dp
     val tokenSlipShape = remember { organicPaperShape(seed = 909, roughnessFraction = 0.042f) }
 
     Box(
@@ -800,52 +833,47 @@ fun BoostTokenInHandCard(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier.fillMaxSize()
         ) {
             Text(
                 text = "TOKEN",
-                fontSize = if (isTightHeight) 6.5.sp else if (compact) 7.sp else 8.sp,
+                fontSize = if (isTightHeight) 6.5.sp else 7.5.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp,
+                letterSpacing = 0.8.sp,
                 color = WarmBrown.copy(alpha = 0.65f),
                 maxLines = 1,
                 softWrap = false
             )
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (isTightHeight) 2.dp else 4.dp)
+            Box(
+                modifier = Modifier
+                    .size(if (isTightHeight) 24.dp else 30.dp)
+                    .scale(if (isLocked) 1f else pulseScale)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            if (isLocked)
+                                listOf(Color(0xFF8D6E63), Color(0xFF5D4037), Color(0xFF3E2723))
+                            else if (isSelected)
+                                listOf(Color(0xFFFFD54F), Color(0xFFFF8F00), Color(0xFF8B4513))
+                            else
+                                listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(if (isTightHeight) 26.dp else if (compact) 34.dp else 38.dp)
-                        .scale(if (isLocked) 1f else pulseScale)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                if (isLocked)
-                                    listOf(Color(0xFF8D6E63), Color(0xFF5D4037), Color(0xFF3E2723))
-                                else if (isSelected)
-                                    listOf(Color(0xFFFFD54F), Color(0xFFFF8F00), Color(0xFF8B4513))
-                                else
-                                    listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    BoostIcons.CupToken(size = if (isTightHeight) 16.dp else 22.dp)
-                }
-
-                Text(
-                    text = if (isTamil) "டோக்கன்" else "BOOST",
-                    fontSize = if (isTightHeight) 9.sp else if (compact) 10.sp else 11.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (isLocked) Color.DarkGray else InkBrown,
-                    maxLines = 1,
-                    softWrap = false
-                )
+                BoostIcons.CupToken(size = if (isTightHeight) 14.dp else 18.dp)
             }
+
+            Text(
+                text = if (isTamil) "டோக்கன்" else "BOOST",
+                fontSize = if (isTightHeight) 9.sp else 10.sp,
+                fontWeight = FontWeight.Black,
+                color = if (isLocked) Color.DarkGray else InkBrown,
+                maxLines = 1,
+                softWrap = false
+            )
 
             Box(
                 modifier = Modifier
@@ -854,7 +882,7 @@ fun BoostTokenInHandCard(
                         when {
                             isLocked -> Color(0xFFEEEEEE)
                             isSelected -> BrightGold
-                            else -> Color.White.copy(alpha = 0.85f)
+                            else -> Color.White.copy(alpha = 0.88f)
                         }
                     )
                     .border(
@@ -862,14 +890,14 @@ fun BoostTokenInHandCard(
                         if (isLocked) Color.LightGray else if (isSelected) WarmBrown else GoldenYellow,
                         RoundedCornerShape(6.dp)
                     )
-                    .padding(horizontal = if (isTightHeight) 4.dp else 5.dp, vertical = if (isTightHeight) 1.5.dp else 3.dp)
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     if (!isSelected) {
-                        BoostIcons.Lock(isLocked = isLocked, size = if (isTightHeight) 9.dp else 10.dp)
+                        BoostIcons.Lock(isLocked = isLocked, size = 8.dp)
                     }
                     Text(
                         text = when {
@@ -877,7 +905,8 @@ fun BoostTokenInHandCard(
                             isSelected -> "✓ " + if (isTamil) "அனுப்பு" else "PASS"
                             else -> if (isTamil) "தயார்" else "READY"
                         },
-                        fontSize = if (isTightHeight) 7.5.sp else if (compact) 8.sp else 9.sp,
+                        fontSize = 7.5.sp,
+                        lineHeight = 9.sp,
                         fontWeight = FontWeight.Black,
                         color = if (isLocked) Color.Gray else if (isSelected) InkBrown else WarmBrown,
                         maxLines = 1,
@@ -1236,12 +1265,13 @@ fun PlayerTurnStrip(
                                         )
                                 )
 
-                                // BOOST Token + Lock/Unlock status badge (bottom-right)
+                                // BOOST Token + Lock/Unlock status badge (top-left, clear of nameplate)
                                 if (hasToken) {
                                     Box(
                                         modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .shadow(3.dp, RoundedCornerShape(8.dp))
+                                            .align(Alignment.TopStart)
+                                            .offset(x = (-6).dp, y = (-2).dp)
+                                            .shadow(4.dp, RoundedCornerShape(8.dp))
                                             .clip(RoundedCornerShape(8.dp))
                                             .background(if (isBoostTokenLocked) Color(0xFFF2ECE1) else BrightGold)
                                             .border(
@@ -1404,10 +1434,12 @@ fun VoiceChatBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Mic toggle pill (crumpled paper)
-            val micPaperShape = remember { organicPaperShape(seed = 601, roughnessFraction = 0.11f) }
+            // Mic toggle pill (crumpled left & right sides only, fixed equal size)
+            val micPaperShape = remember { organicSidesPaperShape(seed = 601, roughnessFraction = 0.14f) }
             Box(
                 modifier = Modifier
+                    .width(92.dp)
+                    .height(34.dp)
                     .shadow(2.dp, micPaperShape)
                     .clip(micPaperShape)
                     .border(1.8.dp, InkBrown, micPaperShape)
@@ -1426,7 +1458,8 @@ fun VoiceChatBar(
                                 micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                             }
                         }
-                    }
+                    },
+                contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.paper_nameplate_bg),
@@ -1442,7 +1475,7 @@ fun VoiceChatBar(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 ) {
                     BoostIcons.Mic(isOn = isMicEnabled, size = 14.dp)
                     Text(
@@ -1453,22 +1486,26 @@ fun VoiceChatBar(
                         },
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (isMicEnabled) Color.White else InkBrown
+                        color = if (isMicEnabled) Color.White else InkBrown,
+                        maxLines = 1
                     )
                 }
             }
 
-            // Voice speaker toggle pill (crumpled paper)
-            val spkPaperShape = remember { organicPaperShape(seed = 602, roughnessFraction = 0.11f) }
+            // Voice speaker toggle pill (same size & crumpled left/right sides only)
+            val spkPaperShape = remember { organicSidesPaperShape(seed = 602, roughnessFraction = 0.14f) }
             Box(
                 modifier = Modifier
+                    .width(92.dp)
+                    .height(34.dp)
                     .shadow(2.dp, spkPaperShape)
                     .clip(spkPaperShape)
                     .border(1.8.dp, InkBrown, spkPaperShape)
                     .clickable {
                         SoundEffects.playButtonTap(context)
                         onToggleSpeaker()
-                    }
+                    },
+                contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.paper_nameplate_bg),
@@ -1481,8 +1518,23 @@ fun VoiceChatBar(
                         .matchParentSize()
                         .background(if (isSpeakerEnabled) PaperBeige.copy(alpha = 0.35f) else Color(0xFFD6CFC2).copy(alpha = 0.7f))
                 )
-                Box(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
-                    BoostIcons.Speaker(isOn = isSpeakerEnabled, size = 15.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
+                    BoostIcons.Speaker(isOn = isSpeakerEnabled, size = 14.dp)
+                    Text(
+                        text = if (isSpeakerEnabled) {
+                            if (isTamil) "ஒலி ON" else "SPK ON"
+                        } else {
+                            if (isTamil) "ஒலி OFF" else "SPK OFF"
+                        },
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkBrown,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -2081,4 +2133,35 @@ fun CartoonWoodenTableArena(
             }
         }
     }
+}
+
+/**
+ * Dynamic 9-patch aged parchment sheet with curled corners and crumpled edges.
+ * Scales cleanly to any mobile screen width and any card height without distorting corners.
+ */
+@Composable
+fun SettingsParchmentCard(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+    content: @Composable BoxScope.() -> Unit
+) {
+    val context = LocalContext.current
+    val parchmentDrawable = remember(context) {
+        androidx.core.content.ContextCompat.getDrawable(
+            context,
+            R.drawable.paper_settings_bg
+        )?.mutate()
+    }
+    Box(
+        modifier = modifier
+            .drawBehind {
+                val drawable = parchmentDrawable ?: return@drawBehind
+                drawable.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+                drawIntoCanvas { canvas ->
+                    drawable.draw(canvas.nativeCanvas)
+                }
+            }
+            .padding(contentPadding),
+        content = content
+    )
 }

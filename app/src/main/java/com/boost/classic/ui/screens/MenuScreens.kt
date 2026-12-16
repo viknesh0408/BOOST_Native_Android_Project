@@ -881,14 +881,14 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(20.dp))
 
-        // Settings card
-        Card(
-            modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape     = RoundedCornerShape(18.dp),
-            colors    = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(3.dp)
+        // Settings parchment sheet (9-patch scales dynamically to any screen)
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
         ) {
-            Column(Modifier.padding(4.dp)) {
+            Column(Modifier.fillMaxWidth()) {
                 SettingsRow(
                     icon     = "🌐",
                     title    = if (isTamil) "மொழி / Language" else "Language",
@@ -903,7 +903,10 @@ fun SettingsScreen(
                     }
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    color = InkBrown.copy(alpha = 0.14f)
+                )
 
                 SettingsRow(
                     icon     = "🔊",
@@ -920,7 +923,10 @@ fun SettingsScreen(
                     )
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    color = InkBrown.copy(alpha = 0.14f)
+                )
 
                 SettingsRow(
                     icon     = "📳",
@@ -937,7 +943,10 @@ fun SettingsScreen(
                     )
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    color = InkBrown.copy(alpha = 0.14f)
+                )
 
                 SettingsRow(
                     icon     = "📖",
@@ -958,7 +967,10 @@ fun SettingsScreen(
                     }
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    color = InkBrown.copy(alpha = 0.14f)
+                )
 
                 SettingsRow(
                     icon     = "🔒",
@@ -987,7 +999,10 @@ fun SettingsScreen(
 
                 if (AppBuildInfo.isInAppUpdateEnabled(context)) {
                     val currentVer = remember { AppBuildInfo.getVersionName(context) }
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    color = InkBrown.copy(alpha = 0.14f)
+                )
 
                     SettingsRow(
                         icon     = "🔄",
@@ -1014,19 +1029,12 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
         }
 
-        // Separated Social Footer
-        Column(
+        // Separated Social Footer (parchment strip on wood desk)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(LightCream)
-                .padding(top = 6.dp, bottom = 12.dp)
+                .padding(top = 4.dp, bottom = 12.dp)
         ) {
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 24.dp),
-                color = InkBrown.copy(alpha = 0.12f)
-            )
-            Spacer(Modifier.height(10.dp))
-
             val openInstagram = {
                 val intent = android.content.Intent(
                     android.content.Intent.ACTION_VIEW,
@@ -1034,20 +1042,15 @@ fun SettingsScreen(
                 )
                 context.startActivity(intent)
             }
-            CartoonCard(
+            com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 14.dp)
                     .clickable { openInstagram() },
-                containerColor = Color(0xFFFFF4D2),
-                borderColor = InkBrown,
-                cornerRadius = 14.dp,
-                shadowOffset = 3.dp
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -1136,7 +1139,8 @@ private fun SettingsRow(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(PaperBeige),
+                    .background(Color(0xFFF6C65B))
+                    .border(1.5.dp, InkBrown.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(icon, fontSize = 18.sp)
@@ -1144,7 +1148,7 @@ private fun SettingsRow(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = InkBrown)
-                Text(subtitle, fontSize = 11.sp, color = Color.Gray)
+                Text(subtitle, fontSize = 11.sp, color = WarmBrown.copy(alpha = 0.78f))
             }
         }
         control()
@@ -1246,14 +1250,13 @@ fun ProfileScreen(
         Spacer(Modifier.height(16.dp))
 
         // Card 1: Display Name
-        CartoonCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            containerColor = Color(0xFFFFF8E8),
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 3.dp
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = if (isTamil) "👤 உங்கள் பெயர்" else "👤 Display Name",
                     fontWeight = FontWeight.Black,
@@ -1331,14 +1334,13 @@ fun ProfileScreen(
             if (selIdx >= 0) avatarListState.animateScrollToItem(selIdx)
         }
 
-        CartoonCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            containerColor = Color(0xFFFFF8E8),
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 3.dp
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1467,14 +1469,13 @@ fun ProfileScreen(
         Spacer(Modifier.height(12.dp))
 
         // Card 3: Boost Shout Voice
-        CartoonCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            containerColor = Color(0xFFFFF8E8),
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 3.dp
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = if (isTamil) "🎙️ BOOST கூவல் குரல்" else "🎙️ Boost Shout Voice",
                     fontWeight = FontWeight.Black,
@@ -1529,14 +1530,13 @@ fun ProfileScreen(
 
         // Career Statistics Card (Expandable)
         var statsExpanded by remember { mutableStateOf(false) }
-        CartoonCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            containerColor = Color(0xFFFFF8E8),
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 3.dp
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1642,14 +1642,13 @@ fun ProfileScreen(
         val badges = remember(stats) { PlayerStatsPrefs.getEarnedBadges(context) }
         val unlockedCount = badges.count { it.unlocked }
         var badgesExpanded by remember { mutableStateOf(false) }
-        CartoonCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            containerColor = Color.White,
-            borderColor = InkBrown,
-            cornerRadius = 18.dp,
-            shadowOffset = 4.dp
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
