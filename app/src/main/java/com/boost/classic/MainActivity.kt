@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        com.boost.classic.playgames.PlayGamesAchievementsHelper.initialize(this)
 
         if (!com.boost.classic.ui.components.AppBuildInfo.isInAppUpdateEnabled(this)) {
             initPlayStoreInAppUpdate()

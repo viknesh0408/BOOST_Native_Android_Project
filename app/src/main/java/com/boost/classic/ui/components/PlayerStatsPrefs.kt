@@ -163,6 +163,7 @@ object PlayerStatsPrefs {
             .putInt(KEY_BEST_DAILY_STREAK, bestDailyStreak)
             .putString(KEY_LAST_PLAYED_DAY, today)
             .apply()
+        com.boost.classic.playgames.PlayGamesAchievementsHelper.syncUnlockedBadges(context)
     }
 
     fun getMatchHistory(context: Context): List<MatchHistoryEntry> {
@@ -187,6 +188,7 @@ object PlayerStatsPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_MATCH_HISTORY, gson.toJson(trimmed))
             .apply()
+        com.boost.classic.playgames.PlayGamesAchievementsHelper.syncUnlockedBadges(context)
     }
 
     fun clearMatchHistory(context: Context) {

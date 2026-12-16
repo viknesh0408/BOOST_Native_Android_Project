@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Google Play game services IDs. Save this file as res/values/games-ids.xml in your project.-->
+<resources>
+  <!--app_id-->
+  <string name="app_id" translatable="false">478950679732</string>
+  <!--package_name-->
+  <string name="package_name" translatable="false">com.yuvinatech.boost</string>
+  <!--achievement First BOOST!-->
+  <string name="achievement_first_boost" translatable="false">CgkItMm9nfgNEAIQAQ</string>
+  <!--achievement Hot Streak-->
+  <string name="achievement_hot_streak" translatable="false">CgkItMm9nfgNEAIQAg</string>
+  <!--achievement Online Winner-->
+  <string name="achievement_online_winner" translatable="false">CgkItMm9nfgNEAIQAw</string>
+  <!--achievement 10 Matches-->
+  <string name="achievement_10_matches" translatable="false">CgkItMm9nfgNEAIQBA</string>
+  <!--achievement 1,000 Club-->
+  <string name="achievement_1000_club" translatable="false">CgkItMm9nfgNEAIQBQ</string>
+  <!--achievement 3-Day Regular-->
+  <string name="achievement_3day_regular" translatable="false">CgkItMm9nfgNEAIQBg</string>
+</resources>

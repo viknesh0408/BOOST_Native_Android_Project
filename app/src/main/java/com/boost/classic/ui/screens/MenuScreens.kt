@@ -1684,6 +1684,35 @@ fun ProfileScreen(
                                 }
                             }
                         }
+                        Spacer(Modifier.height(6.dp))
+                        val playGamesLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                            contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+                        ) { /* User closed Play Games Achievements overlay */ }
+                        CartoonButton(
+                            onClick = {
+                                com.boost.classic.playgames.PlayGamesAchievementsHelper.openAchievements(
+                                    context = context,
+                                    launcher = playGamesLauncher,
+                                    onError = {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            if (isTamil) "Google Play Games உள்நுழைவு கிடைக்கவில்லை" else "Google Play Games sign-in unavailable",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                )
+                            },
+                            containerColor = com.boost.classic.ui.components.ForestGreen,
+                            contentColor = Color.White,
+                            height = 44.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isTamil) "🎮 Play Games சாதனைகள்" else "🎮 Play Games Achievements",
+                                fontWeight = FontWeight.Black,
+                                fontSize = 13.sp
+                            )
+                        }
                     }
                 }
             }
