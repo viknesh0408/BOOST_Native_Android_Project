@@ -1059,6 +1059,7 @@ fun PlayerTurnStrip(
     isTamil: Boolean = false,
     darkSurface: Boolean = false,
     turnSecondsRemaining: Int? = null,
+    turnSecondsLeftProvider: (() -> Int)? = null,
     turnTotalSeconds: Int = 60,
     isBoostTokenLocked: Boolean = true,
     activeReaction: com.boost.classic.data.network.QuickReaction? = null,
@@ -1194,13 +1195,7 @@ fun PlayerTurnStrip(
                         val hasToken = index == boostTokenHolderIndex
                         val isBot = player.name.startsWith("Bot ", ignoreCase = true)
                         val avatarRes = BoostAvatars.drawableForSeat(index, player.isMe, myAvatarId)
-                        val timerProgress = if (isPlaying && turnSecondsRemaining != null && turnTotalSeconds > 0) {
-                            (turnSecondsRemaining.toFloat() / turnTotalSeconds.toFloat()).coerceIn(0f, 1f)
-                        } else null
-                        val timerRingColor = when {
-                            turnSecondsRemaining != null && turnSecondsRemaining <= 15 -> ErrorRed
-                            else -> BrightGold
-                        }
+                        val showTimerRing = isPlaying && (turnSecondsLeftProvider != null || turnSecondsRemaining != null) && turnTotalSeconds > 0
 
                         val displayLabel = buildString {
                             append(player.name)
@@ -1229,8 +1224,11 @@ fun PlayerTurnStrip(
                                         }
                                     }
                             ) {
-                                if (timerProgress != null) {
+                                if (showTimerRing) {
                                     Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val secs = turnSecondsLeftProvider?.invoke() ?: turnSecondsRemaining ?: 0
+                                        val timerProgress = (secs.toFloat() / turnTotalSeconds.toFloat()).coerceIn(0f, 1f)
+                                        val timerRingColor = if (secs <= 15) ErrorRed else BrightGold
                                         val strokeW = 3.dp.toPx()
                                         drawArc(
                                             color = Color.Black.copy(alpha = 0.4f),
@@ -1259,8 +1257,8 @@ fun PlayerTurnStrip(
                                         .clip(CircleShape)
                                         .background(Color(0xFFFFF4D6))
                                         .border(
-                                            width = if (isPlaying && timerProgress == null) 2.5.dp else 1.8.dp,
-                                            color = if (isPlaying && timerProgress == null) activeBorderColor else InkBrown,
+                                            width = if (isPlaying && !showTimerRing) 2.5.dp else 1.8.dp,
+                                            color = if (isPlaying && !showTimerRing) activeBorderColor else InkBrown,
                                             shape = CircleShape
                                         )
                                 )
@@ -2210,6 +2208,21 @@ fun WoodenBoardTitleCrest(
     }
 }
 
+private object ParchmentNinePatchCache {
+    @Volatile
+    private var cachedState: android.graphics.drawable.Drawable.ConstantState? = null
+
+    fun createDrawable(context: android.content.Context): android.graphics.drawable.Drawable? {
+        val state = cachedState ?: synchronized(this) {
+            cachedState ?: androidx.core.content.ContextCompat.getDrawable(
+                context.applicationContext,
+                R.drawable.paper_settings_bg
+            )?.constantState?.also { cachedState = it }
+        }
+        return state?.newDrawable(context.resources)?.mutate()
+    }
+}
+
 /**
  * Dynamic 9-patch aged parchment sheet with curled corners and crumpled edges.
  * Scales cleanly to any mobile screen width and any card height without distorting corners.
@@ -2222,16 +2235,21 @@ fun SettingsParchmentCard(
 ) {
     val context = LocalContext.current
     val parchmentDrawable = remember(context) {
-        androidx.core.content.ContextCompat.getDrawable(
-            context,
-            R.drawable.paper_settings_bg
-        )?.mutate()
+        ParchmentNinePatchCache.createDrawable(context)
     }
+    var lastW = remember { -1 }
+    var lastH = remember { -1 }
     Box(
         modifier = modifier
             .drawBehind {
                 val drawable = parchmentDrawable ?: return@drawBehind
-                drawable.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+                val w = size.width.roundToInt()
+                val h = size.height.roundToInt()
+                if (w != lastW || h != lastH) {
+                    drawable.setBounds(0, 0, w, h)
+                    lastW = w
+                    lastH = h
+                }
                 drawIntoCanvas { canvas ->
                     drawable.draw(canvas.nativeCanvas)
                 }

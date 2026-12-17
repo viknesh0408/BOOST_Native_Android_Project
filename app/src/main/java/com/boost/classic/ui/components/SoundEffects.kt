@@ -23,7 +23,7 @@ data class BoostVoiceOption(
  */
 object SoundEffects {
     private const val SAMPLE_RATE = 22050
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = Executors.newFixedThreadPool(2)
     private val mediaPlayerLock = Any()
 
     @Volatile
@@ -38,54 +38,55 @@ object SoundEffects {
 
     private fun playRawVoice(context: Context, rawResId: Int): Boolean {
         val appCtx = context.applicationContext
-        return try {
-            synchronized(mediaPlayerLock) {
-                try {
-                    activeMediaPlayer?.stop()
-                } catch (_: Exception) {
-                }
-                try {
-                    activeMediaPlayer?.release()
-                } catch (_: Exception) {
-                }
-                activeMediaPlayer = null
-
-                val player = MediaPlayer.create(
-                    appCtx,
-                    rawResId,
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_GAME)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build(),
-                    0
-                ) ?: return false
-
-                activeMediaPlayer = player
-                player.setOnCompletionListener { mp ->
-                    synchronized(mediaPlayerLock) {
-                        if (activeMediaPlayer === mp) activeMediaPlayer = null
-                    }
+        executor.execute {
+            try {
+                synchronized(mediaPlayerLock) {
                     try {
-                        mp.release()
+                        activeMediaPlayer?.stop()
                     } catch (_: Exception) {
                     }
-                }
-                player.setOnErrorListener { mp, _, _ ->
-                    synchronized(mediaPlayerLock) {
-                        if (activeMediaPlayer === mp) activeMediaPlayer = null
-                    }
                     try {
-                        mp.release()
+                        activeMediaPlayer?.release()
                     } catch (_: Exception) {
                     }
-                    true
+                    activeMediaPlayer = null
+
+                    val player = MediaPlayer.create(
+                        appCtx,
+                        rawResId,
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build(),
+                        0
+                    ) ?: return@execute
+
+                    activeMediaPlayer = player
+                    player.setOnCompletionListener { mp ->
+                        synchronized(mediaPlayerLock) {
+                            if (activeMediaPlayer === mp) activeMediaPlayer = null
+                        }
+                        try {
+                            mp.release()
+                        } catch (_: Exception) {
+                        }
+                    }
+                    player.setOnErrorListener { mp, _, _ ->
+                        synchronized(mediaPlayerLock) {
+                            if (activeMediaPlayer === mp) activeMediaPlayer = null
+                        }
+                        try {
+                            mp.release()
+                        } catch (_: Exception) {
+                        }
+                        true
+                    }
+                    player.start()
                 }
-                player.start()
-                true
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
-            false
         }
+        return true
     }
 
     /** Ultra-light soft tap for menu & action buttons. */

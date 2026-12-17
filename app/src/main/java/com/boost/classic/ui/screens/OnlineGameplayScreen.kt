@@ -239,19 +239,22 @@ fun OnlineGameplayScreen(
         Spacer(Modifier.height(vGap))
 
         // Clean Active Players Round Table (fills remaining vertical space cleanly without scrolling)
-        PlayerTurnStrip(
-            players = publicState.players.map { p ->
+        val turnPlayers = remember(publicState.players, myPlayerId) {
+            publicState.players.map { p ->
                 PlayerTurnInfo(
                     id = p.id,
                     name = p.displayName,
                     isMe = p.id == myPlayerId,
                     isConnected = p.isConnected
                 )
-            },
+            }
+        }
+        PlayerTurnStrip(
+            players = turnPlayers,
             currentTurnIndex = publicState.currentTurnPlayerIndex,
             boostTokenHolderIndex = publicState.boostTokenHolderIndex,
             isTamil = isTamil,
-            turnSecondsRemaining = secondsLeft,
+            turnSecondsLeftProvider = { secondsLeft },
             isBoostTokenLocked = tokenLocked,
             activeReaction = visibleReaction,
             modifier = Modifier.weight(1f)

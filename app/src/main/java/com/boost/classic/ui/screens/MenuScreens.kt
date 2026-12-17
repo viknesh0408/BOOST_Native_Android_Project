@@ -2079,12 +2079,14 @@ private fun MatchHistoryRow(
             }
         }
 
-        if (expanded && entry.rankings.isNotEmpty()) {
+        val safeRankings = (entry.rankings as List<com.boost.classic.ui.components.MatchPlayerResult>?).orEmpty()
+        if (expanded && safeRankings.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             HorizontalDivider(color = InkBrown.copy(alpha = 0.15f))
             Spacer(Modifier.height(6.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                entry.rankings.forEach { p ->
+                safeRankings.forEach { p ->
+                    val pName = (p.name as String?).orEmpty().ifBlank { "Player" }
                     val pMedal = when (p.rank) {
                         1 -> "🥇"
                         2 -> "🥈"
@@ -2097,7 +2099,7 @@ private fun MatchHistoryRow(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "$pMedal #${p.rank} ${p.name}",
+                            text = "$pMedal #${p.rank} $pName",
                             fontSize = 12.sp,
                             fontWeight = if (p.rank == 1) FontWeight.Bold else FontWeight.Medium,
                             color = InkBrown
@@ -2126,6 +2128,7 @@ private fun MatchHistoryRow(
                 Spacer(Modifier.height(4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     breakdowns.forEach { mb ->
+                        val mbWinner = (mb.winnerName as String?).orEmpty().ifBlank { "Winner" }
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2139,7 +2142,7 @@ private fun MatchHistoryRow(
                             ) {
                                 val actorTag = mb.winningActorName?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""
                                 Text(
-                                    text = if (isTamil) "ஆட்டம் ${mb.matchNumber}: ${mb.winnerName}$actorTag" else "Match ${mb.matchNumber}: ${mb.winnerName}$actorTag",
+                                    text = if (isTamil) "ஆட்டம் ${mb.matchNumber}: $mbWinner$actorTag" else "Match ${mb.matchNumber}: $mbWinner$actorTag",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkBrown
@@ -2154,6 +2157,7 @@ private fun MatchHistoryRow(
                             val perPlayerScores = mb.playerScores.orEmpty().sortedBy { it.rank }
                             if (perPlayerScores.isNotEmpty()) {
                                 perPlayerScores.forEach { ps ->
+                                    val psName = (ps.name as String?).orEmpty().ifBlank { "Player" }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -2162,7 +2166,7 @@ private fun MatchHistoryRow(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "#${ps.rank} ${ps.name}",
+                                            text = "#${ps.rank} $psName",
                                             fontSize = 10.sp,
                                             fontWeight = if (ps.rank == 1) FontWeight.Bold else FontWeight.Medium,
                                             color = InkBrown.copy(alpha = 0.85f)
