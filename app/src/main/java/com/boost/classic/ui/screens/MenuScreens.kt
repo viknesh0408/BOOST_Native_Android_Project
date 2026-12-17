@@ -1693,11 +1693,11 @@ fun ProfileScreen(
                                 com.boost.classic.playgames.PlayGamesAchievementsHelper.openAchievements(
                                     context = context,
                                     launcher = playGamesLauncher,
-                                    onError = {
+                                    onError = { reason ->
                                         android.widget.Toast.makeText(
                                             context,
-                                            if (isTamil) "Google Play Games உள்நுழைவு கிடைக்கவில்லை" else "Google Play Games sign-in unavailable",
-                                            android.widget.Toast.LENGTH_SHORT
+                                            reason,
+                                            android.widget.Toast.LENGTH_LONG
                                         ).show()
                                     }
                                 )
@@ -2126,24 +2126,56 @@ private fun MatchHistoryRow(
                 Spacer(Modifier.height(4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     breakdowns.forEach { mb ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            val actorTag = mb.winningActorName?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""
-                            Text(
-                                text = if (isTamil) "ஆட்டம் ${mb.matchNumber}: ${mb.winnerName}$actorTag" else "Match ${mb.matchNumber}: ${mb.winnerName}$actorTag",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = InkBrown
-                            )
-                            Text(
-                                text = "#${mb.myRank} • +${mb.myPoints} pts",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = WarmBrown
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val actorTag = mb.winningActorName?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""
+                                Text(
+                                    text = if (isTamil) "ஆட்டம் ${mb.matchNumber}: ${mb.winnerName}$actorTag" else "Match ${mb.matchNumber}: ${mb.winnerName}$actorTag",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkBrown
+                                )
+                                Text(
+                                    text = "#${mb.myRank} • +${mb.myPoints} pts",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = WarmBrown
+                                )
+                            }
+                            val perPlayerScores = mb.playerScores.orEmpty().sortedBy { it.rank }
+                            if (perPlayerScores.isNotEmpty()) {
+                                perPlayerScores.forEach { ps ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "#${ps.rank} ${ps.name}",
+                                            fontSize = 10.sp,
+                                            fontWeight = if (ps.rank == 1) FontWeight.Bold else FontWeight.Medium,
+                                            color = InkBrown.copy(alpha = 0.85f)
+                                        )
+                                        Text(
+                                            text = "+${ps.points} pts",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = WarmBrown.copy(alpha = 0.85f)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

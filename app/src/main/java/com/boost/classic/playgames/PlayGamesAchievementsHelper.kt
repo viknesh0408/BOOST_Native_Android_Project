@@ -67,10 +67,10 @@ object PlayGamesAchievementsHelper {
     fun openAchievements(
         context: Context,
         launcher: ActivityResultLauncher<Intent>,
-        onError: () -> Unit = {}
+        onError: (String) -> Unit = {}
     ) {
         val activity = context.findActivity() ?: run {
-            onError()
+            onError("Activity not found")
             return
         }
         try {
@@ -85,26 +85,39 @@ object PlayGamesAchievementsHelper {
                                 if (signInResult.isAuthenticated) {
                                     launchOverlay(activity, launcher, onError)
                                 } else {
-                                    onError()
+                                    onError("Play Games sign-in not authenticated")
                                 }
                             }
-                            .addOnFailureListener { onError() }
+                            .addOnFailureListener { e ->
+                                onError(formatPlayGamesError(e))
+                            }
                     }
                 }
-                .addOnFailureListener { onError() }
-        } catch (_: Exception) {
-            onError()
+                .addOnFailureListener { e ->
+                    onError(formatPlayGamesError(e))
+                }
+        } catch (e: Exception) {
+            onError(formatPlayGamesError(e))
+        }
+    }
+
+    private fun formatPlayGamesError(e: Throwable): String {
+        val apiEx = e as? com.google.android.gms.common.api.ApiException
+        return if (apiEx != null) {
+            "Play Games error (${apiEx.statusCode}): ${com.google.android.gms.common.api.CommonStatusCodes.getStatusCodeString(apiEx.statusCode)}"
+        } else {
+            e.localizedMessage ?: "Google Play Games sign-in unavailable"
         }
     }
 
     private fun launchOverlay(
         activity: Activity,
         launcher: ActivityResultLauncher<Intent>,
-        onError: () -> Unit
+        onError: (String) -> Unit
     ) {
         syncUnlockedBadges(activity)
         PlayGames.getAchievementsClient(activity).achievementsIntent
             .addOnSuccessListener { intent -> launcher.launch(intent) }
-            .addOnFailureListener { onError() }
+            .addOnFailureListener { e -> onError(formatPlayGamesError(e)) }
     }
 }

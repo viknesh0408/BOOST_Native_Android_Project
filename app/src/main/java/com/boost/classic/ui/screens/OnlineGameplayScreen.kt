@@ -525,13 +525,23 @@ fun OnlineBoostAndStackingScreen(
                 val rank = rankIdx + 1
                 val pts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(rank, publicState.players.size)
                 com.boost.classic.ui.components.PlayerStatsPrefs.recordMatchResult(context, rank, pts)
+                val matchPlayerScores = publicState.handStackOrder.mapIndexedNotNull { idx, pId ->
+                    val player = publicState.players.find { it.id == pId } ?: return@mapIndexedNotNull null
+                    val pRank = idx + 1
+                    com.boost.classic.ui.components.MatchPlayerResult(
+                        name = player.displayName,
+                        rank = pRank,
+                        points = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(pRank, publicState.players.size)
+                    )
+                }
                 viewModel.recordSeriesMatchBreakdown(
                     com.boost.classic.ui.components.MatchRoundBreakdown(
                         matchNumber = publicState.matchNumber,
                         winnerName = winner?.displayName ?: "Winner",
                         winningActorName = publicState.winningActorName,
                         myRank = rank,
-                        myPoints = pts
+                        myPoints = pts,
+                        playerScores = matchPlayerScores
                     )
                 )
 

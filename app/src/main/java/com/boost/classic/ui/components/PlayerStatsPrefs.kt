@@ -42,7 +42,8 @@ data class MatchRoundBreakdown(
     val winnerName: String,
     val winningActorName: String? = null,
     val myRank: Int,
-    val myPoints: Int
+    val myPoints: Int,
+    val playerScores: List<MatchPlayerResult>? = null
 )
 
 data class MatchHistoryEntry(
