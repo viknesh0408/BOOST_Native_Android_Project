@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -1263,13 +1264,14 @@ fun PlayerTurnStrip(
                                         )
                                 )
 
-                                // BOOST Token + Lock/Unlock status badge (top-left, clear of nameplate)
+                                // BOOST Token + Lock/Unlock status badge (top-left, always above avatar & timer ring)
                                 if (hasToken) {
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
-                                            .offset(x = (-6).dp, y = (-2).dp)
-                                            .shadow(4.dp, RoundedCornerShape(8.dp))
+                                            .offset(x = (-8).dp, y = (-4).dp)
+                                            .zIndex(10f)
+                                            .shadow(8.dp, RoundedCornerShape(8.dp))
                                             .clip(RoundedCornerShape(8.dp))
                                             .background(if (isBoostTokenLocked) Color(0xFFF2ECE1) else BrightGold)
                                             .border(
@@ -1277,7 +1279,7 @@ fun PlayerTurnStrip(
                                                 color = if (isBoostTokenLocked) WarmBrown else InkBrown,
                                                 shape = RoundedCornerShape(8.dp)
                                             )
-                                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                                            .padding(horizontal = 5.dp, vertical = 2.5.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Row(
@@ -1296,7 +1298,8 @@ fun PlayerTurnStrip(
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
                                             .offset(x = 8.dp, y = (-6).dp)
-                                            .shadow(6.dp, RoundedCornerShape(12.dp))
+                                            .zIndex(12f)
+                                            .shadow(9.dp, RoundedCornerShape(12.dp))
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(DeepBrown)
                                             .border(1.8.dp, BrightGold, RoundedCornerShape(12.dp))
