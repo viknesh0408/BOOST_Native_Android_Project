@@ -32,6 +32,8 @@ public class GameRoom {
     private String winningActorName = null;
     private final List<String> handStackOrder = new ArrayList<>();
     private volatile long turnStartedAt = System.currentTimeMillis();
+    private volatile long boostDeclaredAt = 0L;
+    private volatile long lastBotStackAt = 0L;
 
     public GameRoom(String id, String roomCode, String hostPlayerId) {
         this.id = id;
@@ -241,6 +243,22 @@ public class GameRoom {
         return turnStartedAt;
     }
 
+    public long getBoostDeclaredAt() {
+        return boostDeclaredAt;
+    }
+
+    public void setBoostDeclaredAt(long boostDeclaredAt) {
+        this.boostDeclaredAt = boostDeclaredAt;
+    }
+
+    public long getLastBotStackAt() {
+        return lastBotStackAt;
+    }
+
+    public void setLastBotStackAt(long lastBotStackAt) {
+        this.lastBotStackAt = lastBotStackAt;
+    }
+
     public synchronized int getPassesCompletedInCurrentRound() {
         return passesCompletedInCurrentRound;
     }
@@ -277,6 +295,7 @@ public class GameRoom {
 
     public synchronized void clearHandStack() {
         handStackOrder.clear();
+        lastBotStackAt = 0L;
     }
 
     public synchronized boolean areAllPlayersReady() {

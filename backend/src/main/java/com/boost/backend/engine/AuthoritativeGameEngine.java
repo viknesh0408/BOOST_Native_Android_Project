@@ -182,6 +182,7 @@ public class AuthoritativeGameEngine {
         room.setStatus(RoomStatus.BOOST_DECLARED);
         room.setWinnerPlayerId(playerId);
         room.setWinningActorName(winningActor);
+        room.setBoostDeclaredAt(System.currentTimeMillis());
         room.clearHandStack();
         room.addHandStack(playerId); // Winner placed first
     }

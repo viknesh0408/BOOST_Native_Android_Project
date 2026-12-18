@@ -484,9 +484,12 @@ public class RoomManagerService {
                             gameEngine.declareBoost(room, cur.getId());
                             broadcastPublicState(room);
                         } else {
-                            Card cardToPass = chooseBotCardToPass(cur);
-                            if (cardToPass != null) {
-                                gameEngine.passCard(room, cur.getId(), cardToPass.getId(), false);
+                            boolean passToken = idx == room.getBoostTokenHolderIndex()
+                                    && !room.isBoostShoutLocked()
+                                    && java.util.concurrent.ThreadLocalRandom.current().nextInt(100) < 30;
+                            Card cardToPass = passToken ? null : chooseBotCardToPass(cur);
+                            if (passToken || cardToPass != null) {
+                                gameEngine.passCard(room, cur.getId(), cardToPass != null ? cardToPass.getId() : null, passToken);
                                 broadcastPublicState(room);
                                 for (Player p : room.getPlayers()) {
                                     if (!p.isBot()) sendPrivateState(room.getRoomCode(), p);
@@ -496,11 +499,17 @@ public class RoomManagerService {
                     }
                 }
             } else if (room.getStatus() == RoomStatus.BOOST_DECLARED || room.getStatus() == RoomStatus.STACKING) {
-                for (Player p : players) {
-                    if (p.isBot() && !room.getHandStackOrder().contains(p.getId())) {
-                        gameEngine.submitHandStack(room, p.getId());
-                        broadcastPublicState(room);
-                        break; // Stagger bot hand stacks 1 per tick for realistic race feel
+                // Easy bot reaction: wait 2.8s after BOOST is shouted, then stagger bots 1.5s apart
+                long sinceBoost = now - room.getBoostDeclaredAt();
+                long sinceLastBot = now - room.getLastBotStackAt();
+                if (sinceBoost >= 2800L && (room.getLastBotStackAt() == 0L || sinceLastBot >= 1500L)) {
+                    for (Player p : players) {
+                        if (p.isBot() && !room.getHandStackOrder().contains(p.getId())) {
+                            gameEngine.submitHandStack(room, p.getId());
+                            room.setLastBotStackAt(now);
+                            broadcastPublicState(room);
+                            break;
+                        }
                     }
                 }
             }
@@ -510,6 +519,10 @@ public class RoomManagerService {
     private Card chooseBotCardToPass(Player bot) {
         List<Card> hand = bot.getCards();
         if (hand.isEmpty()) return null;
+        // Easy bot: 50% casual random pass so bots don't always collect 3-of-a-kind optimally
+        if (java.util.concurrent.ThreadLocalRandom.current().nextBoolean()) {
+            return hand.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(hand.size()));
+        }
         Map<String, Long> counts = hand.stream()
                 .collect(java.util.stream.Collectors.groupingBy(Card::getActorName, java.util.stream.Collectors.counting()));
         return hand.stream()

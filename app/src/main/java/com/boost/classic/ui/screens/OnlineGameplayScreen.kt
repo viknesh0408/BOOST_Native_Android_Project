@@ -1041,14 +1041,14 @@ fun OnlineBoostAndStackingScreen(
             }
             val pressureText = when {
                 spotsLeft == 1 && stackedCount > 0 ->
-                    if (isTamil) "🔥 கடைசி இடம்! இப்போதே தட்டுங்க (0 pts தவிர்க்க)!"
-                    else "🔥 LAST SPOT LEFT! Tap now or score 0 pts!"
+                    if (isTamil) "🔥 கடைசி இடம்! இப்போதே தட்டுங்க (+100 pts தவிர்க்க)!"
+                    else "🔥 LAST SPOT LEFT! Tap now or get +100 pts!"
                 stackedCount > 0 ->
                     if (isTamil) "⚡ $stackedCount/${publicState.totalPlayers} கை வச்சாச்சு • $spotsLeft இடம் மிச்சம்!"
                     else "⚡ $stackedCount/${publicState.totalPlayers} stacked • $spotsLeft spots left!"
                 else ->
-                    if (isTamil) "⚡ முதல்ல கை வச்சு முழு புள்ளிகள் பெறுங்க!"
-                    else "⚡ First to stack scores maximum points!"
+                    if (isTamil) "⚡ முதல்ல கை வச்சு 0 pts பெறுங்க!"
+                    else "⚡ First to stack scores 0 pts!"
             }
 
             Box(
