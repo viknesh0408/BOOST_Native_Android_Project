@@ -130,8 +130,8 @@ fun OnlineGameplayScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isSmallHeight = maxHeight < 710.dp
         val isVerySmallHeight = maxHeight < 630.dp
-        val vGap = if (isVerySmallHeight) 5.dp else if (isSmallHeight) 7.dp else 10.dp
-        val adaptiveCardHeight = if (isVerySmallHeight) 88.dp else if (isSmallHeight) 104.dp else 124.dp
+        val vGap = if (isVerySmallHeight) 4.dp else if (isSmallHeight) 5.dp else 7.dp
+        val adaptiveCardHeight = if (isVerySmallHeight) 84.dp else if (isSmallHeight) 98.dp else 116.dp
         val adaptiveBtnHeight = if (isVerySmallHeight) 44.dp else if (isSmallHeight) 48.dp else 52.dp
 
         Image(
@@ -177,9 +177,21 @@ fun OnlineGameplayScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val roundFlipX = remember { Animatable(0f) }
+                    LaunchedEffect(publicState.roundNumber) {
+                        roundFlipX.snapTo(90f)
+                        roundFlipX.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow)
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.graphicsLayer {
+                            rotationX = roundFlipX.value
+                            cameraDistance = 10f * density
+                        }
                     ) {
                         BoostIcons.Globe(size = 15.dp)
                         Text(
@@ -272,13 +284,14 @@ fun OnlineGameplayScreen(
 
         Spacer(Modifier.height(vGap))
 
-        // Tactile Parchment Secret Folded Cards Stage
-        com.boost.classic.ui.components.ParchmentCard(
-            modifier = Modifier.fillMaxWidth(),
-            seed = 212,
-            roughness = 0.025f
+        // Clean, borderless warm parchment mat for Your Secret Papers (keeps wooden table prominent)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFFFFF6E0).copy(alpha = 0.90f))
         ) {
-            Column(Modifier.padding(if (isSmallHeight) 10.dp else 14.dp)) {
+            Column(Modifier.padding(horizontal = if (isSmallHeight) 8.dp else 12.dp, vertical = if (isSmallHeight) 8.dp else 10.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -316,6 +329,7 @@ fun OnlineGameplayScreen(
                         secretCards.forEachIndexed { idx, c ->
                             val cardModel = Card(id = c.id, actorName = c.actorName)
                             val isNewCard = c.id == newlyReceivedCardId
+                            val hasThreeMatch = privateState?.hasThreeMatchingCards == true
                             FoldedCardView(
                                 card = cardModel,
                                 isSelected = selectedCardId == c.id,
@@ -324,6 +338,8 @@ fun OnlineGameplayScreen(
                                 isSelectable = isMyTurn,
                                 isFolded = false,
                                 badgeText = if (isNewCard) (if (isTamil) "புதிய" else "NEW") else null,
+                                isNewlyReceived = isNewCard,
+                                isMatchingGlow = hasThreeMatch,
                                 variantSeed = idx,
                                 customCardHeight = adaptiveCardHeight,
                                 onClick = {
@@ -762,6 +778,34 @@ fun OnlineBoostAndStackingScreen(
         val isSeriesFinished = publicState.status == "COMPLETED" && publicState.matchNumber >= publicState.totalMatches
         val isHost = publicState.hostPlayerId == myPlayerId
         val hasMoreMatches = publicState.matchNumber < publicState.totalMatches
+
+        if (publicState.status == "COMPLETED") {
+            val trophyBounce by panicTransition.animateFloat(
+                initialValue = 0.94f,
+                targetValue = 1.12f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(550, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "victoryTrophyScale"
+            )
+            Box(
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .size(56.dp)
+                    .graphicsLayer {
+                        scaleX = trophyBounce
+                        scaleY = trophyBounce
+                    }
+                    .shadow(10.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0xFFFFF8C4), BrightGold, GoldenYellow)))
+                    .border(2.5.dp, InkBrown, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                BoostIcons.Trophy(size = 32.dp)
+            }
+        }
 
         if (isSeriesFinished && showFinalStandingsScreen) {
             // ─────────────────────────────────────────────────────────────────

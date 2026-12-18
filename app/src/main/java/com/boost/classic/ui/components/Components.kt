@@ -451,13 +451,48 @@ fun FoldedCardView(
     isFolded: Boolean = false,
     compact: Boolean = false,
     badgeText: String? = null,
+    isNewlyReceived: Boolean = false,
+    isMatchingGlow: Boolean = false,
     variantSeed: Int = 0,
     customCardHeight: Dp? = null,
     onClick: () -> Unit = {}
 ) {
+    val flipRotationY = remember(card.id) { Animatable(if (isNewlyReceived) -85f else 0f) }
+    val receiveSlideY = remember(card.id) { Animatable(if (isNewlyReceived) -30f else 0f) }
+    val receiveHighlight = remember(card.id) { Animatable(if (isNewlyReceived) 1f else 0f) }
+    val matchGlow = remember { Animatable(0f) }
+    LaunchedEffect(card.id, isNewlyReceived, isFolded) {
+        if (isNewlyReceived) {
+            flipRotationY.snapTo(-85f)
+            receiveSlideY.snapTo(-30f)
+            receiveHighlight.snapTo(1f)
+            flipRotationY.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow)
+            )
+            receiveSlideY.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+            )
+            receiveHighlight.animateTo(0f, animationSpec = tween(1600, easing = FastOutSlowInEasing))
+        } else if (!isFolded && flipRotationY.value != 0f) {
+            flipRotationY.animateTo(0f, animationSpec = tween(320, easing = FastOutSlowInEasing))
+        }
+    }
+    LaunchedEffect(isMatchingGlow) {
+        if (isMatchingGlow) {
+            while (true) {
+                matchGlow.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
+                matchGlow.animateTo(0.25f, tween(520, easing = FastOutSlowInEasing))
+            }
+        } else {
+            matchGlow.snapTo(0f)
+        }
+    }
+
     // Animated elevation
     val elevation by animateDpAsState(
-        targetValue = if (isSelected) 12.dp else 4.dp,
+        targetValue = if (isSelected) 12.dp else if (isNewlyReceived || isMatchingGlow) 8.dp else 4.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "cardElevation"
     )
@@ -473,8 +508,12 @@ fun FoldedCardView(
         label = "cardTilt"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) BrightGold else InkBrown,
-        animationSpec = tween(200),
+        targetValue = when {
+            isSelected || isMatchingGlow -> BrightGold
+            isNewlyReceived -> GoldenYellow
+            else -> InkBrown
+        },
+        animationSpec = tween(220),
         label = "cardBorder"
     )
 
@@ -495,12 +534,18 @@ fun FoldedCardView(
     Box(
         modifier = modifier
             .height(cardHeight)
-            .scale(scale)
-            .rotate(tilt)
+            .graphicsLayer {
+                translationY = receiveSlideY.value.dp.toPx()
+                rotationY = flipRotationY.value
+                cameraDistance = 12f * density
+                scaleX = scale
+                scaleY = scale
+                rotationZ = tilt
+            }
             .shadow(elevation, slipShape)
             .clip(slipShape)
             .border(
-                width = if (isSelected) 3.dp else 1.8.dp,
+                width = if (isSelected) 3.dp else if (isNewlyReceived || isMatchingGlow) 2.5.dp else 1.8.dp,
                 color = borderColor,
                 shape = slipShape
             )
@@ -515,11 +560,16 @@ fun FoldedCardView(
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()
         )
-        if (isSelected) {
+        if (isSelected || receiveHighlight.value > 0.02f || matchGlow.value > 0.02f) {
+            val glowAlpha = maxOf(
+                if (isSelected) 0.24f else 0f,
+                receiveHighlight.value * 0.42f,
+                matchGlow.value * 0.34f
+            )
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(BrightGold.copy(alpha = 0.22f))
+                    .background(BrightGold.copy(alpha = glowAlpha))
             )
         }
 
@@ -801,84 +851,75 @@ fun BoostTokenInHandCard(
 
     val cardHeight = customCardHeight ?: if (compact) 130.dp else 140.dp
     val isTightHeight = cardHeight < 126.dp
-    val hPadding = if (compact) 5.dp else 8.dp
-    val vPadding = if (isTightHeight) 5.dp else 7.dp
-    val tokenSlipShape = remember { organicPaperShape(seed = 909, roughnessFraction = 0.042f) }
+    val coinSize = (cardHeight * 0.72f).coerceIn(60.dp, 86.dp)
 
     Box(
         modifier = modifier
             .height(cardHeight)
-            .shadow(elevation, tokenSlipShape)
-            .clip(tokenSlipShape)
-            .background(
-                Brush.verticalGradient(
-                    if (isLocked) listOf(
-                        Color(0xFFF7F2E7),
-                        Color(0xFFEFE8D8),
-                        Color(0xFFE2D7C0)
-                    ) else if (isSelected) listOf(
-                        Color(0xFFFFFDE7),
-                        Color(0xFFFFE082),
-                        Color(0xFFFFCA28)
-                    ) else listOf(
-                        Color(0xFFFFF8E1),
-                        Color(0xFFFFE082),
-                        Color(0xFFFFD54F)
-                    )
-                )
-            )
-            .border(
-                width = if (isSelected) 3.dp else if (!isLocked) 2.2.dp else 1.6.dp,
-                color = borderColor,
-                shape = tokenSlipShape
-            )
-            .clickable(enabled = effectivelySelectable) { onClick() }
-            .padding(horizontal = hPadding, vertical = vPadding),
+            .clickable(enabled = effectivelySelectable) { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxSize()
         ) {
-            Text(
-                text = "TOKEN",
-                fontSize = if (isTightHeight) 6.5.sp else 7.5.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.8.sp,
-                color = WarmBrown.copy(alpha = 0.65f),
-                maxLines = 1,
-                softWrap = false
-            )
-
+            // Unique circular brass/gold medallion coin (distinct from ordinary folded papers)
             Box(
                 modifier = Modifier
-                    .size(if (isTightHeight) 24.dp else 30.dp)
-                    .scale(if (isLocked) 1f else pulseScale)
+                    .size(coinSize)
+                    .scale(if (isSelected) 1.08f else if (isLocked) 1f else pulseScale)
+                    .shadow(elevation, CircleShape)
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
-                            if (isLocked)
-                                listOf(Color(0xFF8D6E63), Color(0xFF5D4037), Color(0xFF3E2723))
-                            else if (isSelected)
-                                listOf(Color(0xFFFFD54F), Color(0xFFFF8F00), Color(0xFF8B4513))
-                            else
-                                listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
+                            if (isLocked) listOf(
+                                Color(0xFF9E9488),
+                                Color(0xFF6B6158),
+                                Color(0xFF3E3630)
+                            ) else if (isSelected) listOf(
+                                Color(0xFFFFF8C4),
+                                Color(0xFFFFCA28),
+                                Color(0xFFE65100)
+                            ) else listOf(
+                                Color(0xFFFFE57F),
+                                Color(0xFFFFB300),
+                                Color(0xFF8C4A08)
+                            )
                         )
+                    )
+                    .border(
+                        width = if (isSelected) 3.dp else 2.2.dp,
+                        color = borderColor,
+                        shape = CircleShape
+                    )
+                    .padding(4.dp)
+                    .border(
+                        width = 1.2.dp,
+                        color = Color(0xFFFFF3C4).copy(alpha = if (isLocked) 0.35f else 0.85f),
+                        shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                BoostIcons.CupToken(size = if (isTightHeight) 14.dp else 18.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    BoostIcons.CupToken(size = (coinSize * 0.36f).coerceIn(22.dp, 32.dp))
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (isTamil) "டோக்கன்" else "BOOST",
+                        fontFamily = BoostDisplayFont,
+                        fontSize = if (isTightHeight) 8.5.sp else 10.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (isLocked) Color(0xFFF5EFE6) else InkBrown,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
-            Text(
-                text = if (isTamil) "டோக்கன்" else "BOOST",
-                fontSize = if (isTightHeight) 9.sp else 10.sp,
-                fontWeight = FontWeight.Black,
-                color = if (isLocked) Color.DarkGray else InkBrown,
-                maxLines = 1,
-                softWrap = false
-            )
+            Spacer(Modifier.height(4.dp))
 
             Box(
                 modifier = Modifier
@@ -887,7 +928,7 @@ fun BoostTokenInHandCard(
                         when {
                             isLocked -> Color(0xFFEEEEEE)
                             isSelected -> BrightGold
-                            else -> Color.White.copy(alpha = 0.88f)
+                            else -> Color.White.copy(alpha = 0.92f)
                         }
                     )
                     .border(
@@ -895,7 +936,7 @@ fun BoostTokenInHandCard(
                         if (isLocked) Color.LightGray else if (isSelected) WarmBrown else GoldenYellow,
                         RoundedCornerShape(6.dp)
                     )
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .padding(horizontal = 5.dp, vertical = 2.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1117,9 +1158,9 @@ fun PlayerTurnStrip(
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val availableWidth = maxWidth
         val tableSize = if (maxHeight != Dp.Infinity) {
-            minOf(availableWidth, maxHeight).coerceIn(190.dp, 356.dp)
+            minOf(availableWidth, maxHeight).coerceIn(200.dp, 420.dp)
         } else {
-            availableWidth.coerceIn(250.dp, 356.dp)
+            availableWidth.coerceIn(260.dp, 420.dp)
         }
 
         val baseAvatarSize = when {
@@ -1146,35 +1187,121 @@ fun PlayerTurnStrip(
         val estNodeWidthPx = with(density) { nameplateMaxWidth.toPx() }
         val estNodeHeightPx = with(density) { (ringBoxSize + 18.dp).toPx() }
 
+        val tableTransition = rememberInfiniteTransition(label = "tableAmbient")
+        val centerPileFloat by tableTransition.animateFloat(
+            initialValue = -1.6f,
+            targetValue = 1.6f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "centerPileFloat"
+        )
+        val centerPileTilt by tableTransition.animateFloat(
+            initialValue = -1.8f,
+            targetValue = 1.8f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "centerPileTilt"
+        )
+        val tokenHolderGlowAlpha by tableTransition.animateFloat(
+            initialValue = 0.34f,
+            targetValue = 0.72f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1100, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "tokenHolderGlowAlpha"
+        )
+
         Box(
             modifier = Modifier
                 .size(tableSize)
-                .shadow(10.dp, CircleShape)
+                .shadow(22.dp, CircleShape)
                 .clip(CircleShape)
-                .border(3.dp, Color(0xFF2D1408), CircleShape)
+                .border(4.dp, Color(0xFF241006), CircleShape)
         ) {
-            // Wooden round/oval tabletop background
+            // Wooden round tabletop background
             Image(
                 painter = painterResource(id = R.drawable.wooden_table_bg),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+            // Warm overhead lamp spotlight + subtle dark edge vignette
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFFFE59E).copy(alpha = 0.14f),
+                                Color.Transparent,
+                                Color(0xFF150703).copy(alpha = 0.38f)
+                            )
+                        )
+                    )
+            )
+            // 3D beveled wooden rim & inner carved groove
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(3.dp)
+                    .border(
+                        width = 3.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                Color(0xFFC27D38).copy(alpha = 0.68f),
+                                Color(0xFF1A0904).copy(alpha = 0.78f)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+                    .padding(5.dp)
+                    .border(1.2.dp, Color(0xFF1E0B05).copy(alpha = 0.45f), CircleShape)
+            )
 
-            // Center pile of folded paper chits on the table + animated pass/token-transfer effects
+            // Center pile of folded paper chits on the table + directional pass & token-transfer travel animations
             val passGlide = remember { Animatable(1f) }
-            val tokenTransferPulse = remember { Animatable(0f) }
+            var prevTurnIdx by remember { mutableIntStateOf(currentTurnIndex) }
+            var passFromIdx by remember { mutableIntStateOf(currentTurnIndex) }
+            var passToIdx by remember { mutableIntStateOf(currentTurnIndex) }
             LaunchedEffect(currentTurnIndex) {
-                passGlide.snapTo(0f)
-                passGlide.animateTo(1f, animationSpec = tween(360, easing = FastOutSlowInEasing))
+                if (prevTurnIdx != currentTurnIndex) {
+                    passFromIdx = prevTurnIdx
+                    passToIdx = currentTurnIndex
+                    prevTurnIdx = currentTurnIndex
+                    passGlide.snapTo(0f)
+                    passGlide.animateTo(1f, animationSpec = tween(420, easing = FastOutSlowInEasing))
+                }
             }
+
+            val tokenTravel = remember { Animatable(1f) }
+            val tokenTransferPulse = remember { Animatable(0f) }
+            var prevTokenIdx by remember { mutableIntStateOf(boostTokenHolderIndex) }
+            var tokenFromIdx by remember { mutableIntStateOf(boostTokenHolderIndex) }
+            var tokenToIdx by remember { mutableIntStateOf(boostTokenHolderIndex) }
             LaunchedEffect(boostTokenHolderIndex) {
-                tokenTransferPulse.snapTo(1f)
-                tokenTransferPulse.animateTo(0f, animationSpec = tween(650, easing = FastOutSlowInEasing))
+                if (prevTokenIdx != boostTokenHolderIndex) {
+                    tokenFromIdx = prevTokenIdx
+                    tokenToIdx = boostTokenHolderIndex
+                    prevTokenIdx = boostTokenHolderIndex
+                    tokenTravel.snapTo(0f)
+                    tokenTransferPulse.snapTo(1f)
+                    tokenTravel.animateTo(1f, animationSpec = tween(520, easing = FastOutSlowInEasing))
+                    tokenTransferPulse.animateTo(0f, animationSpec = tween(600, easing = FastOutSlowInEasing))
+                }
             }
 
             val slipW = (tableSize * 0.125f).coerceIn(34.dp, 46.dp)
             val slipH = slipW * 1.25f
+            val travelRadiusPx = with(density) { (tableSize * 0.28f).toPx() }
+            fun seatAngle(seatIdx: Int): Double {
+                val rel = (seatIdx - meIndex + playerCount) % playerCount
+                return (PI / 2.0) + (2.0 * PI * rel.toDouble() / playerCount.toDouble())
+            }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.align(Alignment.Center)
@@ -1187,23 +1314,33 @@ fun PlayerTurnStrip(
                 )
                 slipConfigs.forEachIndexed { idx, (resId, angle, offsetPair) ->
                     val pileShape = remember(idx) { organicPaperShape(seed = 500 + idx, roughnessFraction = 0.05f) }
+                    val dir = if (idx % 2 == 0) 1f else -1f
                     Image(
                         painter = painterResource(id = resId),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .offset(x = offsetPair.first, y = offsetPair.second)
-                            .rotate(angle)
+                            .graphicsLayer {
+                                translationY = centerPileFloat.dp.toPx() * dir
+                                rotationZ = angle + (centerPileTilt * dir)
+                            }
                             .size(width = slipW, height = slipH)
-                            .shadow(3.dp, pileShape)
+                            .shadow(4.dp, pileShape)
                             .clip(pileShape)
                             .border(1.dp, InkBrown.copy(alpha = 0.55f), pileShape)
                     )
                 }
 
-                // Paper-passing glide slip across center table
+                // Paper-passing slip traveling from passing player toward next player
                 if (passGlide.value < 0.99f) {
                     val glideT = passGlide.value
+                    val aFrom = seatAngle(passFromIdx)
+                    val aTo = seatAngle(passToIdx)
+                    val fromX = travelRadiusPx * cos(aFrom).toFloat()
+                    val fromY = travelRadiusPx * sin(aFrom).toFloat()
+                    val toX = travelRadiusPx * cos(aTo).toFloat()
+                    val toY = travelRadiusPx * sin(aTo).toFloat()
                     val glideShape = remember { organicPaperShape(seed = 777, roughnessFraction = 0.05f) }
                     Image(
                         painter = painterResource(id = R.drawable.paper_slip_1),
@@ -1211,15 +1348,44 @@ fun PlayerTurnStrip(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .graphicsLayer {
-                                translationX = (-26.dp.toPx()) + (52.dp.toPx() * glideT)
-                                translationY = (-12.dp.toPx()) * sin(glideT * PI).toFloat()
+                                translationX = fromX + (toX - fromX) * glideT
+                                translationY = (fromY + (toY - fromY) * glideT) - (14.dp.toPx() * sin(glideT * PI).toFloat())
                                 rotationZ = -18f + (36f * glideT)
-                                alpha = (1f - kotlin.math.abs(glideT - 0.5f) * 1.6f).coerceIn(0f, 1f)
+                                alpha = (1f - kotlin.math.abs(glideT - 0.5f) * 1.4f).coerceIn(0.25f, 1f)
                             }
-                            .size(width = slipW * 0.9f, height = slipH * 0.9f)
+                            .size(width = slipW * 0.92f, height = slipH * 0.92f)
                             .clip(glideShape)
-                            .border(1.2.dp, BrightGold, glideShape)
+                            .border(1.4.dp, BrightGold, glideShape)
                     )
+                }
+
+                // Golden BOOST token traveling from previous holder to next player
+                if (tokenTravel.value < 0.99f) {
+                    val tokT = tokenTravel.value
+                    val aFrom = seatAngle(tokenFromIdx)
+                    val aTo = seatAngle(tokenToIdx)
+                    val fromX = travelRadiusPx * cos(aFrom).toFloat()
+                    val fromY = travelRadiusPx * sin(aFrom).toFloat()
+                    val toX = travelRadiusPx * cos(aTo).toFloat()
+                    val toY = travelRadiusPx * sin(aTo).toFloat()
+                    Box(
+                        modifier = Modifier
+                            .graphicsLayer {
+                                translationX = fromX + (toX - fromX) * tokT
+                                translationY = (fromY + (toY - fromY) * tokT) - (18.dp.toPx() * sin(tokT * PI).toFloat())
+                                val sc = 1f + 0.25f * sin(tokT * PI).toFloat()
+                                scaleX = sc
+                                scaleY = sc
+                            }
+                            .size(28.dp)
+                            .shadow(8.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(Color(0xFFFFF8C4), BrightGold, Color(0xFF8C4A08))))
+                            .border(1.8.dp, InkBrown, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BoostIcons.CupToken(size = 16.dp)
+                    }
                 }
 
                 // Golden ripple when BOOST token transfers
@@ -1256,9 +1422,39 @@ fun PlayerTurnStrip(
                             it.senderId == player.id || it.senderName.equals(player.name, ignoreCase = true)
                         }
 
+                        val tokenReceiveHop = remember(player.id) { Animatable(0f) }
+                        LaunchedEffect(hasToken) {
+                            if (hasToken) {
+                                tokenReceiveHop.snapTo(1f)
+                                tokenReceiveHop.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.48f,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            }
+                        }
+                        val avatarFocusScale by animateFloatAsState(
+                            targetValue = when {
+                                isPlaying -> 1.07f
+                                hasToken -> 1.04f
+                                else -> 1f
+                            },
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                            label = "avatarFocusScale"
+                        )
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.widthIn(max = nameplateMaxWidth)
+                            modifier = Modifier
+                                .widthIn(max = nameplateMaxWidth)
+                                .graphicsLayer {
+                                    val hop = tokenReceiveHop.value
+                                    translationY = (-8.dp.toPx()) * hop
+                                    scaleX = avatarFocusScale + (0.10f * hop)
+                                    scaleY = avatarFocusScale + (0.10f * hop)
+                                }
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -1267,20 +1463,27 @@ fun PlayerTurnStrip(
                                     .drawBehind {
                                         if (isPlaying) {
                                             drawCircle(
-                                                color = activeBorderColor.copy(alpha = 0.34f),
-                                                radius = size.minDimension * 0.54f
+                                                brush = Brush.radialGradient(
+                                                    listOf(
+                                                        BrightGold.copy(alpha = tokenHolderGlowAlpha * 0.85f),
+                                                        activeBorderColor.copy(alpha = 0.25f),
+                                                        Color.Transparent
+                                                    )
+                                                ),
+                                                radius = size.minDimension * 0.66f
                                             )
                                         }
                                     }
                             ) {
-                                if (hasToken && !isPlaying) {
+                                if (hasToken) {
                                     Box(
                                         modifier = Modifier
                                             .matchParentSize()
                                             .background(
                                                 Brush.radialGradient(
                                                     listOf(
-                                                        BrightGold.copy(alpha = 0.45f),
+                                                        BrightGold.copy(alpha = tokenHolderGlowAlpha),
+                                                        GoldenYellow.copy(alpha = tokenHolderGlowAlpha * 0.35f),
                                                         Color.Transparent
                                                     )
                                                 ),
@@ -1355,6 +1558,33 @@ fun PlayerTurnStrip(
                                     }
                                 }
 
+                                // Animated turn indicator pointer above active player
+                                if (isPlaying) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .offset(y = (-8).dp)
+                                            .zIndex(11f)
+                                            .graphicsLayer {
+                                                translationY = centerPileFloat.dp.toPx() * 1.3f
+                                            }
+                                            .shadow(4.dp, CircleShape)
+                                            .clip(CircleShape)
+                                            .background(BrightGold)
+                                            .border(1.2.dp, InkBrown, CircleShape)
+                                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "▼",
+                                            fontSize = 8.sp,
+                                            lineHeight = 9.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = InkBrown
+                                        )
+                                    }
+                                }
+
                                 // Live Reaction Bubble near player's profile
                                 if (playerReaction != null) {
                                     Box(
@@ -1413,6 +1643,13 @@ fun PlayerTurnStrip(
                                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (player.isConnected) SuccessGreen else Color.Gray)
+                                            .border(0.8.dp, InkBrown.copy(alpha = 0.6f), CircleShape)
+                                    )
                                     if (isBot) {
                                         BoostIcons.BotBadge(size = 11.dp)
                                     }
