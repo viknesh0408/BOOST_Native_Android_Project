@@ -42,6 +42,16 @@ fun triggerStackTapVibration(context: Context) {
     )
 }
 
+/** Short heartbeat pulse while waiting for the player to slap STACK HAND! */
+fun triggerStackUrgencyPulse(context: Context) {
+    if (!SettingsPrefs.isHapticsEnabled(context)) return
+    vibrateWaveform(
+        context = context,
+        timings = longArrayOf(0, 24),
+        amplitudes = intArrayOf(0, 110)
+    )
+}
+
 private fun vibrateWaveform(context: Context, timings: LongArray, amplitudes: IntArray) {
     try {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

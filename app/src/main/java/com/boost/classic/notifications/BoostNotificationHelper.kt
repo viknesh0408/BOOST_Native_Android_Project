@@ -71,8 +71,8 @@ object BoostNotificationScheduler {
             body = "Afternoon energy check! Last-la kai vecha 100 pts dhaan — fastest hand wins!"
         ),
         NotificationMessage(
-            title = "📱 Pass Phone or Play Online!",
-            body = "Lunch break-la oru phone-layum aadalam, Online room-layum sernthu aadalam!"
+            title = "🌐 Public Table or Private Room!",
+            body = "Lunch break-la friends kooda private room podalam, illana Public room-la join pannalam!"
         ),
         NotificationMessage(
             title = "☕ BOOST Token Pass!",

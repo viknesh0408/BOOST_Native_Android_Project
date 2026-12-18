@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.boost.classic.R
@@ -515,6 +516,56 @@ fun OnlineBoostAndStackingScreen(
     val myAvatarId = remember { com.boost.classic.ui.components.SettingsPrefs.getAvatarId(context) }
     var showFinalStandingsScreen by remember(publicState.matchNumber, publicState.status) { mutableStateOf(false) }
 
+    val isWaitingToStack = !hasStacked && publicState.status != "COMPLETED"
+    val urgencyAnim = remember(publicState.matchNumber, publicState.status) { Animatable(1f) }
+    LaunchedEffect(isWaitingToStack, publicState.matchNumber) {
+        if (isWaitingToStack) {
+            urgencyAnim.snapTo(1f)
+            urgencyAnim.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 5500, easing = LinearEasing)
+            )
+        }
+    }
+    LaunchedEffect(isWaitingToStack, publicState.matchNumber) {
+        if (!isWaitingToStack) return@LaunchedEffect
+        var step = 0
+        kotlinx.coroutines.delay(450L)
+        while (true) {
+            com.boost.classic.ui.components.triggerStackUrgencyPulse(context)
+            SoundEffects.playStackUrgencyTick(context, step++)
+            kotlinx.coroutines.delay(520L)
+        }
+    }
+    val panicTransition = rememberInfiniteTransition(label = "stackPanic")
+    val pulseScale by panicTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.036f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(300, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "stackPulseScale"
+    )
+    val handShakeDeg by panicTransition.animateFloat(
+        initialValue = -6f,
+        targetValue = 6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(150, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "stackHandShake"
+    )
+    val panicAlpha by panicTransition.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 0.60f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(320, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "stackPanicAlpha"
+    )
+
     // Vibrate & play celebration fanfare when a player shouts BOOST!
     LaunchedEffect(publicState.winnerPlayerId) {
         triggerBoostShoutVibration(context)
@@ -621,6 +672,20 @@ fun OnlineBoostAndStackingScreen(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+        if (isWaitingToStack) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                ErrorRed.copy(alpha = panicAlpha * 0.42f)
+                            )
+                        )
+                    )
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -964,15 +1029,40 @@ fun OnlineBoostAndStackingScreen(
         Spacer(Modifier.height(14.dp))
 
         // Large Rectangular Stack Hand Slam Zone for current player
-        if (!hasStacked && publicState.status != "COMPLETED") {
+        if (isWaitingToStack) {
+            val stackedCount = publicState.handStackOrder.size
+            val spotsLeft = (publicState.totalPlayers - stackedCount).coerceAtLeast(1)
+            val urgencyFraction = urgencyAnim.value.coerceIn(0f, 1f)
+            val panicBorderColor = androidx.compose.ui.graphics.lerp(InkBrown, ErrorRed, panicAlpha)
+            val urgencyBarColor = when {
+                urgencyFraction < 0.35f -> ErrorRed
+                urgencyFraction < 0.68f -> Color(0xFFE65100)
+                else -> com.boost.classic.ui.components.ForestGreen
+            }
+            val pressureText = when {
+                spotsLeft == 1 && stackedCount > 0 ->
+                    if (isTamil) "🔥 கடைசி இடம்! இப்போதே தட்டுங்க (0 pts தவிர்க்க)!"
+                    else "🔥 LAST SPOT LEFT! Tap now or score 0 pts!"
+                stackedCount > 0 ->
+                    if (isTamil) "⚡ $stackedCount/${publicState.totalPlayers} கை வச்சாச்சு • $spotsLeft இடம் மிச்சம்!"
+                    else "⚡ $stackedCount/${publicState.totalPlayers} stacked • $spotsLeft spots left!"
+                else ->
+                    if (isTamil) "⚡ முதல்ல கை வச்சு முழு புள்ளிகள் பெறுங்க!"
+                    else "⚡ First to stack scores maximum points!"
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
-                    .shadow(8.dp, RoundedCornerShape(22.dp))
+                    .height(232.dp)
+                    .graphicsLayer {
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                    }
+                    .shadow(12.dp, RoundedCornerShape(22.dp))
                     .clip(RoundedCornerShape(22.dp))
                     .background(Brush.verticalGradient(listOf(BrightGold, GoldenYellow)))
-                    .border(3.dp, InkBrown, RoundedCornerShape(22.dp))
+                    .border(3.5.dp, panicBorderColor, RoundedCornerShape(22.dp))
                     .clickable {
                         triggerStackTapVibration(context)
                         SoundEffects.playHandStack(context)
@@ -982,12 +1072,30 @@ fun OnlineBoostAndStackingScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (spotsLeft == 1 && stackedCount > 0) ErrorRed else InkBrown)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = pressureText,
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Text(
                         text = "✋",
-                        fontSize = 54.sp
+                        fontSize = 52.sp,
+                        modifier = Modifier.graphicsLayer { rotationZ = handShakeDeg }
                     )
                     Text(
                         text = if (isTamil) "கையை வை!" else "STACK HAND!",
@@ -1000,8 +1108,24 @@ fun OnlineBoostAndStackingScreen(
                         text = if (isTamil) "வேகமாக இங்கே தட்டவும்!" else "Tap anywhere in this box fast!",
                         color = WarmBrown,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 12.sp
                     )
+                    Spacer(Modifier.height(2.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.82f)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(InkBrown.copy(alpha = 0.2f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(urgencyFraction)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(urgencyBarColor)
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))

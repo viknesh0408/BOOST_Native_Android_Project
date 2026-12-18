@@ -1903,7 +1903,7 @@ fun MatchHistoryScreen(
                     Text(
                         text = if (matchHistory.isEmpty()) {
                             if (isTamil) "இதுவரை ஆட்டங்கள் எதுவும் பதிவு செய்யப்படவில்லை."
-                            else "No matches recorded yet. Play a local or online match to see your history!"
+                            else "No matches recorded yet. Play an online match to see your history!"
                         } else {
                             if (isTamil) "இந்த பிரிவில் ஆட்டங்கள் இல்லை."
                             else "No matches found for this filter."

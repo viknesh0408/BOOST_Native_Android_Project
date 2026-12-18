@@ -95,6 +95,13 @@ object SoundEffects {
         playNotes(listOf(Note(freq = 520.0, durationMs = 22, volume = 0.12)))
     }
 
+    /** Crisp rising heartbeat tick while waiting to stack hand. */
+    fun playStackUrgencyTick(context: Context, step: Int) {
+        if (!SettingsPrefs.isSoundEnabled(context)) return
+        val freq = (620.0 + (step.coerceIn(0, 8) * 55.0))
+        playNotes(listOf(Note(freq = freq, durationMs = 24, volume = 0.14)))
+    }
+
     /** Cheerful 2-note pop for quick emoji reactions. */
     fun playReactionPop(context: Context) {
         if (!SettingsPrefs.isSoundEnabled(context) || SettingsPrefs.isReactionsMuted(context)) return
