@@ -352,6 +352,10 @@ fun OnlineGameplayScreen(
                 } else {
                     val totalInHand = secretCards.size + (if (isBoostTokenHolder) 1 else 0)
                     val isCompactRow = totalInHand >= 4
+                    val matchingActorName = remember(secretCards) {
+                        secretCards.groupingBy { it.actorName }.eachCount().entries
+                            .firstOrNull { it.value >= 3 }?.key
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(if (isCompactRow) 5.dp else 10.dp)
@@ -359,7 +363,7 @@ fun OnlineGameplayScreen(
                         secretCards.forEachIndexed { idx, c ->
                             val cardModel = Card(id = c.id, actorName = c.actorName)
                             val isNewCard = c.id == newlyReceivedCardId
-                            val hasThreeMatch = privateState?.hasThreeMatchingCards == true
+                            val isThisCardMatching = matchingActorName != null && c.actorName == matchingActorName
                             FoldedCardView(
                                 card = cardModel,
                                 isSelected = selectedCardId == c.id,
@@ -369,7 +373,7 @@ fun OnlineGameplayScreen(
                                 isFolded = false,
                                 badgeText = if (isNewCard) (if (isTamil) "புதிய" else "NEW") else null,
                                 isNewlyReceived = isNewCard,
-                                isMatchingGlow = hasThreeMatch,
+                                isMatchingGlow = isThisCardMatching,
                                 variantSeed = idx,
                                 customCardHeight = adaptiveCardHeight,
                                 onSwipeUpToPass = {

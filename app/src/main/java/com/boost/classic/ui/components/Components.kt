@@ -1254,7 +1254,7 @@ fun PlayerTurnStrip(
             initialValue = -1.6f,
             targetValue = 1.6f,
             animationSpec = infiniteRepeatable(
-                animation = tween(2200, easing = FastOutSlowInEasing),
+                animation = tween(3400, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "centerPileFloat"
@@ -1263,7 +1263,7 @@ fun PlayerTurnStrip(
             initialValue = -1.8f,
             targetValue = 1.8f,
             animationSpec = infiniteRepeatable(
-                animation = tween(2600, easing = FastOutSlowInEasing),
+                animation = tween(3800, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "centerPileTilt"
@@ -1336,7 +1336,7 @@ fun PlayerTurnStrip(
                     passToIdx = currentTurnIndex
                     prevTurnIdx = currentTurnIndex
                     passGlide.snapTo(0f)
-                    passGlide.animateTo(1f, animationSpec = tween(420, easing = FastOutSlowInEasing))
+                    passGlide.animateTo(1f, animationSpec = tween(600, easing = FastOutSlowInEasing))
                 }
             }
 
@@ -1352,26 +1352,26 @@ fun PlayerTurnStrip(
                     prevTokenIdx = boostTokenHolderIndex
                     tokenTravel.snapTo(0f)
                     tokenTransferPulse.snapTo(1f)
-                    tokenTravel.animateTo(1f, animationSpec = tween(520, easing = FastOutSlowInEasing))
-                    tokenTransferPulse.animateTo(0f, animationSpec = tween(600, easing = FastOutSlowInEasing))
+                    tokenTravel.animateTo(1f, animationSpec = tween(700, easing = FastOutSlowInEasing))
+                    tokenTransferPulse.animateTo(0f, animationSpec = tween(650, easing = FastOutSlowInEasing))
                 }
             }
 
-            val slipW = (tableSize * 0.125f).coerceIn(34.dp, 46.dp)
-            val slipH = slipW * 1.25f
+            val slipW = (tableSize * 0.105f).coerceIn(28.dp, 38.dp)
+            val slipH = slipW // Square 4-folded chit proportions
             val travelRadiusPx = with(density) { (tableSize * 0.34f).toPx() }
             fun seatAngle(seatIdx: Int): Double {
                 val rel = (seatIdx - meIndex + playerCount) % playerCount
                 return (PI / 2.0) + (2.0 * PI * rel.toDouble() / playerCount.toDouble())
             }
 
-            // Match-start folded papers drop from top + rapid deal to every player
+            // Match-start folded papers drop from top + deal to every player (calm readable speed)
             val dealTimeline = remember(matchNumber) { Animatable(0f) }
             LaunchedEffect(matchNumber, playerCount) {
                 dealTimeline.snapTo(0f)
                 dealTimeline.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 1050, easing = LinearEasing)
+                    animationSpec = tween(durationMillis = 1700, easing = LinearEasing)
                 )
             }
             Box(
@@ -1385,12 +1385,9 @@ fun PlayerTurnStrip(
                     Triple(R.drawable.paper_slip_4, 10f, Pair(3.dp, 0.dp))
                 )
                 slipConfigs.forEachIndexed { idx, (resId, angle, offsetPair) ->
-                    val pileShape = remember(idx) { organicPaperShape(seed = 500 + idx, roughnessFraction = 0.05f) }
+                    val pileShape = remember(idx) { organicPaperShape(seed = 500 + idx, roughnessFraction = 0.04f) }
                     val dir = if (idx % 2 == 0) 1f else -1f
-                    Image(
-                        painter = painterResource(id = resId),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                    Box(
                         modifier = Modifier
                             .offset(x = offsetPair.first, y = offsetPair.second)
                             .graphicsLayer {
@@ -1400,8 +1397,30 @@ fun PlayerTurnStrip(
                             .size(width = slipW, height = slipH)
                             .shadow(4.dp, pileShape)
                             .clip(pileShape)
-                            .border(1.dp, InkBrown.copy(alpha = 0.55f), pileShape)
-                    )
+                            .border(1.1.dp, InkBrown.copy(alpha = 0.65f), pileShape)
+                    ) {
+                        Image(
+                            painter = painterResource(id = resId),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        // Folded chit cross-crease lines so center slips look clearly folded
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawLine(
+                                color = InkBrown.copy(alpha = 0.28f),
+                                start = Offset(size.width * 0.5f, 0f),
+                                end = Offset(size.width * 0.5f, size.height),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                            drawLine(
+                                color = InkBrown.copy(alpha = 0.28f),
+                                start = Offset(0f, size.height * 0.5f),
+                                end = Offset(size.width, size.height * 0.5f),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
+                    }
                 }
 
                 // Paper-passing slip traveling from passing player toward next player
