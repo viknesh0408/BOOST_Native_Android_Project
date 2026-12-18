@@ -486,7 +486,7 @@ public class RoomManagerService {
                         } else {
                             boolean passToken = idx == room.getBoostTokenHolderIndex()
                                     && !room.isBoostShoutLocked()
-                                    && java.util.concurrent.ThreadLocalRandom.current().nextInt(100) < 30;
+                                    && java.util.concurrent.ThreadLocalRandom.current().nextInt(100) < 20;
                             Card cardToPass = passToken ? null : chooseBotCardToPass(cur);
                             if (passToken || cardToPass != null) {
                                 gameEngine.passCard(room, cur.getId(), cardToPass != null ? cardToPass.getId() : null, passToken);
@@ -499,10 +499,10 @@ public class RoomManagerService {
                     }
                 }
             } else if (room.getStatus() == RoomStatus.BOOST_DECLARED || room.getStatus() == RoomStatus.STACKING) {
-                // Easy bot reaction: wait 2.8s after BOOST is shouted, then stagger bots 1.5s apart
+                // Medium bot reaction: wait 1.9s after BOOST is shouted, then stagger bots 1.1s apart
                 long sinceBoost = now - room.getBoostDeclaredAt();
                 long sinceLastBot = now - room.getLastBotStackAt();
-                if (sinceBoost >= 2800L && (room.getLastBotStackAt() == 0L || sinceLastBot >= 1500L)) {
+                if (sinceBoost >= 1900L && (room.getLastBotStackAt() == 0L || sinceLastBot >= 1100L)) {
                     for (Player p : players) {
                         if (p.isBot() && !room.getHandStackOrder().contains(p.getId())) {
                             gameEngine.submitHandStack(room, p.getId());
@@ -519,8 +519,8 @@ public class RoomManagerService {
     private Card chooseBotCardToPass(Player bot) {
         List<Card> hand = bot.getCards();
         if (hand.isEmpty()) return null;
-        // Easy bot: 50% casual random pass so bots don't always collect 3-of-a-kind optimally
-        if (java.util.concurrent.ThreadLocalRandom.current().nextBoolean()) {
+        // Medium bot: 22% casual random pass, 78% smart card-counting
+        if (java.util.concurrent.ThreadLocalRandom.current().nextInt(100) < 22) {
             return hand.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(hand.size()));
         }
         Map<String, Long> counts = hand.stream()

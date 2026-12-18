@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import com.boost.classic.R
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -455,8 +458,15 @@ fun FoldedCardView(
     isMatchingGlow: Boolean = false,
     variantSeed: Int = 0,
     customCardHeight: Dp? = null,
+    flyTargetXOffsetDp: Float = -110f,
+    onSwipeUpToPass: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
+    val coroutineScope = rememberCoroutineScope()
+    val dragOffsetY = remember(card.id) { Animatable(0f) }
+    val flyOutProgress = remember(card.id) { Animatable(0f) }
+    var isFlyingOut by remember(card.id) { mutableStateOf(false) }
+
     val flipRotationY = remember(card.id) { Animatable(if (isNewlyReceived) -85f else 0f) }
     val receiveSlideY = remember(card.id) { Animatable(if (isNewlyReceived) -30f else 0f) }
     val receiveHighlight = remember(card.id) { Animatable(if (isNewlyReceived) 1f else 0f) }
@@ -535,22 +545,64 @@ fun FoldedCardView(
         modifier = modifier
             .height(cardHeight)
             .graphicsLayer {
-                translationY = receiveSlideY.value.dp.toPx()
+                val flyT = flyOutProgress.value
+                translationY = receiveSlideY.value.dp.toPx() + dragOffsetY.value - (460.dp.toPx() * flyT)
+                translationX = flyTargetXOffsetDp.dp.toPx() * flyT
                 rotationY = flipRotationY.value
                 cameraDistance = 12f * density
-                scaleX = scale
-                scaleY = scale
-                rotationZ = tilt
+                val dragLift = ((-dragOffsetY.value) / 260f).coerceIn(0f, 0.08f)
+                val flyScale = 1f - (0.55f * flyT)
+                scaleX = (scale + dragLift) * flyScale
+                scaleY = (scale + dragLift) * flyScale
+                rotationZ = tilt - (16f * flyT)
+                alpha = (1f - (flyT * 1.15f)).coerceIn(0f, 1f)
             }
             .shadow(elevation, slipShape)
             .clip(slipShape)
             .border(
-                width = if (isSelected) 3.dp else if (isNewlyReceived || isMatchingGlow) 2.5.dp else 1.8.dp,
-                color = borderColor,
+                width = if (isSelected || dragOffsetY.value < -15f) 3.dp else if (isNewlyReceived || isMatchingGlow) 2.5.dp else 1.8.dp,
+                color = if (dragOffsetY.value < -15f) BrightGold else borderColor,
                 shape = slipShape
             )
+            .pointerInput(card.id, isSelectable, onSwipeUpToPass != null) {
+                if (isSelectable && onSwipeUpToPass != null) {
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { change, dragAmount ->
+                            if (!isFlyingOut) {
+                                change.consume()
+                                coroutineScope.launch {
+                                    dragOffsetY.snapTo((dragOffsetY.value + dragAmount).coerceIn(-160f, 16f))
+                                }
+                            }
+                        },
+                        onDragEnd = {
+                            if (!isFlyingOut) {
+                                coroutineScope.launch {
+                                    if (dragOffsetY.value < -55f) {
+                                        isFlyingOut = true
+                                        flyOutProgress.animateTo(
+                                            targetValue = 1f,
+                                            animationSpec = tween(220, easing = FastOutLinearInEasing)
+                                        )
+                                        onSwipeUpToPass()
+                                    } else {
+                                        dragOffsetY.animateTo(0f, spring(dampingRatio = 0.65f))
+                                    }
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            if (!isFlyingOut) {
+                                coroutineScope.launch {
+                                    dragOffsetY.animateTo(0f, spring(dampingRatio = 0.65f))
+                                }
+                            }
+                        }
+                    )
+                }
+            }
             .clickable(
-                enabled = isSelectable
+                enabled = isSelectable && !isFlyingOut
             ) { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -851,75 +903,84 @@ fun BoostTokenInHandCard(
 
     val cardHeight = customCardHeight ?: if (compact) 130.dp else 140.dp
     val isTightHeight = cardHeight < 126.dp
-    val coinSize = (cardHeight * 0.72f).coerceIn(60.dp, 86.dp)
+    val hPadding = if (compact) 5.dp else 8.dp
+    val vPadding = if (isTightHeight) 5.dp else 7.dp
+    val tokenSlipShape = remember { organicPaperShape(seed = 909, roughnessFraction = 0.042f) }
 
     Box(
         modifier = modifier
             .height(cardHeight)
-            .clickable(enabled = effectivelySelectable) { onClick() },
+            .shadow(elevation, tokenSlipShape)
+            .clip(tokenSlipShape)
+            .background(
+                Brush.verticalGradient(
+                    if (isLocked) listOf(
+                        Color(0xFFF7F2E7),
+                        Color(0xFFEFE8D8),
+                        Color(0xFFE2D7C0)
+                    ) else if (isSelected) listOf(
+                        Color(0xFFFFFDE7),
+                        Color(0xFFFFE082),
+                        Color(0xFFFFCA28)
+                    ) else listOf(
+                        Color(0xFFFFF8E1),
+                        Color(0xFFFFE082),
+                        Color(0xFFFFD54F)
+                    )
+                )
+            )
+            .border(
+                width = if (isSelected) 3.dp else if (!isLocked) 2.2.dp else 1.6.dp,
+                color = borderColor,
+                shape = tokenSlipShape
+            )
+            .clickable(enabled = effectivelySelectable) { onClick() }
+            .padding(horizontal = hPadding, vertical = vPadding),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier.fillMaxSize()
         ) {
-            // Unique circular brass/gold medallion coin (distinct from ordinary folded papers)
+            Text(
+                text = "TOKEN",
+                fontSize = if (isTightHeight) 6.5.sp else 7.5.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.8.sp,
+                color = WarmBrown.copy(alpha = 0.65f),
+                maxLines = 1,
+                softWrap = false
+            )
+
             Box(
                 modifier = Modifier
-                    .size(coinSize)
-                    .scale(if (isSelected) 1.08f else if (isLocked) 1f else pulseScale)
-                    .shadow(elevation, CircleShape)
+                    .size(if (isTightHeight) 24.dp else 30.dp)
+                    .scale(if (isLocked) 1f else pulseScale)
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
-                            if (isLocked) listOf(
-                                Color(0xFF9E9488),
-                                Color(0xFF6B6158),
-                                Color(0xFF3E3630)
-                            ) else if (isSelected) listOf(
-                                Color(0xFFFFF8C4),
-                                Color(0xFFFFCA28),
-                                Color(0xFFE65100)
-                            ) else listOf(
-                                Color(0xFFFFE57F),
-                                Color(0xFFFFB300),
-                                Color(0xFF8C4A08)
-                            )
+                            if (isLocked)
+                                listOf(Color(0xFF8D6E63), Color(0xFF5D4037), Color(0xFF3E2723))
+                            else if (isSelected)
+                                listOf(Color(0xFFFFD54F), Color(0xFFFF8F00), Color(0xFF8B4513))
+                            else
+                                listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFF4E2609))
                         )
-                    )
-                    .border(
-                        width = if (isSelected) 3.dp else 2.2.dp,
-                        color = borderColor,
-                        shape = CircleShape
-                    )
-                    .padding(4.dp)
-                    .border(
-                        width = 1.2.dp,
-                        color = Color(0xFFFFF3C4).copy(alpha = if (isLocked) 0.35f else 0.85f),
-                        shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    BoostIcons.CupToken(size = (coinSize * 0.36f).coerceIn(22.dp, 32.dp))
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = if (isTamil) "டோக்கன்" else "BOOST",
-                        fontFamily = BoostDisplayFont,
-                        fontSize = if (isTightHeight) 8.5.sp else 10.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (isLocked) Color(0xFFF5EFE6) else InkBrown,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                BoostIcons.CupToken(size = if (isTightHeight) 14.dp else 18.dp)
             }
 
-            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (isTamil) "டோக்கன்" else "BOOST",
+                fontSize = if (isTightHeight) 9.sp else 10.sp,
+                fontWeight = FontWeight.Black,
+                color = if (isLocked) Color.DarkGray else InkBrown,
+                maxLines = 1,
+                softWrap = false
+            )
 
             Box(
                 modifier = Modifier
@@ -928,7 +989,7 @@ fun BoostTokenInHandCard(
                         when {
                             isLocked -> Color(0xFFEEEEEE)
                             isSelected -> BrightGold
-                            else -> Color.White.copy(alpha = 0.92f)
+                            else -> Color.White.copy(alpha = 0.88f)
                         }
                     )
                     .border(
@@ -936,7 +997,7 @@ fun BoostTokenInHandCard(
                         if (isLocked) Color.LightGray else if (isSelected) WarmBrown else GoldenYellow,
                         RoundedCornerShape(6.dp)
                     )
-                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1104,6 +1165,7 @@ fun PlayerTurnStrip(
     boostTokenHolderIndex: Int,
     isTamil: Boolean = false,
     darkSurface: Boolean = false,
+    matchNumber: Int = 1,
     turnSecondsRemaining: Int? = null,
     turnSecondsLeftProvider: (() -> Int)? = null,
     turnTotalSeconds: Int = 60,
@@ -1297,10 +1359,20 @@ fun PlayerTurnStrip(
 
             val slipW = (tableSize * 0.125f).coerceIn(34.dp, 46.dp)
             val slipH = slipW * 1.25f
-            val travelRadiusPx = with(density) { (tableSize * 0.28f).toPx() }
+            val travelRadiusPx = with(density) { (tableSize * 0.34f).toPx() }
             fun seatAngle(seatIdx: Int): Double {
                 val rel = (seatIdx - meIndex + playerCount) % playerCount
                 return (PI / 2.0) + (2.0 * PI * rel.toDouble() / playerCount.toDouble())
+            }
+
+            // Match-start folded papers drop from top + rapid deal to every player
+            val dealTimeline = remember(matchNumber) { Animatable(0f) }
+            LaunchedEffect(matchNumber, playerCount) {
+                dealTimeline.snapTo(0f)
+                dealTimeline.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 1050, easing = LinearEasing)
+                )
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1333,7 +1405,8 @@ fun PlayerTurnStrip(
                 }
 
                 // Paper-passing slip traveling from passing player toward next player
-                if (passGlide.value < 0.99f) {
+                // (Skip when local player passed, since the swiped card itself flies to the next profile)
+                if (passGlide.value < 0.99f && passFromIdx != meIndex) {
                     val glideT = passGlide.value
                     val aFrom = seatAngle(passFromIdx)
                     val aTo = seatAngle(passToIdx)
@@ -1397,6 +1470,67 @@ fun PlayerTurnStrip(
                             radius = (size.minDimension * 0.5f) * (1.15f - p * 0.5f),
                             style = Stroke(width = 3.dp.toPx())
                         )
+                    }
+                }
+
+                // Match-start drop from top (0..0.32) & rapid deal to all players (0.32..1.0)
+                val dt = dealTimeline.value
+                if (dt > 0f && dt < 0.99f) {
+                    val dealShape = remember { organicPaperShape(seed = 808, roughnessFraction = 0.05f) }
+                    if (dt < 0.34f) {
+                        val dropP = (dt / 0.34f).coerceIn(0f, 1f)
+                        val easedDrop = 1f - (1f - dropP) * (1f - dropP)
+                        for (k in 0 until 4) {
+                            Image(
+                                painter = painterResource(id = paperSlipTextures[k % paperSlipTextures.size]),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        translationY = (-190.dp.toPx()) * (1f - easedDrop) + ((k - 1.5f) * 3.dp.toPx())
+                                        translationX = ((k - 1.5f) * 4.dp.toPx()) * (1f - easedDrop * 0.4f)
+                                        rotationZ = (-20f + k * 14f) * (1f - easedDrop * 0.35f)
+                                        val s = 1.15f - 0.15f * easedDrop
+                                        scaleX = s
+                                        scaleY = s
+                                    }
+                                    .size(width = slipW, height = slipH)
+                                    .shadow(6.dp, dealShape)
+                                    .clip(dealShape)
+                                    .border(1.2.dp, InkBrown.copy(alpha = 0.7f), dealShape)
+                            )
+                        }
+                    } else {
+                        val totalDeals = (playerCount * 3).coerceAtMost(24)
+                        val dealPhase = ((dt - 0.34f) / 0.66f).coerceIn(0f, 1f)
+                        for (d in 0 until totalDeals) {
+                            val startFrac = (d.toFloat() / totalDeals.toFloat()) * 0.72f
+                            val localT = ((dealPhase - startFrac) / 0.28f).coerceIn(0f, 1f)
+                            if (localT > 0.01f && localT < 0.99f) {
+                                val targetSeat = d % playerCount
+                                val angle = seatAngle(targetSeat)
+                                val dx = travelRadiusPx * cos(angle).toFloat()
+                                val dy = travelRadiusPx * sin(angle).toFloat()
+                                Image(
+                                    painter = painterResource(id = paperSlipTextures[d % paperSlipTextures.size]),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            translationX = dx * localT
+                                            translationY = dy * localT - (10.dp.toPx() * sin(localT * PI).toFloat())
+                                            rotationZ = (d * 25f) + (180f * localT)
+                                            val sc = 0.95f - 0.35f * localT
+                                            scaleX = sc
+                                            scaleY = sc
+                                            alpha = (1f - localT * 0.85f).coerceIn(0f, 1f)
+                                        }
+                                        .size(width = slipW * 0.85f, height = slipH * 0.85f)
+                                        .clip(dealShape)
+                                        .border(1.dp, InkBrown.copy(alpha = 0.6f), dealShape)
+                                )
+                            }
+                        }
                     }
                 }
             }

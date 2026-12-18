@@ -52,6 +52,16 @@ fun triggerStackUrgencyPulse(context: Context) {
     )
 }
 
+/** Mild double-beat heartbeat vibration when a player's turn timer drops below 10s. */
+fun triggerTurnUrgencyHeartbeat(context: Context) {
+    if (!SettingsPrefs.isHapticsEnabled(context)) return
+    vibrateWaveform(
+        context = context,
+        timings = longArrayOf(0, 20, 70, 18),
+        amplitudes = intArrayOf(0, 85, 0, 65)
+    )
+}
+
 private fun vibrateWaveform(context: Context, timings: LongArray, amplitudes: IntArray) {
     try {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

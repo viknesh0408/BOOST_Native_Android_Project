@@ -72,10 +72,15 @@ fun OnlineGameplayScreen(
     var secondsLeft by remember(publicState.currentTurnPlayerIndex, publicState.roundNumber, publicState.passesCompletedInCurrentRound) {
         mutableIntStateOf(publicState.turnSecondsRemaining.coerceIn(0, 60))
     }
-    LaunchedEffect(publicState.currentTurnPlayerIndex, publicState.roundNumber, publicState.passesCompletedInCurrentRound) {
+    val isTurnMineNow = publicState.players.getOrNull(publicState.currentTurnPlayerIndex)?.id == myPlayerId
+    LaunchedEffect(publicState.currentTurnPlayerIndex, publicState.roundNumber, publicState.passesCompletedInCurrentRound, isTurnMineNow) {
         while (secondsLeft > 0) {
             kotlinx.coroutines.delay(1000L)
-            secondsLeft = (secondsLeft - 1).coerceAtLeast(0)
+            val next = (secondsLeft - 1).coerceAtLeast(0)
+            secondsLeft = next
+            if (isTurnMineNow && next in 1..9) {
+                com.boost.classic.ui.components.triggerTurnUrgencyHeartbeat(context)
+            }
         }
     }
 
@@ -267,11 +272,36 @@ fun OnlineGameplayScreen(
             currentTurnIndex = publicState.currentTurnPlayerIndex,
             boostTokenHolderIndex = publicState.boostTokenHolderIndex,
             isTamil = isTamil,
+            matchNumber = publicState.matchNumber,
             turnSecondsLeftProvider = { secondsLeft },
             isBoostTokenLocked = tokenLocked,
             activeReaction = visibleReaction,
             modifier = Modifier.weight(1f)
         )
+
+        // Inactivity warning banner when turn timer drops below 10s
+        if (isMyTurn && secondsLeft in 1..9) {
+            Spacer(Modifier.height(4.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ErrorRed.copy(alpha = 0.92f))
+                    .border(1.5.dp, BrightGold, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isTamil) "⚠️ விரைவில் ஆடுங்கள்! ${secondsLeft} வினாடிகளில் வெளியேற்றப்படுவீர்கள்!"
+                    else "⚠️ Play now! ${secondsLeft}s left before inactivity kick!",
+                    color = Color.White,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
 
         // Error banner
         if (!errorMessage.isNullOrBlank()) {
@@ -342,6 +372,12 @@ fun OnlineGameplayScreen(
                                 isMatchingGlow = hasThreeMatch,
                                 variantSeed = idx,
                                 customCardHeight = adaptiveCardHeight,
+                                onSwipeUpToPass = {
+                                    if (isMyTurn) {
+                                        SoundEffects.playPassCard(context)
+                                        viewModel.passCard(c.id)
+                                    }
+                                },
                                 onClick = {
                                     if (isMyTurn) {
                                         SoundEffects.playCardSelect(context)
@@ -778,34 +814,6 @@ fun OnlineBoostAndStackingScreen(
         val isSeriesFinished = publicState.status == "COMPLETED" && publicState.matchNumber >= publicState.totalMatches
         val isHost = publicState.hostPlayerId == myPlayerId
         val hasMoreMatches = publicState.matchNumber < publicState.totalMatches
-
-        if (publicState.status == "COMPLETED") {
-            val trophyBounce by panicTransition.animateFloat(
-                initialValue = 0.94f,
-                targetValue = 1.12f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(550, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "victoryTrophyScale"
-            )
-            Box(
-                modifier = Modifier
-                    .padding(bottom = 8.dp)
-                    .size(56.dp)
-                    .graphicsLayer {
-                        scaleX = trophyBounce
-                        scaleY = trophyBounce
-                    }
-                    .shadow(10.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFFFFF8C4), BrightGold, GoldenYellow)))
-                    .border(2.5.dp, InkBrown, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                BoostIcons.Trophy(size = 32.dp)
-            }
-        }
 
         if (isSeriesFinished && showFinalStandingsScreen) {
             // ─────────────────────────────────────────────────────────────────

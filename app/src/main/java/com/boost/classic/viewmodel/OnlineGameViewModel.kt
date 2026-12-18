@@ -526,6 +526,19 @@ class OnlineGameViewModel(
         }
     }
 
+    fun passCard(cardId: String) {
+        val code = _roomCode.value ?: return
+        val token = _sessionToken.value ?: return
+        stompClient.sendAction(
+            destination = "/app/room/$code/pass-card",
+            sessionToken = token,
+            cardId = cardId,
+            passBoostToken = false
+        )
+        _selectedCardId.value = null
+        _isBoostTokenSelected.value = false
+    }
+
     fun passSelectedCard() {
         val code = _roomCode.value ?: return
         val token = _sessionToken.value ?: return
