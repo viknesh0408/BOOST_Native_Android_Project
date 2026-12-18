@@ -385,7 +385,7 @@ fun OnlineGameplayScreen(
                                 viewModel.passSelectedCard()
                             },
                             enabled = isPassEnabled,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(0.95f),
                             containerColor = if (isHoldingToken && isBoostTokenSelected) GoldenYellow else WarmBrown,
                             contentColor = if (isHoldingToken && isBoostTokenSelected) InkBrown else Color.White,
                             height = adaptiveBtnHeight,
@@ -399,26 +399,66 @@ fun OnlineGameplayScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        CartoonButton(
-                            onClick = { viewModel.declareBoost() },
-                            modifier = Modifier.weight(1f),
-                            containerColor = BrightGold,
-                            contentColor = InkBrown,
-                            height = adaptiveBtnHeight,
-                            paperSeed = 303
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                BoostIcons.Trophy(size = 16.dp)
-                                Text(
-                                    text = BoostStrings.iHaveBoost(isTamil),
-                                    color = InkBrown,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 14.sp,
-                                    maxLines = 1
+                        val shoutTransition = rememberInfiniteTransition(label = "shoutGlow")
+                        val shoutGlowAlpha by shoutTransition.animateFloat(
+                            initialValue = 0.35f,
+                            targetValue = 0.95f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(520, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "shoutGlowAlpha"
+                        )
+                        val shoutScale by shoutTransition.animateFloat(
+                            initialValue = 1.0f,
+                            targetValue = 1.035f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(520, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "shoutGlowScale"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1.35f)
+                                .graphicsLayer {
+                                    scaleX = shoutScale
+                                    scaleY = shoutScale
+                                }
+                                .shadow(
+                                    elevation = 14.dp,
+                                    shape = RoundedCornerShape(16.dp),
+                                    ambientColor = BrightGold,
+                                    spotColor = BrightGold
                                 )
+                                .border(
+                                    width = 2.5.dp,
+                                    color = Color(0xFFFFF3B0).copy(alpha = shoutGlowAlpha),
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .padding(2.dp)
+                        ) {
+                            CartoonButton(
+                                onClick = { viewModel.declareBoost() },
+                                modifier = Modifier.fillMaxWidth(),
+                                containerColor = BrightGold,
+                                contentColor = InkBrown,
+                                height = adaptiveBtnHeight,
+                                paperSeed = 303
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    BoostIcons.Trophy(size = 16.dp)
+                                    Text(
+                                        text = BoostStrings.iHaveBoost(isTamil),
+                                        color = InkBrown,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 14.sp,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -557,10 +597,10 @@ fun OnlineBoostAndStackingScreen(
         label = "stackHandShake"
     )
     val panicAlpha by panicTransition.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 0.60f,
+        initialValue = 0.22f,
+        targetValue = 0.78f,
         animationSpec = infiniteRepeatable(
-            animation = tween(320, easing = FastOutSlowInEasing),
+            animation = tween(300, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "stackPanicAlpha"
@@ -680,11 +720,35 @@ fun OnlineBoostAndStackingScreen(
                         Brush.radialGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                ErrorRed.copy(alpha = panicAlpha * 0.42f)
+                                ErrorRed.copy(alpha = panicAlpha * 0.58f)
                             )
                         )
                     )
             )
+        } else if (publicState.status == "COMPLETED") {
+            val confettiFall by panicTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2600, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "victoryConfetti"
+            )
+            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                val confettiColors = listOf(BrightGold, GoldenYellow, Color(0xFFFFF3B0), Color(0xFFFF8F00))
+                for (i in 0 until 18) {
+                    val xFrac = ((i * 37 + 13) % 100) / 100f
+                    val yOffset = ((confettiFall + (i * 0.13f)) % 1f)
+                    val cx = size.width * xFrac + kotlin.math.sin((confettiFall * 6.28f + i).toDouble()).toFloat() * 14f
+                    val cy = size.height * yOffset
+                    drawCircle(
+                        color = confettiColors[i % confettiColors.size].copy(alpha = 0.72f),
+                        radius = (4 + (i % 4) * 2).dp.toPx() * 0.45f,
+                        center = androidx.compose.ui.geometry.Offset(cx, cy)
+                    )
+                }
+            }
         }
         Column(
             modifier = Modifier

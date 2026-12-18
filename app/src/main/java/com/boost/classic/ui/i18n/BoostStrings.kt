@@ -23,7 +23,7 @@ object BoostStrings {
     fun roundLabel(isTamil: Boolean, round: Int) = if (isTamil) "சுற்று $round" else "Round $round"
     fun boostTokenHolder(isTamil: Boolean, name: String) = if (isTamil) "☕ BOOST டோக்கன்: $name" else "☕ BOOST Token Held By: $name"
     fun passPhoneTo(isTamil: Boolean, name: String) = if (isTamil) "மொபைலை $name-யிடம் கொடுக்கவும்" else "Pass the Phone to $name"
-    fun privateCardsTitle(isTamil: Boolean, name: String) = if (isTamil) "$name-ன் ரகசிய சீட்டுகள்" else "$name's Secret Folded Cards"
+    fun privateCardsTitle(isTamil: Boolean, name: String) = if (isTamil) "உங்கள் ரகசிய சீட்டுகள்" else "Your Secret Papers"
     fun privacyWarning(isTamil: Boolean) = if (isTamil) "உங்கள் சீட்டுகளை ரகசியமாக வைக்கவும். மற்றவர்களுக்குக் காட்ட வேண்டாம்!" else "Keep your cards secret! Do not show other players."
     fun revealHandButton(isTamil: Boolean, name: String) = if (isTamil) "நான் தான் $name – சீட்டுகளைக் காட்டு" else "I am $name – Reveal My Cards"
     fun selectCardToPass(isTamil: Boolean) = if (isTamil) "அடுத்தவருக்கு அனுப்ப ஒரு சீட்டைத் தேர்ந்தெடுக்கவும்" else "Select one card to pass clockwise"

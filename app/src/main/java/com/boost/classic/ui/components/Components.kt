@@ -547,14 +547,17 @@ fun FoldedCardView(
                 }
             } else {
                 val len = card.actorName.length
+                val maxWordLen = remember(card.actorName) {
+                    card.actorName.trim().split(Regex("\\s+")).maxOfOrNull { it.length } ?: len
+                }
                 val textSize = when {
-                    compact && len > 11 -> 10.sp
-                    compact && len > 8  -> 11.sp
-                    compact             -> 13.sp
-                    len > 13            -> 10.5.sp
-                    len > 10            -> 11.5.sp
-                    len > 7             -> 13.5.sp
-                    else                -> 15.5.sp
+                    compact && (maxWordLen > 11 || len > 14) -> 9.5.sp
+                    compact && (maxWordLen > 8 || len > 10)  -> 10.5.sp
+                    compact                                  -> 12.5.sp
+                    maxWordLen > 12 || len > 16              -> 10.sp
+                    maxWordLen > 9 || len > 12               -> 11.5.sp
+                    len > 7                                  -> 13.5.sp
+                    else                                     -> 15.5.sp
                 }
                 Text(
                     text = card.actorName,
@@ -563,8 +566,9 @@ fun FoldedCardView(
                     fontWeight = FontWeight.ExtraBold,
                     color = InkBrown,
                     textAlign = TextAlign.Center,
-                    lineHeight = if (compact) 14.sp else 17.sp,
-                    maxLines = 2
+                    lineHeight = (textSize.value + 3f).sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -1157,7 +1161,18 @@ fun PlayerTurnStrip(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Center pile of folded paper chits on the table
+            // Center pile of folded paper chits on the table + animated pass/token-transfer effects
+            val passGlide = remember { Animatable(1f) }
+            val tokenTransferPulse = remember { Animatable(0f) }
+            LaunchedEffect(currentTurnIndex) {
+                passGlide.snapTo(0f)
+                passGlide.animateTo(1f, animationSpec = tween(360, easing = FastOutSlowInEasing))
+            }
+            LaunchedEffect(boostTokenHolderIndex) {
+                tokenTransferPulse.snapTo(1f)
+                tokenTransferPulse.animateTo(0f, animationSpec = tween(650, easing = FastOutSlowInEasing))
+            }
+
             val slipW = (tableSize * 0.125f).coerceIn(34.dp, 46.dp)
             val slipH = slipW * 1.25f
             Box(
@@ -1184,6 +1199,39 @@ fun PlayerTurnStrip(
                             .clip(pileShape)
                             .border(1.dp, InkBrown.copy(alpha = 0.55f), pileShape)
                     )
+                }
+
+                // Paper-passing glide slip across center table
+                if (passGlide.value < 0.99f) {
+                    val glideT = passGlide.value
+                    val glideShape = remember { organicPaperShape(seed = 777, roughnessFraction = 0.05f) }
+                    Image(
+                        painter = painterResource(id = R.drawable.paper_slip_1),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .graphicsLayer {
+                                translationX = (-26.dp.toPx()) + (52.dp.toPx() * glideT)
+                                translationY = (-12.dp.toPx()) * sin(glideT * PI).toFloat()
+                                rotationZ = -18f + (36f * glideT)
+                                alpha = (1f - kotlin.math.abs(glideT - 0.5f) * 1.6f).coerceIn(0f, 1f)
+                            }
+                            .size(width = slipW * 0.9f, height = slipH * 0.9f)
+                            .clip(glideShape)
+                            .border(1.2.dp, BrightGold, glideShape)
+                    )
+                }
+
+                // Golden ripple when BOOST token transfers
+                if (tokenTransferPulse.value > 0.01f) {
+                    val p = tokenTransferPulse.value
+                    Canvas(modifier = Modifier.size(slipW * 2.2f)) {
+                        drawCircle(
+                            color = BrightGold.copy(alpha = p * 0.65f),
+                            radius = (size.minDimension * 0.5f) * (1.15f - p * 0.5f),
+                            style = Stroke(width = 3.dp.toPx())
+                        )
+                    }
                 }
             }
 
@@ -1225,6 +1273,21 @@ fun PlayerTurnStrip(
                                         }
                                     }
                             ) {
+                                if (hasToken && !isPlaying) {
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .background(
+                                                Brush.radialGradient(
+                                                    listOf(
+                                                        BrightGold.copy(alpha = 0.45f),
+                                                        Color.Transparent
+                                                    )
+                                                ),
+                                                CircleShape
+                                            )
+                                    )
+                                }
                                 if (showTimerRing) {
                                     Canvas(modifier = Modifier.fillMaxSize()) {
                                         val secs = turnSecondsLeftProvider?.invoke() ?: turnSecondsRemaining ?: 0

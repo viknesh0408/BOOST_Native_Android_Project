@@ -66,6 +66,13 @@ class OnlineGameViewModel(
     private val _publicRooms = MutableStateFlow<List<PublicRoomSummary>>(emptyList())
     val publicRooms: StateFlow<List<PublicRoomSummary>> = _publicRooms.asStateFlow()
 
+    private val _kickedToMenuReason = MutableStateFlow<String?>(null)
+    val kickedToMenuReason: StateFlow<String?> = _kickedToMenuReason.asStateFlow()
+
+    fun clearKickedToMenuReason() {
+        _kickedToMenuReason.value = null
+    }
+
     private val voiceChatManager = VoiceChatManager()
     private var heartbeatJob: Job? = null
     @Volatile
@@ -158,7 +165,35 @@ class OnlineGameViewModel(
         }
 
         stompClient.onError = { error ->
-            _errorMessage.value = friendlyErrorMessage(error)
+            val code = _roomCode.value
+            val lower = error.lowercase()
+            val isSocketDrop = lower.contains("connection") || lower.contains("websocket") || lower.contains("socket") || lower.contains("eof")
+            if (code != null && isSocketDrop) {
+                viewModelScope.launch {
+                    val result = apiClient.getRoomStatus(code)
+                    result.onSuccess { state ->
+                        val myId = _myPlayerId.value
+                        if (myId != null && state.players.none { it.id == myId }) {
+                            val reason = state.closeReason?.takeIf { it.isNotBlank() }
+                                ?: "You were removed from the room due to inactivity."
+                            handleKickedFromRoom(reason)
+                        } else if (!isAppInForeground) {
+                            // Ignore transient background socket error
+                        } else {
+                            _errorMessage.value = friendlyErrorMessage(error)
+                        }
+                    }.onFailure { err ->
+                        val msg = err.message?.lowercase().orEmpty()
+                        if (msg.contains("404") || msg.contains("410") || msg.contains("not found") || msg.contains("expired") || msg.contains("closed")) {
+                            handleKickedFromRoom("You were removed from the room due to inactivity.")
+                        } else if (isAppInForeground) {
+                            _errorMessage.value = friendlyErrorMessage(error)
+                        }
+                    }
+                }
+            } else {
+                _errorMessage.value = friendlyErrorMessage(error)
+            }
         }
     }
 
@@ -329,7 +364,19 @@ class OnlineGameViewModel(
     fun fetchRoomStatus(code: String) {
         viewModelScope.launch {
             apiClient.getRoomStatus(code).onSuccess { state ->
-                _publicRoomState.value = state
+                val myId = _myPlayerId.value
+                if (myId != null && state.players.none { it.id == myId }) {
+                    val reason = state.closeReason?.takeIf { it.isNotBlank() }
+                        ?: "You were removed from the room due to inactivity."
+                    handleKickedFromRoom(reason)
+                } else {
+                    _publicRoomState.value = state
+                }
+            }.onFailure { err ->
+                val msg = err.message?.lowercase().orEmpty()
+                if (_roomCode.value == code && (msg.contains("404") || msg.contains("410") || msg.contains("not found") || msg.contains("expired") || msg.contains("closed"))) {
+                    handleKickedFromRoom("You were removed from the room due to inactivity.")
+                }
             }
         }
     }
@@ -585,7 +632,8 @@ class OnlineGameViewModel(
         _roomCode.value = null
         _isHost.value = false
         _connectionStatus.value = "Disconnected"
-        _errorMessage.value = reason
+        _errorMessage.value = null
+        _kickedToMenuReason.value = reason
     }
 
     fun leaveRoom() {

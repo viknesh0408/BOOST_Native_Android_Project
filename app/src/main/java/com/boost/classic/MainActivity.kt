@@ -218,10 +218,23 @@ fun MainAppNavHost(
     var showExitAppConfirm by remember { mutableStateOf(false) }
     var isTamil by remember { mutableStateOf(false) }
     val onlinePublicState by onlineViewModel.publicRoomState.collectAsState()
+    val kickedToMenuReason by onlineViewModel.kickedToMenuReason.collectAsState()
     val availableUpdate by onlineViewModel.availableUpdate.collectAsState()
     val updateCheckStatus by onlineViewModel.updateCheckStatus.collectAsState()
     val updateDownloadProgress by onlineViewModel.updateDownloadProgress.collectAsState()
     val context = LocalContext.current
+
+    LaunchedEffect(kickedToMenuReason) {
+        val reason = kickedToMenuReason ?: return@LaunchedEffect
+        com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, null)
+        currentRoute = ScreenRoute.MENU
+        android.widget.Toast.makeText(
+            context,
+            reason,
+            android.widget.Toast.LENGTH_LONG
+        ).show()
+        onlineViewModel.clearKickedToMenuReason()
+    }
 
     // Check for a newer app update in the background on startup and initialize persistent clientId
     LaunchedEffect(Unit) {
@@ -395,7 +408,9 @@ fun MainAppNavHost(
 
             ScreenRoute.ONLINE_GAMEPLAY -> {
                 val pubState = onlinePublicState
-                if (pubState == null || pubState.status == "WAITING" || pubState.status == "READY") {
+                if (pubState == null) {
+                    currentRoute = ScreenRoute.MENU
+                } else if (pubState.status == "WAITING" || pubState.status == "READY") {
                     currentRoute = ScreenRoute.ONLINE_LOBBY
                 } else {
                     when (pubState.status) {
