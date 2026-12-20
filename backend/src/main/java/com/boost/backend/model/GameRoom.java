@@ -11,6 +11,9 @@ public class GameRoom {
     private final String roomCode;
     private String hostPlayerId;
     private boolean isPublic;
+    private boolean quickMatch;
+    private int targetPlayers = 10;
+    private volatile long quickMatchDeadlineAt = 0L;
     private String roomName;
     private RoomStatus status;
     private final int maxPlayers = 10;
@@ -67,6 +70,30 @@ public class GameRoom {
         this.isPublic = isPublic;
     }
 
+    public synchronized boolean isQuickMatch() {
+        return quickMatch;
+    }
+
+    public synchronized void setQuickMatch(boolean quickMatch) {
+        this.quickMatch = quickMatch;
+    }
+
+    public synchronized int getTargetPlayers() {
+        return targetPlayers;
+    }
+
+    public synchronized void setTargetPlayers(int targetPlayers) {
+        this.targetPlayers = targetPlayers;
+    }
+
+    public long getQuickMatchDeadlineAt() {
+        return quickMatchDeadlineAt;
+    }
+
+    public void setQuickMatchDeadlineAt(long quickMatchDeadlineAt) {
+        this.quickMatchDeadlineAt = quickMatchDeadlineAt;
+    }
+
     public synchronized String getRoomName() {
         return roomName;
     }
@@ -100,7 +127,8 @@ public class GameRoom {
     }
 
     public synchronized boolean addPlayer(Player player) {
-        if (players.size() >= maxPlayers) return false;
+        int cap = Math.min(maxPlayers, targetPlayers);
+        if (players.size() >= cap) return false;
         player.setSeatPosition(players.size());
         players.add(player);
         return true;

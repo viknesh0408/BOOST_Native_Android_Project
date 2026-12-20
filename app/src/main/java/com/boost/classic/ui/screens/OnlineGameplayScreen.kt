@@ -2,6 +2,7 @@ package com.boost.classic.ui.screens
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,18 +18,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import com.boost.classic.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import com.boost.classic.core.engine.Card
 import com.boost.classic.data.network.PublicPlayer
 import com.boost.classic.data.network.PublicRoomState
@@ -123,6 +135,9 @@ fun OnlineGameplayScreen(
     val nextPlayer = publicState.players.getOrNull(nextPlayerIdx)
     val isBoostTokenHolder = tokenHolder?.id == myPlayerId
     var showLeaveConfirm by remember { mutableStateOf(false) }
+    var rootOriginInWindow by remember { mutableStateOf(Offset.Zero) }
+    var nextPlayerAvatarCenterInRoot by remember { mutableStateOf<Offset?>(null) }
+    var flyingPapers by remember { mutableStateOf<List<FlyingPaperState>>(emptyList()) }
 
     // Vibrate & chime whenever it becomes this player's turn
     LaunchedEffect(isMyTurn) {
@@ -132,7 +147,11 @@ fun OnlineGameplayScreen(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { coords -> rootOriginInWindow = coords.positionInRoot() }
+    ) {
         val isSmallHeight = maxHeight < 710.dp
         val isVerySmallHeight = maxHeight < 630.dp
         val vGap = if (isVerySmallHeight) 4.dp else if (isSmallHeight) 5.dp else 7.dp
@@ -276,6 +295,7 @@ fun OnlineGameplayScreen(
             turnSecondsLeftProvider = { secondsLeft },
             isBoostTokenLocked = tokenLocked,
             activeReaction = visibleReaction,
+            onNextPlayerProfilePositioned = { nextPlayerAvatarCenterInRoot = it },
             modifier = Modifier.weight(1f)
         )
 
@@ -291,15 +311,21 @@ fun OnlineGameplayScreen(
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = if (isTamil) "⚠️ விரைவில் ஆடுங்கள்! ${secondsLeft} வினாடிகளில் வெளியேற்றப்படுவீர்கள்!"
-                    else "⚠️ Play now! ${secondsLeft}s left before inactivity kick!",
-                    color = Color.White,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BoostIcons.Bolt(size = 14.dp)
+                    Text(
+                        text = if (isTamil) "விரைவில் ஆடுங்கள்! ${secondsLeft} வினாடிகளில் வெளியேற்றப்படுவீர்கள்!"
+                        else "Play now! ${secondsLeft}s left before inactivity kick!",
+                        color = Color.White,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -376,8 +402,24 @@ fun OnlineGameplayScreen(
                                 isMatchingGlow = isThisCardMatching,
                                 variantSeed = idx,
                                 customCardHeight = adaptiveCardHeight,
-                                onSwipeUpToPass = {
+                                onSwipeUpToPassWithOrigin = { startOriginInRoot, cardSize ->
                                     if (isMyTurn) {
+                                        val startLocal = startOriginInRoot - rootOriginInWindow
+                                        val targetLocal = (nextPlayerAvatarCenterInRoot
+                                            ?: (startOriginInRoot + Offset(-120f, -360f))) - rootOriginInWindow
+                                        val texRes = com.boost.classic.ui.components.paperSlipTextures[
+                                            ((c.actorName.hashCode() and 0x7FFFFFFF) + idx) %
+                                                com.boost.classic.ui.components.paperSlipTextures.size
+                                        ]
+                                        flyingPapers = flyingPapers + FlyingPaperState(
+                                            id = "${c.id}_${System.nanoTime()}",
+                                            startTopLeft = startLocal,
+                                            cardSize = cardSize,
+                                            targetCenter = targetLocal,
+                                            slipTextureRes = texRes,
+                                            variantSeed = idx,
+                                            actorName = c.actorName
+                                        )
                                         SoundEffects.playPassCard(context)
                                         viewModel.passCard(c.id)
                                     }
@@ -571,6 +613,18 @@ fun OnlineGameplayScreen(
                     )
                 }
             }
+        }
+    }
+
+    // Unclipped full-screen paper-fly overlay directly to next player's profile avatar
+    flyingPapers.forEach { flight ->
+        key(flight.id) {
+            FlyingPaperFlightOverlay(
+                flight = flight,
+                onFinished = {
+                    flyingPapers = flyingPapers.filterNot { it.id == flight.id }
+                }
+            )
         }
     }
     }
@@ -855,13 +909,19 @@ fun OnlineBoostAndStackingScreen(
                                 .border(1.5.dp, InkBrown, RoundedCornerShape(20.dp))
                                 .padding(horizontal = 14.dp, vertical = 4.dp)
                         ) {
-                            Text(
-                                text = if (isTamil) "👑 தொடர் சாம்பியன்" else "👑 SERIES CHAMPION",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Black,
-                                color = InkBrown,
-                                letterSpacing = 1.sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                BoostIcons.Crown(size = 14.dp)
+                                Text(
+                                    text = if (isTamil) "தொடர் சாம்பியன்" else "SERIES CHAMPION",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkBrown,
+                                    letterSpacing = 1.sp
+                                )
+                            }
                         }
                         Spacer(Modifier.height(12.dp))
                         Box(contentAlignment = Alignment.BottomEnd) {
@@ -876,15 +936,23 @@ fun OnlineBoostAndStackingScreen(
                                     .background(Color(0xFFFFF4D6))
                                     .border(4.dp, BrightGold, CircleShape)
                             )
-                            Text("🏆", fontSize = 26.sp)
+                            BoostIcons.Trophy(size = 26.dp)
                         }
                         Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = (if (seriesChampion.isBot) "🤖 " else "") + seriesChampion.displayName,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (seriesChampion.isBot) {
+                                BoostIcons.BotBadge(size = 20.dp)
+                            }
+                            Text(
+                                text = seriesChampion.displayName,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White
+                            )
+                        }
                         Spacer(Modifier.height(6.dp))
                         Box(
                             modifier = Modifier
@@ -922,12 +990,18 @@ fun OnlineBoostAndStackingScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Column(Modifier.fillMaxWidth()) {
-                    Text(
-                        text = if (isTamil) "🏆 மொத்த தொடர் புள்ளிகள் (${publicState.totalMatches} ஆட்டங்கள்)" else "🏆 Overall Standings (${publicState.totalMatches} Matches)",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 14.sp,
-                        color = InkBrown
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BoostIcons.Trophy(size = 16.dp)
+                        Text(
+                            text = if (isTamil) "மொத்த தொடர் புள்ளிகள் (${publicState.totalMatches} ஆட்டங்கள்)" else "Overall Standings (${publicState.totalMatches} Matches)",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp,
+                            color = InkBrown
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     sortedStandings.forEachIndexed { idx, p ->
                         val seatIdx = publicState.players.indexOfFirst { it.id == p.id }.coerceAtLeast(0)
@@ -936,12 +1010,6 @@ fun OnlineBoostAndStackingScreen(
                             isMe = p.id == myPlayerId,
                             myAvatarId = myAvatarId
                         )
-                        val medal = when (idx) {
-                            0 -> "🥇"
-                            1 -> "🥈"
-                            2 -> "🥉"
-                            else -> "🏅"
-                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -958,7 +1026,13 @@ fun OnlineBoostAndStackingScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = "$medal #${idx + 1}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = InkBrown)
+                                if (idx == 0) {
+                                    BoostIcons.Trophy(size = 15.dp)
+                                } else {
+                                    BoostIcons.Medal(size = 15.dp)
+                                }
+                                Spacer(Modifier.width(4.dp))
+                                Text(text = "#${idx + 1}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = InkBrown)
                                 Spacer(Modifier.width(8.dp))
                                 Image(
                                     painter = painterResource(id = avatarRes),
@@ -970,8 +1044,12 @@ fun OnlineBoostAndStackingScreen(
                                         .border(1.4.dp, InkBrown, CircleShape)
                                 )
                                 Spacer(Modifier.width(8.dp))
+                                if (p.isBot) {
+                                    BoostIcons.BotBadge(size = 14.dp)
+                                    Spacer(Modifier.width(4.dp))
+                                }
                                 Text(
-                                    text = (if (p.isBot) "🤖 " else "") + p.displayName,
+                                    text = p.displayName,
                                     fontSize = 13.sp,
                                     fontWeight = if (idx == 0) FontWeight.Black else FontWeight.Bold,
                                     color = InkBrown
@@ -1063,13 +1141,19 @@ fun OnlineBoostAndStackingScreen(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "🏆 BOOST!",
-                    color = BrightGold,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BoostIcons.Trophy(size = 30.dp)
+                    Text(
+                        text = "BOOST!",
+                        color = BrightGold,
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 2.sp
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
 
                 // Winner Profile Picture + Crown Badge
@@ -1086,10 +1170,7 @@ fun OnlineBoostAndStackingScreen(
                             .background(Color(0xFFFFF4D6))
                             .border(3.5.dp, BrightGold, CircleShape)
                     )
-                    Text(
-                        text = "👑",
-                        fontSize = 22.sp
-                    )
+                    BoostIcons.Crown(size = 24.dp)
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -1122,14 +1203,20 @@ fun OnlineBoostAndStackingScreen(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.matchParentSize()
                         )
-                        Text(
-                            text = "🃏 $collectedCardName",
-                            fontFamily = PaperSlipFont,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Black,
-                            color = InkBrown,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp)
-                        )
+                        ) {
+                            BoostIcons.Cards(size = 18.dp)
+                            Text(
+                                text = collectedCardName,
+                                fontFamily = PaperSlipFont,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkBrown
+                            )
+                        }
                     }
                 }
             }
@@ -1161,14 +1248,14 @@ fun OnlineBoostAndStackingScreen(
             }
             val pressureText = when {
                 spotsLeft == 1 && stackedCount > 0 ->
-                    if (isTamil) "🔥 கடைசி இடம்! இப்போதே தட்டுங்க (+100 pts தவிர்க்க)!"
-                    else "🔥 LAST SPOT LEFT! Tap now or get +100 pts!"
+                    if (isTamil) "கடைசி இடம்! இப்போதே தட்டுங்க (+100 pts தவிர்க்க)!"
+                    else "LAST SPOT LEFT! Tap now or get +100 pts!"
                 stackedCount > 0 ->
-                    if (isTamil) "⚡ $stackedCount/${publicState.totalPlayers} கை வச்சாச்சு • $spotsLeft இடம் மிச்சம்!"
-                    else "⚡ $stackedCount/${publicState.totalPlayers} stacked • $spotsLeft spots left!"
+                    if (isTamil) "$stackedCount/${publicState.totalPlayers} கை வச்சாச்சு • $spotsLeft இடம் மிச்சம்!"
+                    else "$stackedCount/${publicState.totalPlayers} stacked • $spotsLeft spots left!"
                 else ->
-                    if (isTamil) "⚡ முதல்ல கை வச்சு 0 pts பெறுங்க!"
-                    else "⚡ First to stack scores 0 pts!"
+                    if (isTamil) "முதல்ல கை வச்சு 0 pts பெறுங்க!"
+                    else "First to stack scores 0 pts!"
             }
 
             Box(
@@ -1212,9 +1299,8 @@ fun OnlineBoostAndStackingScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = "✋",
-                        fontSize = 52.sp,
+                    BoostIcons.HandSlap(
+                        size = 54.dp,
                         modifier = Modifier.graphicsLayer { rotationZ = handShakeDeg }
                     )
                     Text(
@@ -1257,12 +1343,18 @@ fun OnlineBoostAndStackingScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Column(Modifier.fillMaxWidth()) {
-                Text(
-                    text = "✋ " + BoostStrings.handStackedOrderTitle(isTamil),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 15.sp,
-                    color = InkBrown
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BoostIcons.HandSlap(size = 16.dp)
+                    Text(
+                        text = BoostStrings.handStackedOrderTitle(isTamil),
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp,
+                        color = InkBrown
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
 
                 publicState.handStackOrder.forEachIndexed { idx, pId ->
@@ -1275,10 +1367,10 @@ fun OnlineBoostAndStackingScreen(
                     )
                     val pts = com.boost.classic.core.engine.TournamentState.calculatePointsForRank(idx + 1, publicState.players.size)
                     val medal = when (idx) {
-                        0 -> "🥇 1st"
-                        1 -> "🥈 2nd"
-                        2 -> "🥉 3rd"
-                        else -> "🏅 ${idx + 1}th"
+                        0 -> "1st"
+                        1 -> "2nd"
+                        2 -> "3rd"
+                        else -> "${idx + 1}th"
                     }
 
                     Row(
@@ -1337,11 +1429,17 @@ fun OnlineBoostAndStackingScreen(
                     height = 54.dp,
                     paperSeed = 503
                 ) {
-                    Text(
-                        text = if (isTamil) "🏆 இறுதி தரவரிசையைக் காட்டு" else "🏆 Show Final Rank",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 16.sp
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BoostIcons.Trophy(size = 18.dp)
+                        Text(
+                            text = if (isTamil) "இறுதி தரவரிசையைக் காட்டு" else "Show Final Rank",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 16.sp
+                        )
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
             } else {
@@ -1350,7 +1448,7 @@ fun OnlineBoostAndStackingScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
                 ) {
                     Text(
-                        text = if (isTamil) "⏳ ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} முடிந்தது — மொத்த புள்ளிகள் ஆட்டம் ${publicState.totalMatches} முடிந்தவுடன் காட்டப்படும்!" else "⏳ Match ${publicState.matchNumber}/${publicState.totalMatches} Complete — Overall total scores will be revealed after Match ${publicState.totalMatches}!",
+                        text = if (isTamil) "ஆட்டம் ${publicState.matchNumber}/${publicState.totalMatches} முடிந்தது — மொத்த புள்ளிகள் ஆட்டம் ${publicState.totalMatches} முடிந்தவுடன் காட்டப்படும்!" else "Match ${publicState.matchNumber}/${publicState.totalMatches} Complete — Overall total scores will be revealed after Match ${publicState.totalMatches}!",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = WarmBrown,
@@ -1429,5 +1527,132 @@ fun OnlineBoostAndStackingScreen(
             }
         }
     }
+    }
+}
+
+private data class FlyingPaperState(
+    val id: String,
+    val startTopLeft: Offset,
+    val cardSize: IntSize,
+    val targetCenter: Offset,
+    val slipTextureRes: Int,
+    val variantSeed: Int,
+    val actorName: String
+)
+
+@Composable
+private fun FlyingPaperFlightOverlay(
+    flight: FlyingPaperState,
+    onFinished: () -> Unit
+) {
+    val localDensity = LocalDensity.current
+    val progress = remember(flight.id) { Animatable(0f) }
+
+    LaunchedEffect(flight.id) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = 420,
+                easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+            )
+        )
+        onFinished()
+    }
+
+    val t = progress.value
+    val startCenter = Offset(
+        x = flight.startTopLeft.x + flight.cardSize.width / 2f,
+        y = flight.startTopLeft.y + flight.cardSize.height / 2f
+    )
+    val endCenter = flight.targetCenter
+    val arcLiftPx = with(localDensity) { 64.dp.toPx() }
+    val arcSwingPx = with(localDensity) { 42.dp.toPx() }
+    val controlPoint = Offset(
+        x = ((startCenter.x + endCenter.x) * 0.5f) + arcSwingPx,
+        y = minOf(startCenter.y, endCenter.y) - arcLiftPx
+    )
+
+    fun bezierAt(u: Float): Offset {
+        val inv = 1f - u
+        return Offset(
+            x = (inv * inv * startCenter.x) + (2f * inv * u * controlPoint.x) + (u * u * endCenter.x),
+            y = (inv * inv * startCenter.y) + (2f * inv * u * controlPoint.y) + (u * u * endCenter.y)
+        )
+    }
+
+    val curCenter = bezierAt(t)
+    val cardW = flight.cardSize.width.coerceAtLeast(1)
+    val cardH = flight.cardSize.height.coerceAtLeast(1)
+    val cardWDp = with(localDensity) { cardW.toDp() }
+    val cardHDp = with(localDensity) { cardH.toDp() }
+    val slipShape = remember(flight.id) {
+        com.boost.classic.ui.components.organicPaperShape(
+            seed = (flight.actorName.hashCode() * 31) + flight.variantSeed,
+            roughnessFraction = 0.042f
+        )
+    }
+    val midArcLift = sin(t * PI).toFloat()
+    val paperScale = (1f - (0.72f * t)) + (0.08f * midArcLift)
+    val paperAlpha = if (t < 0.85f) 1f else ((1f - t) / 0.15f).coerceIn(0f, 1f)
+
+    // Motion trail dots along the Bezier curve + golden landing ring on target avatar
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(99f)
+    ) {
+        listOf(0.06f, 0.12f, 0.18f).forEachIndexed { idx, lag ->
+            val trailT = (t - lag).coerceIn(0f, 1f)
+            if (trailT > 0.02f && t < 0.92f) {
+                val pt = bezierAt(trailT)
+                val trailAlpha = (0.45f - idx * 0.12f) * (1f - t)
+                drawCircle(
+                    color = BrightGold.copy(alpha = trailAlpha.coerceIn(0f, 1f)),
+                    radius = (10f - idx * 2.5f).dp.toPx(),
+                    center = pt
+                )
+            }
+        }
+        if (t > 0.72f) {
+            val landT = ((t - 0.72f) / 0.28f).coerceIn(0f, 1f)
+            drawCircle(
+                color = BrightGold.copy(alpha = (1f - landT) * 0.9f),
+                radius = (16.dp.toPx() + (22.dp.toPx() * landT)),
+                center = endCenter,
+                style = Stroke(width = 3.dp.toPx())
+            )
+        }
+    }
+
+    // The flying folded paper slip itself
+    Box(
+        modifier = Modifier
+            .zIndex(100f)
+            .offset {
+                IntOffset(
+                    x = (curCenter.x - cardW / 2f).roundToInt(),
+                    y = (curCenter.y - cardH / 2f).roundToInt()
+                )
+            }
+            .size(width = cardWDp, height = cardHDp)
+            .graphicsLayer {
+                scaleX = paperScale
+                scaleY = paperScale
+                rotationY = 180f * t
+                rotationX = 28f * midArcLift
+                rotationZ = -22f * t
+                cameraDistance = 14f * density
+                alpha = paperAlpha
+            }
+            .shadow((6f + 14f * midArcLift).dp, slipShape)
+            .clip(slipShape)
+            .border(2.dp, BrightGold, slipShape)
+    ) {
+        Image(
+            painter = painterResource(id = flight.slipTextureRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
     }
 }

@@ -353,6 +353,11 @@ fun MainAppNavHost(
                 MainMenuScreen(
                     isTamil = isTamil,
                     openPublicRoomsCount = publicRooms.size,
+                    onQuickMatch = {
+                        val name = com.boost.classic.ui.components.PlayerStatsPrefs.getDisplayName(context)
+                        onlineViewModel.quickMatch(name)
+                        currentRoute = ScreenRoute.ONLINE_LOBBY
+                    },
                     onPlayOnline = { currentRoute = ScreenRoute.ONLINE_LOBBY },
                     onPublicRooms = { currentRoute = ScreenRoute.PUBLIC_ROOMS },
                     onProfile = { currentRoute = ScreenRoute.PROFILE },
@@ -471,16 +476,22 @@ fun MainAppNavHost(
                 containerColor = LightCream,
                 shape = RoundedCornerShape(22.dp),
                 title = {
-                    Text(
-                        text = if (isTamil) {
-                            "🚀 புதிய பதிப்பு தயார்! (v${update.latestVersionName})"
-                        } else {
-                            "🚀 New Update Available! (v${update.latestVersionName})"
-                        },
-                        fontWeight = FontWeight.Black,
-                        fontSize = 18.sp,
-                        color = InkBrown
-                    )
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.boost.classic.ui.components.BoostIcons.Refresh(size = 20.dp)
+                        Text(
+                            text = if (isTamil) {
+                                "புதிய பதிப்பு தயார்! (v${update.latestVersionName})"
+                            } else {
+                                "New Update Available! (v${update.latestVersionName})"
+                            },
+                            fontWeight = FontWeight.Black,
+                            fontSize = 18.sp,
+                            color = InkBrown
+                        )
+                    }
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

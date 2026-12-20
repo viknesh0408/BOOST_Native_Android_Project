@@ -11,6 +11,9 @@ public class PublicRoomStateDto {
     private String roomCode;
     private String roomName;
     private String hostPlayerId;
+    private boolean isQuickMatch;
+    private int targetPlayers;
+    private int quickMatchSecondsRemaining;
     private RoomStatus status;
     private int matchNumber;
     private int totalMatches;
@@ -66,6 +69,15 @@ public class PublicRoomStateDto {
         dto.roomCode = room.getRoomCode();
         dto.roomName = room.getRoomName();
         dto.hostPlayerId = room.getHostPlayerId();
+        dto.isQuickMatch = room.isQuickMatch();
+        dto.targetPlayers = room.getTargetPlayers();
+        if (room.isQuickMatch() && room.getQuickMatchDeadlineAt() > 0L
+                && (room.getStatus() == RoomStatus.WAITING || room.getStatus() == RoomStatus.READY)) {
+            long remMs = Math.max(0L, room.getQuickMatchDeadlineAt() - System.currentTimeMillis());
+            dto.quickMatchSecondsRemaining = (int) Math.ceil(remMs / 1000.0);
+        } else {
+            dto.quickMatchSecondsRemaining = 0;
+        }
         dto.status = room.getStatus();
         dto.matchNumber = room.getMatchNumber();
         dto.totalMatches = room.getTotalMatches();
@@ -97,6 +109,10 @@ public class PublicRoomStateDto {
         return dto;
     }
 
+    @JsonProperty("isQuickMatch")
+    public boolean isQuickMatch() { return isQuickMatch; }
+    public int getTargetPlayers() { return targetPlayers; }
+    public int getQuickMatchSecondsRemaining() { return quickMatchSecondsRemaining; }
     public String getRoomCode() { return roomCode; }
     public String getRoomName() { return roomName; }
     public String getHostPlayerId() { return hostPlayerId; }

@@ -82,6 +82,17 @@ class BoostApiClient(
             executeRequest(request, CreateRoomResponse::class.java)
         }
 
+    suspend fun quickMatch(displayName: String, clientId: String? = null): Result<JoinRoomResponse> =
+        withContext(Dispatchers.IO) {
+            val reqBody = gson.toJson(JoinRoomRequest("", displayName, clientId)).toRequestBody(jsonMedia)
+            val request = Request.Builder()
+                .url("$baseUrl/api/rooms/quick-match")
+                .post(reqBody)
+                .build()
+
+            executeRequest(request, JoinRoomResponse::class.java)
+        }
+
     suspend fun joinRoom(roomCode: String, displayName: String, clientId: String? = null): Result<JoinRoomResponse> =
         withContext(Dispatchers.IO) {
             val reqBody = gson.toJson(JoinRoomRequest(roomCode, displayName, clientId)).toRequestBody(jsonMedia)

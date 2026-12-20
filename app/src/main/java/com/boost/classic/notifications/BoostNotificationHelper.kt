@@ -227,7 +227,7 @@ object BoostNotificationScheduler {
             "ic_stat_boost",
             "drawable",
             context.packageName
-        ).takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
+        ).takeIf { it != 0 } ?: com.boost.classic.R.drawable.ic_stat_boost
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(smallIconRes)

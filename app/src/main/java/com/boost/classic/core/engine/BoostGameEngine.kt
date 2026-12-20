@@ -165,9 +165,9 @@ class BoostGameEngine(
 
         val statusMsg = when {
             cardToPass != null && passBoostToken ->
-                "${passingPlayer.name} passed a card and the ☕ BOOST token to ${receivingPlayer.name}."
+                "${passingPlayer.name} passed a card and the BOOST token to ${receivingPlayer.name}."
             passBoostToken ->
-                "${passingPlayer.name} passed the ☕ BOOST token to ${receivingPlayer.name}."
+                "${passingPlayer.name} passed the BOOST token to ${receivingPlayer.name}."
             else ->
                 "${passingPlayer.name} passed a secret card to ${receivingPlayer.name}."
         }

@@ -1,6 +1,8 @@
 package com.boost.classic.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -101,6 +103,19 @@ val BoostTypography = Typography(
     labelLarge = defaultTypography.labelLarge.copy(fontFamily = BoostDisplayFont),
     labelMedium = defaultTypography.labelMedium.copy(fontFamily = BoostBodyFont),
     labelSmall = defaultTypography.labelSmall.copy(fontFamily = BoostBodyFont)
+)
+
+@Composable
+fun boostTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Color(0xFFFFF5DC),
+    unfocusedContainerColor = Color(0xFFFBEEC8),
+    focusedBorderColor = InkBrown,
+    unfocusedBorderColor = PaperBorder,
+    focusedTextColor = InkBrown,
+    unfocusedTextColor = InkBrown,
+    cursorColor = WarmBrown,
+    focusedPlaceholderColor = WarmBrown.copy(alpha = 0.50f),
+    unfocusedPlaceholderColor = WarmBrown.copy(alpha = 0.50f)
 )
 
 @Composable

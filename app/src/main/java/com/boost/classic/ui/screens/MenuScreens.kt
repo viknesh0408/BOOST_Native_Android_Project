@@ -16,8 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -200,6 +198,7 @@ fun SplashScreen(
 fun MainMenuScreen(
     isTamil: Boolean,
     openPublicRoomsCount: Int = 0,
+    onQuickMatch: () -> Unit = {},
     onPlayOnline: () -> Unit,
     onPublicRooms: () -> Unit,
     onProfile: () -> Unit,
@@ -332,7 +331,7 @@ fun MainMenuScreen(
                     modifier = Modifier.graphicsLayer { translationY = slipBob1.dp.toPx() }
                 )
                 ClassicMiniSlip(
-                    label = "☕",
+                    label = "BOOST_TOKEN",
                     rotationDeg = 0f,
                     isHighlighted = true,
                     modifier = Modifier.graphicsLayer { translationY = slipBob2.dp.toPx() }
@@ -403,10 +402,18 @@ fun MainMenuScreen(
         // ── Primary Classic Mode Cards ───────────────────────────────────────
         val menuItems = listOf(
             MenuItemData(
+                title    = if (isTamil) "விரைவு ஆட்டம் (5 வீரர்கள்)" else "Quick Match (5 Players)",
+                subtitle = if (isTamil) "உடனே 5 வீரர்களுடன் இணையுங்கள்" else "Auto-match 5 players or fill with bots",
+                icon     = "QUICK_MATCH",
+                badge    = if (isTamil) "விரைவு" else "5P",
+                badgeColor = AccentOrange,
+                onClick  = onQuickMatch
+            ),
+            MenuItemData(
                 title    = BoostStrings.playOnline(isTamil),
                 subtitle = if (isTamil) "அறை உருவாக்கவும் அல்லது குறியீட்டால் இணையவும்" else "Create a room or join by code",
                 icon     = "ONLINE",
-                badge    = if (isTamil) "ஆன்லைன்" else "ONLINE",
+                badge    = if (isTamil) "மல்டிபிளேயர்" else "MULTIPLAYER",
                 badgeColor = Color(0xFF1565C0),
                 onClick  = onPlayOnline
             ),
@@ -456,7 +463,7 @@ fun MainMenuScreen(
 
 @Composable
 private fun StatMiniItem(
-    icon: String,
+    icon: @Composable () -> Unit,
     label: String,
     value: String,
     modifier: Modifier = Modifier
@@ -469,8 +476,8 @@ private fun StatMiniItem(
             .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = icon, fontSize = 13.sp)
-        Spacer(Modifier.height(2.dp))
+        icon()
+        Spacer(Modifier.height(3.dp))
         Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.Black, color = InkBrown)
         Text(
             text = label,
@@ -520,15 +527,19 @@ private fun ClassicMiniSlip(
             },
             label = "slipNameRoll"
         ) { targetLabel ->
-            Text(
-                text = targetLabel,
-                fontSize = if (isHighlighted) 15.sp else 11.sp,
-                fontWeight = FontWeight.Black,
-                color = InkBrown,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false
-            )
+            if (isHighlighted && targetLabel == "BOOST_TOKEN") {
+                BoostIcons.CupToken(size = 18.dp)
+            } else {
+                Text(
+                    text = targetLabel,
+                    fontSize = if (isHighlighted) 15.sp else 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = InkBrown,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
 }
@@ -593,6 +604,7 @@ fun MenuCardButton(
                 contentAlignment = Alignment.Center
             ) {
                 when (item.icon) {
+                    "QUICK_MATCH" -> BoostIcons.Bolt(size = 28.dp)
                     "ONLINE" -> BoostIcons.Globe(size = 28.dp)
                     "PUBLIC" -> BoostIcons.Cards(size = 28.dp)
                     else -> BoostIcons.CupToken(size = 28.dp)
@@ -714,7 +726,7 @@ fun HowToPlayScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
-                Text("ℹ️", fontSize = 20.sp)
+                BoostIcons.Info(size = 20.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text       = BoostStrings.rulesIntro(isTamil),
@@ -841,7 +853,7 @@ fun SettingsScreen(
         ) {
             Column(Modifier.fillMaxWidth()) {
                 SettingsRow(
-                    icon     = "🌐",
+                    icon     = { BoostIcons.Globe(size = 20.dp) },
                     title    = if (isTamil) "மொழி / Language" else "Language",
                     subtitle = if (isTamil) "தற்போது: தமிழ்" else "Current: English"
                 ) {
@@ -860,7 +872,7 @@ fun SettingsScreen(
                 )
 
                 SettingsRow(
-                    icon     = "🔊",
+                    icon     = { BoostIcons.Speaker(isOn = true, size = 20.dp) },
                     title    = if (isTamil) "ஒலி விளைவுகள்" else "Sound Effects",
                     subtitle = if (isTamil) "BOOST கூவல் & சீட்டு சத்தம்" else "Card pass & BOOST shout sounds"
                 ) {
@@ -880,7 +892,7 @@ fun SettingsScreen(
                 )
 
                 SettingsRow(
-                    icon     = "📳",
+                    icon     = { BoostIcons.VibratePhone(size = 20.dp) },
                     title    = if (isTamil) "அதிர்வு (Haptics)" else "Haptic Feedback",
                     subtitle = if (isTamil) "முறை & BOOST கூவல் அதிர்வு" else "Vibration on turns, stacking & BOOST!"
                 ) {
@@ -900,7 +912,7 @@ fun SettingsScreen(
                 )
 
                 SettingsRow(
-                    icon     = "📖",
+                    icon     = { BoostIcons.Book(size = 20.dp) },
                     title    = BoostStrings.howToPlay(isTamil),
                     subtitle = if (isTamil) "விதிகள், டோக்கன் & மதிப்பெண் முறை" else "Rules, token lock & scoring"
                 ) {
@@ -924,7 +936,7 @@ fun SettingsScreen(
                 )
 
                 SettingsRow(
-                    icon     = "🔒",
+                    icon     = { BoostIcons.Lock(isLocked = true, size = 20.dp) },
                     title    = if (isTamil) "தனியுரிமைக் கொள்கை" else "Privacy Policy",
                     subtitle = if (isTamil) "தரவு & அனுமதிகள் விவரம்" else "How we handle data & permissions"
                 ) {
@@ -956,7 +968,7 @@ fun SettingsScreen(
                 )
 
                     SettingsRow(
-                        icon     = "🔄",
+                        icon     = { BoostIcons.Refresh(size = 20.dp) },
                         title    = if (isTamil) "புதிய பதிப்பைச் சரிபார்" else "Check for Updates",
                         subtitle = updateCheckStatus ?: (if (isTamil) "தற்போதைய பதிப்பு: v$currentVer" else "Current version: v$currentVer")
                     ) {
@@ -1026,11 +1038,11 @@ fun SettingsScreen(
                                 .border(1.5.dp, InkBrown, RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = "📸", fontSize = 18.sp)
+                            BoostIcons.Camera(size = 20.dp)
                         }
                         Column {
                             Text(
-                                text = if (isTamil) "🎨 உருவாக்குநர் • இன்ஸ்டாகிராம்" else "🎨 CREATOR • INSTAGRAM",
+                                text = if (isTamil) "உருவாக்குநர் • இன்ஸ்டாகிராம்" else "CREATOR • INSTAGRAM",
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.7.sp,
@@ -1070,7 +1082,7 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsRow(
-    icon: String,
+    icon: @Composable () -> Unit,
     title: String,
     subtitle: String,
     control: @Composable () -> Unit
@@ -1094,7 +1106,7 @@ private fun SettingsRow(
                     .border(1.5.dp, InkBrown.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(icon, fontSize = 18.sp)
+                icon()
             }
             Spacer(Modifier.width(12.dp))
             Column {
@@ -1208,12 +1220,18 @@ fun ProfileScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = if (isTamil) "👤 உங்கள் பெயர்" else "👤 Display Name",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
-                    color = InkBrown
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BoostIcons.Person(size = 16.dp)
+                    Text(
+                        text = if (isTamil) "உங்கள் பெயர்" else "Display Name",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        color = InkBrown
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1231,12 +1249,7 @@ fun ProfileScreen(
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                            focusedBorderColor = InkBrown,
-                            unfocusedBorderColor = PaperBorder
-                        )
+                        colors = boostTextFieldColors()
                     )
                     CartoonButton(
                         onClick = {
@@ -1297,12 +1310,18 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = if (isTamil) "🎭 அவதாரம் தேர்வு" else "🎭 Choose Avatar",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 14.sp,
-                        color = InkBrown
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BoostIcons.ReactionFace(size = 16.dp)
+                        Text(
+                            text = if (isTamil) "அவதாரம் தேர்வு" else "Choose Avatar",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp,
+                            color = InkBrown
+                        )
+                    }
                     val currentOpt = BoostAvatars.all.find { it.id == selectedAvatarId }
                     if (currentOpt != null) {
                         Box(
@@ -1368,7 +1387,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .width(76.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSelected) BrightGold.copy(alpha = 0.45f) else Color.White)
+                                .background(if (isSelected) BrightGold.copy(alpha = 0.45f) else PaperLight)
                                 .border(
                                     width = if (isSelected) 2.5.dp else 1.4.dp,
                                     color = if (isSelected) InkBrown else PaperBorder,
@@ -1427,12 +1446,18 @@ fun ProfileScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = if (isTamil) "🎙️ BOOST கூவல் குரல்" else "🎙️ Boost Shout Voice",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
-                    color = InkBrown
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BoostIcons.Mic(isOn = true, size = 16.dp)
+                    Text(
+                        text = if (isTamil) "BOOST கூவல் குரல்" else "Boost Shout Voice",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        color = InkBrown
+                    )
+                }
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = if (isTamil) "கேட்க மற்றும் தேர்ந்தெடுக்க தட்டவும்" else "Tap a voice to preview & select",
@@ -1450,7 +1475,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) BrightGold else Color.White)
+                                .background(if (isSelected) BrightGold else PaperLight)
                                 .border(
                                     width = if (isSelected) 2.2.dp else 1.2.dp,
                                     color = if (isSelected) InkBrown else PaperBorder,
@@ -1495,12 +1520,18 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = if (isTamil) "🏆 உங்கள் சாதனைகள்" else "🏆 Career Statistics",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 15.sp,
-                        color = InkBrown
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BoostIcons.Trophy(size = 16.dp)
+                        Text(
+                            text = if (isTamil) "உங்கள் சாதனைகள்" else "Career Statistics",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp,
+                            color = InkBrown
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1536,9 +1567,9 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            StatMiniItem(icon = "🎮", label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}", modifier = Modifier.weight(1f))
-                            StatMiniItem(icon = "🥇", label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}", modifier = Modifier.weight(1f))
-                            StatMiniItem(icon = "📈", label = if (isTamil) "வெற்றி %" else "Win Rate", value = "$winRatePct%", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.Cards(size = 15.dp) }, label = if (isTamil) "ஆட்டங்கள்" else "Matches", value = "${stats.matchesPlayed}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.Trophy(size = 15.dp) }, label = if (isTamil) "வெற்றிகள்" else "Wins", value = "${stats.boostWins}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.Medal(size = 15.dp) }, label = if (isTamil) "வெற்றி %" else "Win Rate", value = "$winRatePct%", modifier = Modifier.weight(1f))
                         }
 
                         Spacer(Modifier.height(8.dp))
@@ -1547,9 +1578,9 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            StatMiniItem(icon = "⭐", label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}", modifier = Modifier.weight(1f))
-                            StatMiniItem(icon = "⚡", label = if (isTamil) "தற்போது" else "Streak", value = "${stats.currentStreak}", modifier = Modifier.weight(1f))
-                            StatMiniItem(icon = "🔥", label = if (isTamil) "சிறந்தது" else "Best Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.Star(size = 15.dp) }, label = if (isTamil) "புள்ளிகள்" else "Points", value = "${stats.totalPoints}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.Bolt(size = 15.dp) }, label = if (isTamil) "தற்போது" else "Streak", value = "${stats.currentStreak}", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.Crown(size = 15.dp) }, label = if (isTamil) "சிறந்தது" else "Best Streak", value = "${stats.bestStreak}", modifier = Modifier.weight(1f))
                         }
 
                         Spacer(Modifier.height(8.dp))
@@ -1558,8 +1589,8 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            StatMiniItem(icon = "📅", label = if (isTamil) "தினசரி" else "Daily Streak", value = "${stats.dailyPlayStreak}d", modifier = Modifier.weight(1f))
-                            StatMiniItem(icon = "🌟", label = if (isTamil) "சிறந்த நாள்" else "Best Daily", value = "${stats.bestDailyPlayStreak}d", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.CupToken(size = 15.dp) }, label = if (isTamil) "தினசரி" else "Daily Streak", value = "${stats.dailyPlayStreak}d", modifier = Modifier.weight(1f))
+                            StatMiniItem(icon = { BoostIcons.Star(size = 15.dp) }, label = if (isTamil) "சிறந்த நாள்" else "Best Daily", value = "${stats.bestDailyPlayStreak}d", modifier = Modifier.weight(1f))
                         }
 
                         if (stats.matchesPlayed > 0) {
@@ -1607,12 +1638,18 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = if (isTamil) "🏅 சாதனை பேட்ஜ்கள்" else "🏅 Badges & Achievements",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 15.sp,
-                        color = InkBrown
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BoostIcons.Medal(size = 16.dp)
+                        Text(
+                            text = if (isTamil) "சாதனை பேட்ஜ்கள்" else "Badges & Achievements",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp,
+                            color = InkBrown
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1662,10 +1699,11 @@ fun ProfileScreen(
                                             .padding(10.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
-                                        Text(
-                                            text = if (badge.unlocked) badge.icon else "🔒",
-                                            fontSize = 22.sp
-                                        )
+                                        if (badge.unlocked) {
+                                            BoostIcons.Medal(size = 24.dp)
+                                        } else {
+                                            BoostIcons.Lock(size = 22.dp, isLocked = true)
+                                        }
                                         Spacer(Modifier.height(4.dp))
                                         Text(
                                             text = if (isTamil) badge.titleTa else badge.titleEn,
@@ -1707,11 +1745,17 @@ fun ProfileScreen(
                             height = 44.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = if (isTamil) "🎮 Play Games சாதனைகள்" else "🎮 Play Games Achievements",
-                                fontWeight = FontWeight.Black,
-                                fontSize = 13.sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                BoostIcons.Trophy(size = 16.dp)
+                                Text(
+                                    text = if (isTamil) "Play Games சாதனைகள்" else "Play Games Achievements",
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 13.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -1741,7 +1785,7 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(text = "📜", fontSize = 20.sp)
+                    BoostIcons.Book(size = 20.dp)
                     Text(
                         text = if (isTamil) "ஆட்ட வரலாறு" else "Match History",
                         fontWeight = FontWeight.Black,
@@ -1874,13 +1918,13 @@ fun MatchHistoryScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatMiniItem(
-                        icon = "🌐",
+                        icon = { BoostIcons.Globe(size = 15.dp) },
                         label = if (isTamil) "ஆன்லைன்" else "Online",
                         value = "${onlineWins}W/${onlineMatches.size}",
                         modifier = Modifier.weight(1f)
                     )
                     StatMiniItem(
-                        icon = "📊",
+                        icon = { BoostIcons.Medal(size = 15.dp) },
                         label = if (isTamil) "சராசரி" else "Avg Rank",
                         value = "#${String.format(java.util.Locale.US, "%.1f", avgRank)}",
                         modifier = Modifier.weight(1f)
@@ -1956,16 +2000,10 @@ private fun MatchHistoryRow(
         java.text.SimpleDateFormat("MMM dd, hh:mm a", java.util.Locale.getDefault())
             .format(java.util.Date(entry.timestampMillis))
     }
-    val medal = when (entry.myRank) {
-        1 -> "🥇"
-        2 -> "🥈"
-        3 -> "🥉"
-        else -> "🏅"
-    }
     val modeLabel = if (entry.mode == "ONLINE") {
-        if (isTamil) "🌐 ஆன்லைன்" else "🌐 Online"
+        if (isTamil) "ஆன்லைன்" else "Online"
     } else {
-        if (isTamil) "📱 உள்ளூர்" else "📱 Local"
+        if (isTamil) "உள்ளூர்" else "Local"
     }
 
     com.boost.classic.ui.components.SettingsParchmentCard(
@@ -2035,7 +2073,11 @@ private fun MatchHistoryRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Text(text = medal, fontSize = 22.sp)
+                if (entry.myRank == 1) {
+                    BoostIcons.Trophy(size = 22.dp)
+                } else {
+                    BoostIcons.Medal(size = 22.dp)
+                }
                 Column {
                     Text(
                         text = if (entry.mode == "LOCAL") {
@@ -2087,23 +2129,27 @@ private fun MatchHistoryRow(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 safeRankings.forEach { p ->
                     val pName = (p.name as String?).orEmpty().ifBlank { "Player" }
-                    val pMedal = when (p.rank) {
-                        1 -> "🥇"
-                        2 -> "🥈"
-                        3 -> "🥉"
-                        else -> "🏅"
-                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "$pMedal #${p.rank} $pName",
-                            fontSize = 12.sp,
-                            fontWeight = if (p.rank == 1) FontWeight.Bold else FontWeight.Medium,
-                            color = InkBrown
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            if (p.rank == 1) {
+                                BoostIcons.Trophy(size = 13.dp)
+                            } else {
+                                BoostIcons.Medal(size = 13.dp)
+                            }
+                            Text(
+                                text = "#${p.rank} $pName",
+                                fontSize = 12.sp,
+                                fontWeight = if (p.rank == 1) FontWeight.Bold else FontWeight.Medium,
+                                color = InkBrown
+                            )
+                        }
                         Text(
                             text = "${p.points} pts",
                             fontSize = 11.sp,
@@ -2197,19 +2243,19 @@ fun FirstLaunchOnboardingDialog(
     var step by remember { mutableIntStateOf(0) }
     val steps = listOf(
         Triple(
-            "🃏",
+            "CARDS",
             if (isTamil) "1. சீட்டை பாஸ் பண்ணுங்க" else "1. Pass 1 Slip Clockwise",
             if (isTamil) "ஒவ்வொரு சுற்றிலும் உங்கள் கையிலிருந்து ஒரு சீட்டை வலது பக்கம் உள்ளவருக்கு அனுப்புங்கள்."
             else "On your turn, pick one folded paper slip and pass it clockwise to the next player."
         ),
         Triple(
-            "☕",
+            "CUP",
             if (isTamil) "2. மூணு ஒரே பெயர் + BOOST!" else "2. Match 3 & Shout BOOST!",
             if (isTamil) "சுற்று 2 முதல், ஒரே நடிகர் பெயர் 3 சீட்டுகள் கிடைத்தவுடன் உங்கள் முறையில் BOOST கூவுங்கள்!"
             else "From Round 2 onward, collect 3 matching slips and tap SHOUT BOOST! on your turn."
         ),
         Triple(
-            "✋",
+            "HAND",
             if (isTamil) "3. வேகமான கைக்கே வெற்றி!" else "3. Fastest Hand Stack Wins!",
             if (isTamil) "யாராவது BOOST கூவியவுடன் உடனே கை வையுங்கள்! முதல் இடத்திற்கு அதிக புள்ளிகள்."
             else "When someone shouts BOOST, stack your hand fast! First to stack scores the most points."
@@ -2225,7 +2271,11 @@ fun FirstLaunchOnboardingDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = icon, fontSize = 42.sp)
+                when (icon) {
+                    "CARDS" -> BoostIcons.Cards(size = 42.dp)
+                    "CUP" -> BoostIcons.CupToken(size = 42.dp)
+                    else -> BoostIcons.HandSlap(size = 42.dp)
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = title,

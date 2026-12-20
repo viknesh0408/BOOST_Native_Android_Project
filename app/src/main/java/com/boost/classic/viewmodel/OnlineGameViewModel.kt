@@ -271,6 +271,37 @@ class OnlineGameViewModel(
         }
     }
 
+    fun quickMatch(displayName: String) {
+        if (_isLoading.value) return
+        if (_roomCode.value != null) {
+            leaveRoom()
+        }
+
+        viewModelScope.launch {
+            _errorMessage.value = null
+            _isLoading.value = true
+            _connectionStatus.value = "Finding 5 players, please wait..."
+            var result = apiClient.quickMatch(displayName, clientId)
+            if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
+                kotlinx.coroutines.delay(2500L)
+                result = apiClient.quickMatch(displayName, clientId)
+            }
+            _isLoading.value = false
+            result.onSuccess { resp ->
+                _roomCode.value = resp.roomCode
+                _sessionToken.value = resp.sessionToken
+                _myPlayerId.value = resp.playerId
+                _isHost.value = resp.seatPosition == 0
+
+                connectWebSocket(resp.roomCode)
+                fetchRoomStatus(resp.roomCode)
+            }.onFailure { err ->
+                _errorMessage.value = friendlyErrorMessage(err)
+                _connectionStatus.value = "Please wait..."
+            }
+        }
+    }
+
     fun joinRoom(code: String, displayName: String) {
         val normalizedCode = code.trim().uppercase()
         if (normalizedCode.isBlank()) return

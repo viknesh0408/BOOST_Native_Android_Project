@@ -23,6 +23,8 @@ public class RoomManagerService {
 
     public static final long INACTIVITY_TIMEOUT_MS = 60_000L;
     public static final long ROOM_EXPIRY_MS = 10 * 60_000L;
+    public static final int QUICK_MATCH_TARGET_PLAYERS = 5;
+    public static final long QUICK_MATCH_WAIT_MS = 15_000L;
 
     private final AuthoritativeGameEngine gameEngine;
     private final SimpMessagingTemplate messagingTemplate;
@@ -94,6 +96,113 @@ public class RoomManagerService {
         sessions.put(sessionToken, new PlayerSessionInfo(roomCode, hostId, sessionToken));
 
         return room;
+    }
+
+    public synchronized Player joinQuickMatch(String displayName, String clientId) {
+        String safeName = (displayName == null || displayName.isBlank()) ? "Player" : displayName.trim();
+        // 1. Check if this client is already in an active waiting Quick Match room
+        if (clientId != null && !clientId.isBlank()) {
+            for (GameRoom room : roomsByCode.values()) {
+                if (room.isQuickMatch()
+                        && (room.getStatus() == RoomStatus.WAITING || room.getStatus() == RoomStatus.READY)) {
+                    Optional<Player> existing = room.findByClientId(clientId);
+                    if (existing.isPresent()) {
+                        Player p = existing.get();
+                        p.setConnected(true);
+                        p.touchActivity();
+                        broadcastPublicState(room);
+                        return p;
+                    }
+                }
+            }
+        }
+
+        // 2. Find an open 5-player Quick Match room that still has seats
+        GameRoom openQuickRoom = null;
+        for (GameRoom room : roomsByCode.values()) {
+            if (room.isQuickMatch()
+                    && (room.getStatus() == RoomStatus.WAITING || room.getStatus() == RoomStatus.READY)
+                    && room.getPlayers().size() < room.getTargetPlayers()) {
+                openQuickRoom = room;
+                break;
+            }
+        }
+
+        if (openQuickRoom != null) {
+            String playerId = "player_" + UUID.randomUUID().toString().substring(0, 8);
+            String sessionToken = UUID.randomUUID().toString();
+            Player player = new Player(playerId, safeName, sessionToken, openQuickRoom.getPlayers().size());
+            player.setClientId(clientId);
+            player.setReady(true);
+            openQuickRoom.addPlayer(player);
+            sessions.put(sessionToken, new PlayerSessionInfo(openQuickRoom.getRoomCode(), playerId, sessionToken));
+
+            if (openQuickRoom.getPlayers().size() >= openQuickRoom.getTargetPlayers()) {
+                startQuickMatchRoom(openQuickRoom);
+            } else {
+                broadcastPublicState(openQuickRoom);
+            }
+            return player;
+        }
+
+        // 3. Otherwise open a fresh 5-player Quick Match room with a 15s matchmaking window
+        String roomCode;
+        do {
+            roomCode = generateRoomCode();
+        } while (roomsByCode.containsKey(roomCode));
+
+        String roomId = UUID.randomUUID().toString();
+        String hostId = "player_" + UUID.randomUUID().toString().substring(0, 8);
+        String sessionToken = UUID.randomUUID().toString();
+
+        GameRoom room = new GameRoom(roomId, roomCode, hostId);
+        room.setQuickMatch(true);
+        room.setPublic(false);
+        room.setTargetPlayers(QUICK_MATCH_TARGET_PLAYERS);
+        room.setQuickMatchDeadlineAt(System.currentTimeMillis() + QUICK_MATCH_WAIT_MS);
+        room.setRoomName("Quick Match (5P)");
+        room.setTotalMatches(5);
+
+        Player firstPlayer = new Player(hostId, safeName, sessionToken, 0);
+        firstPlayer.setClientId(clientId);
+        firstPlayer.setReady(true);
+        room.addPlayer(firstPlayer);
+
+        roomsByCode.put(roomCode, room);
+        roomsById.put(roomId, room);
+        sessions.put(sessionToken, new PlayerSessionInfo(roomCode, hostId, sessionToken));
+
+        return firstPlayer;
+    }
+
+    public synchronized String getRoomCodeForToken(String sessionToken) {
+        PlayerSessionInfo info = sessions.get(sessionToken);
+        return info != null ? info.roomCode : null;
+    }
+
+    private void startQuickMatchRoom(GameRoom room) {
+        while (room.getPlayers().size() < room.getTargetPlayers()) {
+            addBotInternal(room);
+        }
+        gameEngine.startMatch(room, room.getCustomActors());
+        broadcastPublicState(room);
+        for (Player p : room.getPlayers()) {
+            sendPrivateState(room.getRoomCode(), p);
+        }
+    }
+
+    private Player addBotInternal(GameRoom room) {
+        String[] botNames = {"Bot Rajini", "Bot Vijay", "Bot Ajith", "Bot Kamal", "Bot Suriya", "Bot Vikram", "Bot Dhanush", "Bot Karthi", "Bot Sethu"};
+        int botIndex = (int) room.getPlayers().stream().filter(Player::isBot).count();
+        String botName = botNames[botIndex % botNames.length];
+        String botId = "bot_" + UUID.randomUUID().toString().substring(0, 8);
+        String botToken = "bot_tok_" + UUID.randomUUID().toString();
+
+        Player bot = new Player(botId, botName, botToken, room.getPlayers().size());
+        bot.setBot(true);
+        bot.setReady(true);
+        room.addPlayer(bot);
+        return bot;
     }
 
     public synchronized Player joinRoom(String roomCode, String displayName) {
@@ -219,16 +328,7 @@ public class RoomManagerService {
         }
         requester.touchActivity();
 
-        String[] botNames = {"Bot Rajini", "Bot Vijay", "Bot Ajith", "Bot Kamal", "Bot Suriya", "Bot Vikram", "Bot Dhanush", "Bot Karthi", "Bot Sethu"};
-        int botIndex = (int) room.getPlayers().stream().filter(Player::isBot).count();
-        String botName = botNames[botIndex % botNames.length];
-        String botId = "bot_" + UUID.randomUUID().toString().substring(0, 8);
-        String botToken = "bot_tok_" + UUID.randomUUID().toString();
-
-        Player bot = new Player(botId, botName, botToken, room.getPlayers().size());
-        bot.setBot(true);
-        bot.setReady(true);
-        room.addPlayer(bot);
+        Player bot = addBotInternal(room);
         if (room.areAllPlayersReady()) {
             room.setStatus(RoomStatus.READY);
         }
@@ -292,6 +392,7 @@ public class RoomManagerService {
                 continue;
             }
             if (room.isPublic()
+                    && !room.isQuickMatch()
                     && (room.getStatus() == RoomStatus.WAITING || room.getStatus() == RoomStatus.READY)
                     && room.getPlayers().size() < room.getMaxPlayers()) {
                 String hostName = room.findById(room.getHostPlayerId())
@@ -474,6 +575,19 @@ public class RoomManagerService {
         for (GameRoom room : new ArrayList<>(roomsByCode.values())) {
             List<Player> players = room.getPlayers();
             if (players.isEmpty()) continue;
+
+            if (room.isQuickMatch()
+                    && (room.getStatus() == RoomStatus.WAITING || room.getStatus() == RoomStatus.READY)
+                    && room.getQuickMatchDeadlineAt() > 0L
+                    && now >= room.getQuickMatchDeadlineAt()) {
+                boolean hasHuman = players.stream().anyMatch(p -> !p.isBot());
+                if (hasHuman) {
+                    startQuickMatchRoom(room);
+                } else {
+                    expireRoom(room);
+                }
+                continue;
+            }
 
             if (room.getStatus() == RoomStatus.PLAYING && now - room.getTurnStartedAt() >= 1100L) {
                 int idx = room.getCurrentTurnPlayerIndex();

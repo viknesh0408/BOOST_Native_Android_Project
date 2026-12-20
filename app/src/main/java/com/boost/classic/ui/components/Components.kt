@@ -39,11 +39,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.boost.classic.R
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -438,7 +441,7 @@ private fun organicSidesPaperShape(
 // ─────────────────────────────────────────────────────────────────────────────
 //  Folded Paper Card  (the authentic Tamil cutting paper slip)
 // ─────────────────────────────────────────────────────────────────────────────
-private val paperSlipTextures = listOf(
+internal val paperSlipTextures = listOf(
     R.drawable.paper_slip_1,
     R.drawable.paper_slip_2,
     R.drawable.paper_slip_3,
@@ -460,12 +463,15 @@ fun FoldedCardView(
     customCardHeight: Dp? = null,
     flyTargetXOffsetDp: Float = -110f,
     onSwipeUpToPass: (() -> Unit)? = null,
+    onSwipeUpToPassWithOrigin: ((Offset, IntSize) -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
     val coroutineScope = rememberCoroutineScope()
     val dragOffsetY = remember(card.id) { Animatable(0f) }
     val flyOutProgress = remember(card.id) { Animatable(0f) }
     var isFlyingOut by remember(card.id) { mutableStateOf(false) }
+    var cardOriginInRoot by remember(card.id) { mutableStateOf(Offset.Zero) }
+    var cardSize by remember(card.id) { mutableStateOf(IntSize.Zero) }
 
     val flipRotationY = remember(card.id) { Animatable(if (isNewlyReceived) -85f else 0f) }
     val receiveSlideY = remember(card.id) { Animatable(if (isNewlyReceived) -30f else 0f) }
@@ -544,6 +550,10 @@ fun FoldedCardView(
     Box(
         modifier = modifier
             .height(cardHeight)
+            .onGloballyPositioned { coords ->
+                cardOriginInRoot = coords.positionInRoot()
+                cardSize = coords.size
+            }
             .graphicsLayer {
                 val flyT = flyOutProgress.value
                 translationY = receiveSlideY.value.dp.toPx() + dragOffsetY.value - (460.dp.toPx() * flyT)
@@ -555,7 +565,11 @@ fun FoldedCardView(
                 scaleX = (scale + dragLift) * flyScale
                 scaleY = (scale + dragLift) * flyScale
                 rotationZ = tilt - (16f * flyT)
-                alpha = (1f - (flyT * 1.15f)).coerceIn(0f, 1f)
+                alpha = if (isFlyingOut && onSwipeUpToPassWithOrigin != null) {
+                    0f
+                } else {
+                    (1f - (flyT * 1.15f)).coerceIn(0f, 1f)
+                }
             }
             .shadow(elevation, slipShape)
             .clip(slipShape)
@@ -564,8 +578,8 @@ fun FoldedCardView(
                 color = if (dragOffsetY.value < -15f) BrightGold else borderColor,
                 shape = slipShape
             )
-            .pointerInput(card.id, isSelectable, onSwipeUpToPass != null) {
-                if (isSelectable && onSwipeUpToPass != null) {
+            .pointerInput(card.id, isSelectable, onSwipeUpToPass != null || onSwipeUpToPassWithOrigin != null) {
+                if (isSelectable && (onSwipeUpToPass != null || onSwipeUpToPassWithOrigin != null)) {
                     detectVerticalDragGestures(
                         onVerticalDrag = { change, dragAmount ->
                             if (!isFlyingOut) {
@@ -580,11 +594,18 @@ fun FoldedCardView(
                                 coroutineScope.launch {
                                     if (dragOffsetY.value < -55f) {
                                         isFlyingOut = true
-                                        flyOutProgress.animateTo(
-                                            targetValue = 1f,
-                                            animationSpec = tween(220, easing = FastOutLinearInEasing)
-                                        )
-                                        onSwipeUpToPass()
+                                        if (onSwipeUpToPassWithOrigin != null) {
+                                            onSwipeUpToPassWithOrigin(
+                                                cardOriginInRoot + Offset(0f, dragOffsetY.value),
+                                                cardSize
+                                            )
+                                        } else {
+                                            flyOutProgress.animateTo(
+                                                targetValue = 1f,
+                                                animationSpec = tween(220, easing = FastOutLinearInEasing)
+                                            )
+                                            onSwipeUpToPass?.invoke()
+                                        }
                                     } else {
                                         dragOffsetY.animateTo(0f, spring(dampingRatio = 0.65f))
                                     }
@@ -637,7 +658,7 @@ fun FoldedCardView(
             // Middle content
             if (isFolded) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🤫", fontSize = if (compact) 16.sp else 20.sp)
+                    BoostIcons.Lock(size = if (compact) 16.dp else 20.dp, isLocked = true)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "SECRET",
@@ -792,7 +813,7 @@ fun BoostTokenBadge(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text("☕", fontSize = 17.sp)
+                BoostIcons.CupToken(size = 18.dp)
             }
             Column {
                 Text(
@@ -826,19 +847,25 @@ fun BoostTokenBadge(
                 )
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
-            Text(
-                text = if (isLocked) {
-                    if (isTamil) "🔒 பூட்டப்பட்டுள்ளது" else "🔒 LOCKED"
-                } else {
-                    if (isTamil) "🔓 திறக்கப்பட்டது" else "🔓 UNLOCKED"
-                },
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.5.sp,
-                color = if (isLocked) GoldenYellow else Color(0xFFB9F6CA),
-                maxLines = 1,
-                softWrap = false
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                BoostIcons.Lock(size = 11.dp, isLocked = isLocked)
+                Text(
+                    text = if (isLocked) {
+                        if (isTamil) "பூட்டப்பட்டுள்ளது" else "LOCKED"
+                    } else {
+                        if (isTamil) "திறக்கப்பட்டது" else "UNLOCKED"
+                    },
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.5.sp,
+                    color = if (isLocked) GoldenYellow else Color(0xFFB9F6CA),
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
 }
@@ -1037,20 +1064,26 @@ fun HandStackPileView(
     androidx.compose.material3.Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.White),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = PaperLight),
         elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "✋ HAND STACK PILE",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp,
-                color = WarmBrown
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                BoostIcons.HandSlap(size = 15.dp)
+                Text(
+                    text = "HAND STACK PILE",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.sp,
+                    color = WarmBrown
+                )
+            }
             Spacer(Modifier.height(8.dp))
 
             if (handStackOrder.isEmpty()) {
@@ -1067,10 +1100,10 @@ fun HandStackPileView(
                     handStackOrder.forEachIndexed { index, playerId ->
                         val player = players.find { it.id == playerId }
                         val medal = when (index) {
-                            0 -> "🥇 1st (BOOST Winner)"
-                            1 -> "🥈 2nd Place"
-                            2 -> "🥉 3rd Place"
-                            else -> "🏅 ${index + 1}th Place"
+                            0 -> "1st (BOOST Winner)"
+                            1 -> "2nd Place"
+                            2 -> "3rd Place"
+                            else -> "${index + 1}th Place"
                         }
                         val bgColor = when (index) {
                             0 -> GoldenYellow.copy(alpha = 0.25f)
@@ -1090,10 +1123,7 @@ fun HandStackPileView(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "✋",
-                                    fontSize = 20.sp
-                                )
+                                BoostIcons.HandSlap(size = 18.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text = player?.name ?: playerId,
@@ -1171,6 +1201,7 @@ fun PlayerTurnStrip(
     turnTotalSeconds: Int = 60,
     isBoostTokenLocked: Boolean = true,
     activeReaction: com.boost.classic.data.network.QuickReaction? = null,
+    onNextPlayerProfilePositioned: ((Offset) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (players.isEmpty()) return
@@ -1181,6 +1212,7 @@ fun PlayerTurnStrip(
     val meIndex = remember(players) {
         players.indexOfFirst { it.isMe }.takeIf { it >= 0 } ?: 0
     }
+    val nextTargetIndex = (meIndex + 1) % playerCount
 
     val infiniteTransition = rememberInfiniteTransition(label = "activePlayerGlow")
     val activeBorderColor by infiniteTransition.animateColor(
@@ -1613,6 +1645,19 @@ fun PlayerTurnStrip(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(ringBoxSize)
+                                    .then(
+                                        if (index == nextTargetIndex && onNextPlayerProfilePositioned != null) {
+                                            Modifier.onGloballyPositioned { coords ->
+                                                val pos = coords.positionInRoot()
+                                                onNextPlayerProfilePositioned(
+                                                    Offset(
+                                                        pos.x + coords.size.width / 2f,
+                                                        pos.y + coords.size.height / 2f
+                                                    )
+                                                )
+                                            }
+                                        } else Modifier
+                                    )
                                     .drawBehind {
                                         if (isPlaying) {
                                             drawCircle(
@@ -1752,9 +1797,9 @@ fun PlayerTurnStrip(
                                             .padding(horizontal = 6.dp, vertical = 2.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = playerReaction.emoji,
-                                            fontSize = 14.sp
+                                        BoostIcons.ReactionIcon(
+                                            code = playerReaction.emoji,
+                                            size = 16.dp
                                         )
                                     }
                                 }
@@ -2068,7 +2113,7 @@ fun VoiceChatBar(
                         expanded = showEmojiPicker,
                         onDismissRequest = { showEmojiPicker = false },
                         modifier = Modifier
-                            .background(Color.White)
+                            .background(PaperLight)
                             .border(2.dp, InkBrown, RoundedCornerShape(14.dp))
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     ) {
@@ -2100,7 +2145,7 @@ fun VoiceChatBar(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(text = emoji, fontSize = 19.sp)
+                                    BoostIcons.ReactionIcon(code = emoji, size = 20.dp)
                                 }
                             }
                         }
@@ -2142,7 +2187,7 @@ fun ConfirmLeaveDialog(
                         .border(2.5.dp, InkBrown, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🚪", fontSize = 26.sp)
+                    BoostIcons.DoorExit(size = 26.dp)
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -2230,7 +2275,11 @@ fun GameNoticeBanner(
                 .border(1.5.dp, InkBrown, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = if (isLoadingNotice) "⏳" else "📣", fontSize = 15.sp)
+            if (isLoadingNotice) {
+                BoostIcons.Refresh(size = 16.dp)
+            } else {
+                BoostIcons.Megaphone(size = 16.dp)
+            }
         }
         Text(
             text = message,
@@ -2244,7 +2293,7 @@ fun GameNoticeBanner(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White)
+                    .background(PaperLight)
                     .border(1.5.dp, InkBrown, RoundedCornerShape(8.dp))
                     .clickable { onDismiss() }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -2454,14 +2503,21 @@ fun CartoonWoodenTableArena(
                     .border(1.5.dp, if (tokenLocked) PaperBorder else BrightGold, RoundedCornerShape(10.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
-                Text(
-                    text = "☕ $tokenHolderName" + if (tokenLocked) " 🔒" else " 🔓",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (tokenLocked) ParchmentCream else BrightGold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    BoostIcons.CupToken(size = 12.dp)
+                    Text(
+                        text = tokenHolderName,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (tokenLocked) ParchmentCream else BrightGold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    BoostIcons.Lock(size = 11.dp, isLocked = tokenLocked)
+                }
             }
         }
 
@@ -2526,12 +2582,16 @@ fun CartoonWoodenTableArena(
                             .border(1.dp, InkBrown, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = if (hasToken) "☕" else "$seatNum",
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Black,
-                            color = InkBrown
-                        )
+                        if (hasToken) {
+                            BoostIcons.CupToken(size = 11.dp)
+                        } else {
+                            Text(
+                                text = "$seatNum",
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkBrown
+                            )
+                        }
                     }
                 }
 

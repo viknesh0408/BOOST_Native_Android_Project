@@ -100,6 +100,22 @@ public class RoomRestController {
         return ResponseEntity.ok(roomManager.listPublicRooms());
     }
 
+    @PostMapping("/rooms/quick-match")
+    public ResponseEntity<JoinRoomResponse> quickMatch(@RequestBody(required = false) JoinRoomRequest request) {
+        String displayName = (request != null && request.getDisplayName() != null) ? request.getDisplayName() : "Player";
+        String clientId = (request != null) ? request.getClientId() : null;
+        Player player = roomManager.joinQuickMatch(displayName, clientId);
+        String roomCode = roomManager.getRoomCodeForToken(player.getSessionToken());
+        GameRoom room = roomManager.getRoom(roomCode);
+
+        return ResponseEntity.ok(new JoinRoomResponse(
+                room.getId(),
+                room.getRoomCode(),
+                player.getId(),
+                player.getSessionToken(),
+                player.getSeatPosition()));
+    }
+
     @PostMapping("/rooms/join")
     public ResponseEntity<JoinRoomResponse> joinRoom(@RequestBody JoinRoomRequest request) {
         if (request == null || request.getRoomCode() == null) {
