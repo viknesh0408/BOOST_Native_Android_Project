@@ -156,9 +156,21 @@ fun OnlineLobbyScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
 
-        LaunchedEffect(roomCode) {
-            if (!roomCode.isNullOrBlank()) {
+        LaunchedEffect(roomCode, publicState?.isQuickMatch) {
+            if (!roomCode.isNullOrBlank() && publicState != null && publicState?.isQuickMatch != true) {
                 com.boost.classic.ui.components.SettingsPrefs.setLastRoomCode(context, roomCode)
+            }
+        }
+
+        LaunchedEffect(roomCode, publicState?.isQuickMatch, publicState?.status) {
+            val code = roomCode ?: return@LaunchedEffect
+            if (publicState?.isQuickMatch == true &&
+                (publicState?.status == "WAITING" || publicState?.status == "READY")
+            ) {
+                while (true) {
+                    kotlinx.coroutines.delay(1500L)
+                    viewModel.fetchRoomStatus(code)
+                }
             }
         }
 
@@ -842,6 +854,7 @@ fun OnlineLobbyScreen(
 
             // Player List
             val players = publicState?.players ?: emptyList()
+            val isQuickMatchRoom = publicState?.isQuickMatch == true
             com.boost.classic.ui.components.SettingsParchmentCard(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
@@ -852,8 +865,9 @@ fun OnlineLobbyScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val maxCap = if (isQuickMatchRoom) (publicState?.targetPlayers ?: 5) else 10
                         Text(
-                            text = if (isTamil) "இணைந்துள்ள வீரர்கள் (${players.size}/10)" else "Players In Room (${players.size}/10)",
+                            text = if (isTamil) "இணைந்துள்ள வீரர்கள் (${players.size}/$maxCap)" else "Players In Room (${players.size}/$maxCap)",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp,
                             color = InkBrown
@@ -878,7 +892,7 @@ fun OnlineLobbyScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                if (p.isBot) {
+                                if (p.isBot && !isQuickMatchRoom) {
                                     BoostIcons.BotBadge(size = 15.dp)
                                 }
                                 Text(
@@ -900,7 +914,7 @@ fun OnlineLobbyScreen(
                                     maxLines = 1,
                                     softWrap = false
                                 )
-                                if (isHost && !isMe) {
+                                if (isHost && !isMe && !isQuickMatchRoom) {
                                     TextButton(
                                         onClick = {
                                             if (p.isBot) viewModel.removeBot(p.id)
@@ -916,7 +930,7 @@ fun OnlineLobbyScreen(
                         }
                     }
 
-                    if (isHost && players.size < 10) {
+                    if (isHost && !isQuickMatchRoom && players.size < 10) {
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(
                             onClick = { viewModel.addBot() },
@@ -942,7 +956,26 @@ fun OnlineLobbyScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // Ready & Start Controls
+            // Ready & Start Controls (hidden in Quick Match; auto-starts at 5P or after 15s)
+            if (isQuickMatchRoom) {
+                CartoonButton(
+                    onClick = {
+                        viewModel.leaveRoom()
+                        onBack()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = PaperLight,
+                    contentColor = InkBrown,
+                    height = 48.dp
+                ) {
+                    Text(
+                        text = if (isTamil) "ரத்து செய்" else "Cancel Quick Match",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        color = InkBrown
+                    )
+                }
+            } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -982,6 +1015,7 @@ fun OnlineLobbyScreen(
                         )
                     }
                 }
+            }
             }
         }
 

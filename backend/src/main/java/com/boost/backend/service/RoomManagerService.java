@@ -192,9 +192,21 @@ public class RoomManagerService {
     }
 
     private Player addBotInternal(GameRoom room) {
-        String[] botNames = {"Bot Rajini", "Bot Vijay", "Bot Ajith", "Bot Kamal", "Bot Suriya", "Bot Vikram", "Bot Dhanush", "Bot Karthi", "Bot Sethu"};
+        String[] botNames = room.isQuickMatch()
+                ? new String[]{"Karthik", "Priya", "Arjun", "Divya", "Vikram", "Sneha", "Rohan", "Ananya", "Surya"}
+                : new String[]{"Bot Rajini", "Bot Vijay", "Bot Ajith", "Bot Kamal", "Bot Suriya", "Bot Vikram", "Bot Dhanush", "Bot Karthi", "Bot Sethu"};
+        Set<String> usedNames = new HashSet<>();
+        for (Player existing : room.getPlayers()) {
+            usedNames.add(existing.getDisplayName().toLowerCase(Locale.ROOT));
+        }
         int botIndex = (int) room.getPlayers().stream().filter(Player::isBot).count();
         String botName = botNames[botIndex % botNames.length];
+        for (String candidate : botNames) {
+            if (!usedNames.contains(candidate.toLowerCase(Locale.ROOT))) {
+                botName = candidate;
+                break;
+            }
+        }
         String botId = "bot_" + UUID.randomUUID().toString().substring(0, 8);
         String botToken = "bot_tok_" + UUID.randomUUID().toString();
 
@@ -319,6 +331,9 @@ public class RoomManagerService {
                 .orElseThrow(() -> new SecurityException("Invalid session token"));
         if (!requester.getId().equals(room.getHostPlayerId())) {
             throw new SecurityException("Only the host can add bots.");
+        }
+        if (room.isQuickMatch()) {
+            throw new IllegalStateException("Bots are added automatically in Quick Match.");
         }
         if (room.getStatus() != RoomStatus.WAITING && room.getStatus() != RoomStatus.READY) {
             throw new IllegalStateException("Cannot add bots while match is in progress.");
@@ -675,11 +690,15 @@ public class RoomManagerService {
             if (toKick.isEmpty()) continue;
 
             boolean hostKicked = toKick.stream().anyMatch(p -> p.getId().equals(room.getHostPlayerId()));
-            if (hostKicked) {
+            if (hostKicked && !room.isQuickMatch()) {
                 closeRoomWithReason(room, "Host left the room due to inactivity. Everyone has been removed.");
             } else {
                 for (Player p : toKick) {
                     removePlayerRecord(room, p);
+                }
+                if (hostKicked && room.isQuickMatch()) {
+                    room.getPlayers().stream().filter(p -> !p.isBot()).findFirst()
+                            .ifPresent(nextHost -> room.setHostPlayerId(nextHost.getId()));
                 }
                 finalizeRoomAfterRemovals(room);
             }
@@ -687,11 +706,15 @@ public class RoomManagerService {
     }
 
     private void kickPlayerFromRoom(GameRoom room, Player player) {
-        if (player.getId().equals(room.getHostPlayerId())) {
+        if (player.getId().equals(room.getHostPlayerId()) && !room.isQuickMatch()) {
             closeRoomWithReason(room, "Host left the room. Everyone has been removed.");
             return;
         }
         removePlayerRecord(room, player);
+        if (player.getId().equals(room.getHostPlayerId()) && room.isQuickMatch()) {
+            room.getPlayers().stream().filter(p -> !p.isBot()).findFirst()
+                    .ifPresent(nextHost -> room.setHostPlayerId(nextHost.getId()));
+        }
         finalizeRoomAfterRemovals(room);
     }
 
@@ -716,7 +739,12 @@ public class RoomManagerService {
     }
 
     private void finalizeRoomAfterRemovals(GameRoom room) {
-        if (room.getPlayers().isEmpty()) {
+        boolean noHumansInQuickMatch = room.isQuickMatch()
+                && room.getPlayers().stream().noneMatch(p -> !p.isBot());
+        if (room.getPlayers().isEmpty() || noHumansInQuickMatch) {
+            for (Player rem : new ArrayList<>(room.getPlayers())) {
+                removePlayerRecord(room, rem);
+            }
             roomsByCode.remove(room.getRoomCode());
             roomsById.remove(room.getId());
         } else {

@@ -295,6 +295,7 @@ fun OnlineGameplayScreen(
             turnSecondsLeftProvider = { secondsLeft },
             isBoostTokenLocked = tokenLocked,
             activeReaction = visibleReaction,
+            hideBotBadges = publicState.isQuickMatch,
             onNextPlayerProfilePositioned = { nextPlayerAvatarCenterInRoot = it },
             modifier = Modifier.weight(1f)
         )
@@ -943,7 +944,7 @@ fun OnlineBoostAndStackingScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            if (seriesChampion.isBot) {
+                            if (seriesChampion.isBot && !publicState.isQuickMatch) {
                                 BoostIcons.BotBadge(size = 20.dp)
                             }
                             Text(
@@ -1044,7 +1045,7 @@ fun OnlineBoostAndStackingScreen(
                                         .border(1.4.dp, InkBrown, CircleShape)
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                if (p.isBot) {
+                                if (p.isBot && !publicState.isQuickMatch) {
                                     BoostIcons.BotBadge(size = 14.dp)
                                     Spacer(Modifier.width(4.dp))
                                 }

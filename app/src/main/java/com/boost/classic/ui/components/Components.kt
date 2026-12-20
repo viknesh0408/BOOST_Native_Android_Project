@@ -1201,6 +1201,7 @@ fun PlayerTurnStrip(
     turnTotalSeconds: Int = 60,
     isBoostTokenLocked: Boolean = true,
     activeReaction: com.boost.classic.data.network.QuickReaction? = null,
+    hideBotBadges: Boolean = false,
     onNextPlayerProfilePositioned: ((Offset) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1593,7 +1594,7 @@ fun PlayerTurnStrip(
                     players.forEachIndexed { index, player ->
                         val isPlaying = index == currentTurnIndex
                         val hasToken = index == boostTokenHolderIndex
-                        val isBot = player.name.startsWith("Bot ", ignoreCase = true)
+                        val isBot = !hideBotBadges && player.name.startsWith("Bot ", ignoreCase = true)
                         val avatarRes = BoostAvatars.drawableForSeat(index, player.isMe, myAvatarId)
                         val showTimerRing = isPlaying && (turnSecondsLeftProvider != null || turnSecondsRemaining != null) && turnTotalSeconds > 0
 
