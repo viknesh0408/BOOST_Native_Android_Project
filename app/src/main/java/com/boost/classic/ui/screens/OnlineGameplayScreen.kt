@@ -118,11 +118,62 @@ fun OnlineGameplayScreen(
     val secretCardIds = privateState?.secretCards?.map { it.id } ?: emptyList()
     var previousCardIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var newlyReceivedCardId by remember { mutableStateOf<String?>(null) }
+    var incomingFlyingCardId by remember { mutableStateOf<String?>(null) }
+    var rootOriginInWindow by remember { mutableStateOf(Offset.Zero) }
+    var nextPlayerAvatarCenterInRoot by remember { mutableStateOf<Offset?>(null) }
+    var prevPlayerAvatarCenterInRoot by remember { mutableStateOf<Offset?>(null) }
+    var flyingPapers by remember { mutableStateOf<List<FlyingPaperState>>(emptyList()) }
+    val cardSlotBounds = remember { mutableStateMapOf<String, Pair<Offset, IntSize>>() }
+    var handTrayBounds by remember { mutableStateOf<Pair<Offset, IntSize>?>(null) }
+
+    LaunchedEffect(incomingFlyingCardId) {
+        if (incomingFlyingCardId != null) {
+            kotlinx.coroutines.delay(480L)
+            incomingFlyingCardId = null
+        }
+    }
+
     LaunchedEffect(secretCardIds) {
+        if (secretCardIds.size <= 3) {
+            incomingFlyingCardId = null
+        }
         if (previousCardIds.isNotEmpty()) {
-            val added = secretCardIds.firstOrNull { it !in previousCardIds }
-            if (added != null) {
-                newlyReceivedCardId = added
+            val addedCards = (privateState?.secretCards ?: emptyList()).filter { it.id !in previousCardIds }
+            if (addedCards.size == 1) {
+                val addedCard = addedCards.first()
+                newlyReceivedCardId = addedCard.id
+                incomingFlyingCardId = addedCard.id
+                val slot = cardSlotBounds[addedCard.id]
+                val tray = handTrayBounds
+                val targetCenter = when {
+                    slot != null -> Offset(
+                        x = (slot.first.x - rootOriginInWindow.x) + slot.second.width / 2f,
+                        y = (slot.first.y - rootOriginInWindow.y) + slot.second.height / 2f
+                    )
+                    tray != null -> Offset(
+                        x = (tray.first.x - rootOriginInWindow.x) + tray.second.width * 0.78f,
+                        y = (tray.first.y - rootOriginInWindow.y) + tray.second.height / 2f
+                    )
+                    else -> Offset(200f, 900f)
+                }
+                val startCenter = (prevPlayerAvatarCenterInRoot
+                    ?: (targetCenter + Offset(-120f, -340f))) - rootOriginInWindow
+                val idx = secretCardIds.indexOf(addedCard.id).coerceAtLeast(0)
+                val texRes = com.boost.classic.ui.components.paperSlipTextures[
+                    ((addedCard.actorName.hashCode() and 0x7FFFFFFF) + idx) %
+                        com.boost.classic.ui.components.paperSlipTextures.size
+                ]
+                flyingPapers = flyingPapers + FlyingPaperState(
+                    id = "in_${addedCard.id}_${System.nanoTime()}",
+                    startTopLeft = startCenter,
+                    cardSize = slot?.second ?: IntSize(180, 220),
+                    targetCenter = targetCenter,
+                    slipTextureRes = texRes,
+                    variantSeed = idx,
+                    actorName = addedCard.actorName,
+                    isIncoming = true,
+                    linkedCardId = addedCard.id
+                )
             }
         }
         previousCardIds = secretCardIds.toSet()
@@ -135,9 +186,9 @@ fun OnlineGameplayScreen(
     val nextPlayer = publicState.players.getOrNull(nextPlayerIdx)
     val isBoostTokenHolder = tokenHolder?.id == myPlayerId
     var showLeaveConfirm by remember { mutableStateOf(false) }
-    var rootOriginInWindow by remember { mutableStateOf(Offset.Zero) }
-    var nextPlayerAvatarCenterInRoot by remember { mutableStateOf<Offset?>(null) }
-    var flyingPapers by remember { mutableStateOf<List<FlyingPaperState>>(emptyList()) }
+    var showSwipeTutorial by remember {
+        mutableStateOf(!com.boost.classic.ui.components.SettingsPrefs.hasSeenSwipePassTutorial(context))
+    }
 
     // Vibrate & chime whenever it becomes this player's turn
     LaunchedEffect(isMyTurn) {
@@ -227,14 +278,6 @@ fun OnlineGameplayScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = if (isTamil) "அறை: ${publicState.roomCode} • சுற்றில்: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}" else "Room: ${publicState.roomCode} • Passes: ${publicState.passesCompletedInCurrentRound}/${publicState.totalPlayers}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = WarmBrown,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
 
@@ -297,6 +340,7 @@ fun OnlineGameplayScreen(
             activeReaction = visibleReaction,
             hideBotBadges = publicState.isQuickMatch,
             onNextPlayerProfilePositioned = { nextPlayerAvatarCenterInRoot = it },
+            onPrevPlayerProfilePositioned = { prevPlayerAvatarCenterInRoot = it },
             modifier = Modifier.weight(1f)
         )
 
@@ -341,14 +385,15 @@ fun OnlineGameplayScreen(
 
         Spacer(Modifier.height(vGap))
 
-        // Clean, borderless warm parchment mat for Your Secret Papers (keeps wooden table prominent)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFFFFF6E0).copy(alpha = 0.90f))
+        // Old parchment paper mat for Your Secret Papers
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(
+                horizontal = if (isSmallHeight) 12.dp else 16.dp,
+                vertical = if (isSmallHeight) 12.dp else 14.dp
+            )
         ) {
-            Column(Modifier.padding(horizontal = if (isSmallHeight) 8.dp else 12.dp, vertical = if (isSmallHeight) 8.dp else 10.dp)) {
+            Column(Modifier.fillMaxWidth()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -362,6 +407,70 @@ fun OnlineGameplayScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+
+                AnimatedVisibility(visible = isMyTurn && showSwipeTutorial) {
+                    val bounceTransition = rememberInfiniteTransition(label = "swipeTipBounce")
+                    val arrowOffsetY by bounceTransition.animateFloat(
+                        initialValue = 2f,
+                        targetValue = -4f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(550, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "swipeArrowY"
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(BrightGold.copy(alpha = 0.28f))
+                            .border(1.5.dp, InkBrown.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                            .clickable {
+                                showSwipeTutorial = false
+                                com.boost.classic.ui.components.SettingsPrefs.setSwipePassTutorialSeen(context)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer { translationY = arrowOffsetY.dp.toPx() }
+                                    .clip(CircleShape)
+                                    .background(BrightGold)
+                                    .border(1.2.dp, InkBrown, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "↑",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkBrown
+                                )
+                            }
+                            Text(
+                                text = if (isTamil) "சீட்டை மேலே ஸ்வைப் செய்து அடுத்தவருக்கு அனுப்பலாம்!" else "Tip: Swipe any paper up to pass it to the next player!",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkBrown
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (isTamil) "சரி" else "Got it",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = WarmBrown
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(if (isSmallHeight) 8.dp else 10.dp))
@@ -384,7 +493,11 @@ fun OnlineGameplayScreen(
                             .firstOrNull { it.value >= 3 }?.key
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                handTrayBounds = coords.positionInRoot() to coords.size
+                            },
                         horizontalArrangement = Arrangement.spacedBy(if (isCompactRow) 5.dp else 10.dp)
                     ) {
                         secretCards.forEachIndexed { idx, c ->
@@ -394,7 +507,14 @@ fun OnlineGameplayScreen(
                             FoldedCardView(
                                 card = cardModel,
                                 isSelected = selectedCardId == c.id,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .onGloballyPositioned { coords ->
+                                        cardSlotBounds[c.id] = coords.positionInRoot() to coords.size
+                                    }
+                                    .graphicsLayer {
+                                        if (incomingFlyingCardId == c.id) alpha = 0f
+                                    },
                                 compact = isCompactRow,
                                 isSelectable = isMyTurn,
                                 isFolded = false,
@@ -405,6 +525,10 @@ fun OnlineGameplayScreen(
                                 customCardHeight = adaptiveCardHeight,
                                 onSwipeUpToPassWithOrigin = { startOriginInRoot, cardSize ->
                                     if (isMyTurn) {
+                                        if (showSwipeTutorial) {
+                                            showSwipeTutorial = false
+                                            com.boost.classic.ui.components.SettingsPrefs.setSwipePassTutorialSeen(context)
+                                        }
                                         val startLocal = startOriginInRoot - rootOriginInWindow
                                         val targetLocal = (nextPlayerAvatarCenterInRoot
                                             ?: (startOriginInRoot + Offset(-120f, -360f))) - rootOriginInWindow
@@ -623,6 +747,9 @@ fun OnlineGameplayScreen(
             FlyingPaperFlightOverlay(
                 flight = flight,
                 onFinished = {
+                    if (flight.linkedCardId != null && incomingFlyingCardId == flight.linkedCardId) {
+                        incomingFlyingCardId = null
+                    }
                     flyingPapers = flyingPapers.filterNot { it.id == flight.id }
                 }
             )
@@ -883,7 +1010,7 @@ fun OnlineBoostAndStackingScreen(
 
             if (seriesChampion != null) {
                 val champSeatIndex = publicState.players.indexOfFirst { it.id == seriesChampion.id }.coerceAtLeast(0)
-                val champAvatarRes = com.boost.classic.ui.components.BoostAvatars.drawableForSeat(
+                val champAvatarPainter = com.boost.classic.ui.components.BoostAvatars.rememberPlayerAvatarPainter(
                     playerIndex = champSeatIndex,
                     isMe = seriesChampion.id == myPlayerId,
                     myAvatarId = myAvatarId
@@ -927,7 +1054,7 @@ fun OnlineBoostAndStackingScreen(
                         Spacer(Modifier.height(12.dp))
                         Box(contentAlignment = Alignment.BottomEnd) {
                             Image(
-                                painter = painterResource(id = champAvatarRes),
+                                painter = champAvatarPainter,
                                 contentDescription = seriesChampion.displayName,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -1006,7 +1133,7 @@ fun OnlineBoostAndStackingScreen(
                     Spacer(Modifier.height(8.dp))
                     sortedStandings.forEachIndexed { idx, p ->
                         val seatIdx = publicState.players.indexOfFirst { it.id == p.id }.coerceAtLeast(0)
-                        val avatarRes = com.boost.classic.ui.components.BoostAvatars.drawableForSeat(
+                        val avatarPainter = com.boost.classic.ui.components.BoostAvatars.rememberPlayerAvatarPainter(
                             playerIndex = seatIdx,
                             isMe = p.id == myPlayerId,
                             myAvatarId = myAvatarId
@@ -1036,7 +1163,7 @@ fun OnlineBoostAndStackingScreen(
                                 Text(text = "#${idx + 1}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = InkBrown)
                                 Spacer(Modifier.width(8.dp))
                                 Image(
-                                    painter = painterResource(id = avatarRes),
+                                    painter = avatarPainter,
                                     contentDescription = p.displayName,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
@@ -1115,7 +1242,7 @@ fun OnlineBoostAndStackingScreen(
         //  MATCH RESULT SCREEN (Last Match Winner + Hand Stack Order)
         // ─────────────────────────────────────────────────────────────────────
         // Celebration Banner with Winner Profile Picture + Collected Card Nameplate
-        val winnerAvatarRes = com.boost.classic.ui.components.BoostAvatars.drawableForSeat(
+        val winnerAvatarPainter = com.boost.classic.ui.components.BoostAvatars.rememberPlayerAvatarPainter(
             playerIndex = winnerIndex,
             isMe = winner?.id == myPlayerId,
             myAvatarId = myAvatarId
@@ -1160,7 +1287,7 @@ fun OnlineBoostAndStackingScreen(
                 // Winner Profile Picture + Crown Badge
                 Box(contentAlignment = Alignment.TopCenter) {
                     Image(
-                        painter = painterResource(id = winnerAvatarRes),
+                        painter = winnerAvatarPainter,
                         contentDescription = winner?.displayName ?: "Winner",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -1361,7 +1488,7 @@ fun OnlineBoostAndStackingScreen(
                 publicState.handStackOrder.forEachIndexed { idx, pId ->
                     val pIndex = publicState.players.indexOfFirst { it.id == pId }.coerceAtLeast(0)
                     val p = publicState.players.getOrNull(pIndex)
-                    val avatarRes = com.boost.classic.ui.components.BoostAvatars.drawableForSeat(
+                    val avatarPainter = com.boost.classic.ui.components.BoostAvatars.rememberPlayerAvatarPainter(
                         playerIndex = pIndex,
                         isMe = p?.id == myPlayerId,
                         myAvatarId = myAvatarId
@@ -1391,7 +1518,7 @@ fun OnlineBoostAndStackingScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Image(
-                                painter = painterResource(id = avatarRes),
+                                painter = avatarPainter,
                                 contentDescription = p?.displayName ?: pId,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -1538,7 +1665,9 @@ private data class FlyingPaperState(
     val targetCenter: Offset,
     val slipTextureRes: Int,
     val variantSeed: Int,
-    val actorName: String
+    val actorName: String,
+    val isIncoming: Boolean = false,
+    val linkedCardId: String? = null
 )
 
 @Composable
@@ -1561,13 +1690,17 @@ private fun FlyingPaperFlightOverlay(
     }
 
     val t = progress.value
-    val startCenter = Offset(
-        x = flight.startTopLeft.x + flight.cardSize.width / 2f,
-        y = flight.startTopLeft.y + flight.cardSize.height / 2f
-    )
+    val startCenter = if (flight.isIncoming) {
+        flight.startTopLeft
+    } else {
+        Offset(
+            x = flight.startTopLeft.x + flight.cardSize.width / 2f,
+            y = flight.startTopLeft.y + flight.cardSize.height / 2f
+        )
+    }
     val endCenter = flight.targetCenter
     val arcLiftPx = with(localDensity) { 64.dp.toPx() }
-    val arcSwingPx = with(localDensity) { 42.dp.toPx() }
+    val arcSwingPx = with(localDensity) { if (flight.isIncoming) -36.dp.toPx() else 42.dp.toPx() }
     val controlPoint = Offset(
         x = ((startCenter.x + endCenter.x) * 0.5f) + arcSwingPx,
         y = minOf(startCenter.y, endCenter.y) - arcLiftPx
@@ -1593,8 +1726,18 @@ private fun FlyingPaperFlightOverlay(
         )
     }
     val midArcLift = sin(t * PI).toFloat()
-    val paperScale = (1f - (0.72f * t)) + (0.08f * midArcLift)
-    val paperAlpha = if (t < 0.85f) 1f else ((1f - t) / 0.15f).coerceIn(0f, 1f)
+    val paperScale = if (flight.isIncoming) {
+        (0.28f + (0.72f * t)) + (0.06f * midArcLift)
+    } else {
+        (1f - (0.72f * t)) + (0.08f * midArcLift)
+    }
+    val paperAlpha = if (flight.isIncoming) {
+        1f
+    } else if (t < 0.85f) {
+        1f
+    } else {
+        ((1f - t) / 0.15f).coerceIn(0f, 1f)
+    }
 
     // Motion trail dots along the Bezier curve + golden landing ring on target avatar
     Canvas(
@@ -1639,9 +1782,9 @@ private fun FlyingPaperFlightOverlay(
             .graphicsLayer {
                 scaleX = paperScale
                 scaleY = paperScale
-                rotationY = 180f * t
-                rotationX = 28f * midArcLift
-                rotationZ = -22f * t
+                rotationY = if (flight.isIncoming) 0f else 180f * t
+                rotationX = if (flight.isIncoming) 14f * midArcLift else 28f * midArcLift
+                rotationZ = if (flight.isIncoming) 10f * (1f - t) else -22f * t
                 cameraDistance = 14f * density
                 alpha = paperAlpha
             }

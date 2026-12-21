@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +62,8 @@ fun OnlineLobbyScreen(
     val publicState by viewModel.publicRoomState.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val isQuickMatching by viewModel.isQuickMatching.collectAsState()
+    val inQuickMatchFlow = isQuickMatching || publicState?.isQuickMatch == true
     val myPlayerId by viewModel.myPlayerId.collectAsState()
     val isMicEnabled by viewModel.isMicEnabled.collectAsState()
     val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
@@ -80,6 +83,12 @@ fun OnlineLobbyScreen(
     var publicRoomName by remember { mutableStateOf("") }
     var selectedMatchCount by remember { mutableIntStateOf(5) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(copiedNotice) {
+        if (copiedNotice != null) {
+            kotlinx.coroutines.delay(2500L)
+            copiedNotice = null
+        }
+    }
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
     // Always connect to the default Render cloud server and poll until connected
@@ -137,13 +146,19 @@ fun OnlineLobbyScreen(
                 )
 
                 com.boost.classic.ui.components.ParchmentTitleBanner(
-                    title = if (roomCode == null) {
-                        if (isTamil) "ஆன்லைன் ஆட்டம்" else "Online Match"
-                    } else {
-                        if (isTamil) "அறை: $roomCode" else "Room: $roomCode"
+                    title = when {
+                        inQuickMatchFlow -> if (isTamil) "விரைவு ஆட்டம்" else "Quick Match"
+                        roomCode == null -> if (isTamil) "அறை ஆட்டம்" else "Room Match"
+                        else -> if (isTamil) "அறை: $roomCode" else "Room: $roomCode"
                     },
                     seed = 73,
-                    leadingIcon = { com.boost.classic.ui.components.BoostIcons.Globe(size = 18.dp) }
+                    leadingIcon = {
+                        if (inQuickMatchFlow) {
+                            BoostIcons.Bolt(size = 18.dp)
+                        } else {
+                            BoostIcons.Globe(size = 18.dp)
+                        }
+                    }
                 )
 
                 Spacer(Modifier.width(68.dp))
@@ -174,7 +189,61 @@ fun OnlineLobbyScreen(
             }
         }
 
-        if (roomCode == null) {
+        if ((roomCode == null || publicState == null) && isQuickMatching) {
+            com.boost.classic.ui.components.SettingsParchmentCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 22.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BoostIcons.Bolt(size = 22.dp)
+                        Text(
+                            text = if (isTamil) "5 வீரர்கள் தேடுகிறது..." else "Finding 5 Players...",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                    }
+                    CircularProgressIndicator(
+                        color = WarmBrown,
+                        modifier = Modifier.size(32.dp),
+                        strokeWidth = 3.dp
+                    )
+                    Text(
+                        text = if (isTamil) "ஆட்ட அறையில் இணைகிறது..." else "Connecting to matchmaking table...",
+                        fontSize = 12.sp,
+                        color = WarmBrown,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            CartoonButton(
+                onClick = {
+                    viewModel.leaveRoom()
+                    onBack()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = PaperLight,
+                contentColor = InkBrown,
+                height = 48.dp
+            ) {
+                Text(
+                    text = if (isTamil) "ரத்து செய்" else "Cancel Quick Match",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp,
+                    color = InkBrown
+                )
+            }
+        } else if (roomCode == null) {
             var rejoinableCode by remember {
                 mutableStateOf(com.boost.classic.ui.components.SettingsPrefs.getLastRoomCode(context))
             }
@@ -275,7 +344,7 @@ fun OnlineLobbyScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = BoostAvatars.drawableForId(selectedAvatarId)),
+                        painter = BoostAvatars.rememberPlayerAvatarPainter(0, isMe = true, myAvatarId = selectedAvatarId),
                         contentDescription = displayName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -1166,7 +1235,7 @@ fun PublicRoomsScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Image(
-                            painter = painterResource(id = BoostAvatars.drawableForId(myAvatarId)),
+                            painter = BoostAvatars.rememberPlayerAvatarPainter(0, isMe = true, myAvatarId = myAvatarId),
                             contentDescription = displayName,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier

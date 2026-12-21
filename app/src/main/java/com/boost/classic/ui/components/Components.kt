@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -470,31 +471,16 @@ fun FoldedCardView(
     val dragOffsetY = remember(card.id) { Animatable(0f) }
     val flyOutProgress = remember(card.id) { Animatable(0f) }
     var isFlyingOut by remember(card.id) { mutableStateOf(false) }
+    LaunchedEffect(isFlyingOut) {
+        if (isFlyingOut) {
+            kotlinx.coroutines.delay(600L)
+            isFlyingOut = false
+        }
+    }
     var cardOriginInRoot by remember(card.id) { mutableStateOf(Offset.Zero) }
     var cardSize by remember(card.id) { mutableStateOf(IntSize.Zero) }
 
-    val flipRotationY = remember(card.id) { Animatable(if (isNewlyReceived) -85f else 0f) }
-    val receiveSlideY = remember(card.id) { Animatable(if (isNewlyReceived) -30f else 0f) }
-    val receiveHighlight = remember(card.id) { Animatable(if (isNewlyReceived) 1f else 0f) }
     val matchGlow = remember { Animatable(0f) }
-    LaunchedEffect(card.id, isNewlyReceived, isFolded) {
-        if (isNewlyReceived) {
-            flipRotationY.snapTo(-85f)
-            receiveSlideY.snapTo(-30f)
-            receiveHighlight.snapTo(1f)
-            flipRotationY.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow)
-            )
-            receiveSlideY.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
-            )
-            receiveHighlight.animateTo(0f, animationSpec = tween(1600, easing = FastOutSlowInEasing))
-        } else if (!isFolded && flipRotationY.value != 0f) {
-            flipRotationY.animateTo(0f, animationSpec = tween(320, easing = FastOutSlowInEasing))
-        }
-    }
     LaunchedEffect(isMatchingGlow) {
         if (isMatchingGlow) {
             while (true) {
@@ -508,7 +494,7 @@ fun FoldedCardView(
 
     // Animated elevation
     val elevation by animateDpAsState(
-        targetValue = if (isSelected) 12.dp else if (isNewlyReceived || isMatchingGlow) 8.dp else 4.dp,
+        targetValue = if (isSelected) 12.dp else if (isMatchingGlow) 8.dp else 4.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "cardElevation"
     )
@@ -526,7 +512,6 @@ fun FoldedCardView(
     val borderColor by animateColorAsState(
         targetValue = when {
             isSelected || isMatchingGlow -> BrightGold
-            isNewlyReceived -> GoldenYellow
             else -> InkBrown
         },
         animationSpec = tween(220),
@@ -556,9 +541,8 @@ fun FoldedCardView(
             }
             .graphicsLayer {
                 val flyT = flyOutProgress.value
-                translationY = receiveSlideY.value.dp.toPx() + dragOffsetY.value - (460.dp.toPx() * flyT)
+                translationY = dragOffsetY.value - (460.dp.toPx() * flyT)
                 translationX = flyTargetXOffsetDp.dp.toPx() * flyT
-                rotationY = flipRotationY.value
                 cameraDistance = 12f * density
                 val dragLift = ((-dragOffsetY.value) / 260f).coerceIn(0f, 0.08f)
                 val flyScale = 1f - (0.55f * flyT)
@@ -574,7 +558,7 @@ fun FoldedCardView(
             .shadow(elevation, slipShape)
             .clip(slipShape)
             .border(
-                width = if (isSelected || dragOffsetY.value < -15f) 3.dp else if (isNewlyReceived || isMatchingGlow) 2.5.dp else 1.8.dp,
+                width = if (isSelected || dragOffsetY.value < -15f) 3.dp else if (isMatchingGlow) 2.5.dp else 1.8.dp,
                 color = if (dragOffsetY.value < -15f) BrightGold else borderColor,
                 shape = slipShape
             )
@@ -633,10 +617,9 @@ fun FoldedCardView(
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()
         )
-        if (isSelected || receiveHighlight.value > 0.02f || matchGlow.value > 0.02f) {
+        if (isSelected || matchGlow.value > 0.02f) {
             val glowAlpha = maxOf(
                 if (isSelected) 0.24f else 0f,
-                receiveHighlight.value * 0.42f,
                 matchGlow.value * 0.34f
             )
             Box(
@@ -1179,6 +1162,35 @@ object BoostAvatars {
     fun drawableForSeat(playerIndex: Int, isMe: Boolean, myAvatarId: String): Int =
         if (isMe) drawableForId(myAvatarId)
         else all[playerIndex % all.size].drawableResId
+
+    @Composable
+    fun rememberPlayerAvatarPainter(
+        playerIndex: Int,
+        isMe: Boolean,
+        myAvatarId: String
+    ): androidx.compose.ui.graphics.painter.Painter {
+        val context = LocalContext.current
+        val photoVersion = if (isMe) SettingsPrefs.getCustomPhotoVersion(context) else 0L
+        val customBitmap = remember(isMe, photoVersion) {
+            if (isMe && photoVersion > 0L) {
+                val file = SettingsPrefs.getCustomPhotoFile(context)
+                if (file.exists()) {
+                    try {
+                        android.graphics.BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+                    } catch (_: Exception) {
+                        null
+                    }
+                } else null
+            } else null
+        }
+        return if (customBitmap != null) {
+            remember(customBitmap) {
+                androidx.compose.ui.graphics.painter.BitmapPainter(customBitmap)
+            }
+        } else {
+            painterResource(id = drawableForSeat(playerIndex, isMe, myAvatarId))
+        }
+    }
 }
 
 data class PlayerTurnInfo(
@@ -1203,6 +1215,7 @@ fun PlayerTurnStrip(
     activeReaction: com.boost.classic.data.network.QuickReaction? = null,
     hideBotBadges: Boolean = false,
     onNextPlayerProfilePositioned: ((Offset) -> Unit)? = null,
+    onPrevPlayerProfilePositioned: ((Offset) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (players.isEmpty()) return
@@ -1214,6 +1227,7 @@ fun PlayerTurnStrip(
         players.indexOfFirst { it.isMe }.takeIf { it >= 0 } ?: 0
     }
     val nextTargetIndex = (meIndex + 1) % playerCount
+    val prevTargetIndex = (meIndex - 1 + playerCount) % playerCount
 
     val infiniteTransition = rememberInfiniteTransition(label = "activePlayerGlow")
     val activeBorderColor by infiniteTransition.animateColor(
@@ -1595,7 +1609,7 @@ fun PlayerTurnStrip(
                         val isPlaying = index == currentTurnIndex
                         val hasToken = index == boostTokenHolderIndex
                         val isBot = !hideBotBadges && player.name.startsWith("Bot ", ignoreCase = true)
-                        val avatarRes = BoostAvatars.drawableForSeat(index, player.isMe, myAvatarId)
+                        val avatarPainter = BoostAvatars.rememberPlayerAvatarPainter(index, player.isMe, myAvatarId)
                         val showTimerRing = isPlaying && (turnSecondsLeftProvider != null || turnSecondsRemaining != null) && turnTotalSeconds > 0
 
                         val displayLabel = buildString {
@@ -1647,15 +1661,17 @@ fun PlayerTurnStrip(
                                 modifier = Modifier
                                     .size(ringBoxSize)
                                     .then(
-                                        if (index == nextTargetIndex && onNextPlayerProfilePositioned != null) {
+                                        if ((index == nextTargetIndex && onNextPlayerProfilePositioned != null) ||
+                                            (index == prevTargetIndex && onPrevPlayerProfilePositioned != null)
+                                        ) {
                                             Modifier.onGloballyPositioned { coords ->
                                                 val pos = coords.positionInRoot()
-                                                onNextPlayerProfilePositioned(
-                                                    Offset(
-                                                        pos.x + coords.size.width / 2f,
-                                                        pos.y + coords.size.height / 2f
-                                                    )
+                                                val center = Offset(
+                                                    pos.x + coords.size.width / 2f,
+                                                    pos.y + coords.size.height / 2f
                                                 )
+                                                if (index == nextTargetIndex) onNextPlayerProfilePositioned?.invoke(center)
+                                                if (index == prevTargetIndex) onPrevPlayerProfilePositioned?.invoke(center)
                                             }
                                         } else Modifier
                                     )
@@ -1714,7 +1730,7 @@ fun PlayerTurnStrip(
                                 }
 
                                 Image(
-                                    painter = painterResource(id = avatarRes),
+                                    painter = avatarPainter,
                                     contentDescription = player.name,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier

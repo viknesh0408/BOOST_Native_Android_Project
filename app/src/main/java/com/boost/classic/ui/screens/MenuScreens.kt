@@ -1,7 +1,13 @@
 package com.boost.classic.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -257,7 +263,7 @@ fun MainMenuScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = BoostAvatars.drawableForId(profileAvatarId)),
+                        painter = BoostAvatars.rememberPlayerAvatarPainter(0, isMe = true, myAvatarId = profileAvatarId),
                         contentDescription = profileName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -402,8 +408,8 @@ fun MainMenuScreen(
         // ── Primary Classic Mode Cards ───────────────────────────────────────
         val menuItems = listOf(
             MenuItemData(
-                title    = if (isTamil) "விரைவு ஆட்டம் (5 வீரர்கள்)" else "Quick Match (5 Players)",
-                subtitle = if (isTamil) "உடனே 5 வீரர்களுடன் இணையுங்கள்" else "Auto-match 5 players or fill with bots",
+                title    = if (isTamil) "விரைவு ஆட்டம்" else "Quick Match",
+                subtitle = null,
                 icon     = "QUICK_MATCH",
                 badge    = if (isTamil) "விரைவு" else "5P",
                 badgeColor = AccentOrange,
@@ -807,8 +813,38 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
     var hapticsEnabled by remember { mutableStateOf(SettingsPrefs.isHapticsEnabled(context)) }
+    var customPhotoVersion by remember { mutableLongStateOf(SettingsPrefs.getCustomPhotoVersion(context)) }
+    val myAvatarId = remember { SettingsPrefs.getAvatarId(context) }
+    val hasCustomPhoto = customPhotoVersion > 0L && SettingsPrefs.hasCustomProfilePhoto(context)
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    SettingsPrefs.saveCustomProfilePhoto(context, uri)
+                }
+                if (saved) {
+                    customPhotoVersion = SettingsPrefs.getCustomPhotoVersion(context)
+                    android.widget.Toast.makeText(
+                        context,
+                        if (isTamil) "சுயவிவரப் படம் புதுப்பிக்கப்பட்டது!" else "Profile photo updated!",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    android.widget.Toast.makeText(
+                        context,
+                        if (isTamil) "படத்தை ஏற்ற முடியவில்லை" else "Could not load selected photo",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
 
     com.boost.classic.ui.components.WoodDeskBackground {
     Column(
@@ -852,6 +888,73 @@ fun SettingsScreen(
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
         ) {
             Column(Modifier.fillMaxWidth()) {
+                SettingsRow(
+                    icon     = {
+                        key(customPhotoVersion) {
+                            Image(
+                                painter = BoostAvatars.rememberPlayerAvatarPainter(0, isMe = true, myAvatarId = myAvatarId),
+                                contentDescription = "Profile Picture",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(10.dp))
+                            )
+                        }
+                    },
+                    title    = if (isTamil) "சுயவிவரப் படம்" else "Profile Picture",
+                    subtitle = if (hasCustomPhoto) {
+                        if (isTamil) "உங்கள் புகைப்படம் உள்ளது" else "Custom photo active"
+                    } else {
+                        if (isTamil) "கேலரியில் இருந்து பதிவேற்றவும்" else "Upload your photo from gallery"
+                    }
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = WarmBrown)
+                        ) {
+                            Text(
+                                text = if (isTamil) "பதிவேற்று" else "UPLOAD",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White
+                            )
+                        }
+                        if (hasCustomPhoto) {
+                            Button(
+                                onClick = {
+                                    SettingsPrefs.clearCustomProfilePhoto(context)
+                                    customPhotoVersion = 0L
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = PaperBeige)
+                            ) {
+                                Text(
+                                    text = if (isTamil) "நீக்கு" else "RESET",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkBrown
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    color = InkBrown.copy(alpha = 0.14f)
+                )
+
                 SettingsRow(
                     icon     = { BoostIcons.Globe(size = 20.dp) },
                     title    = if (isTamil) "மொழி / Language" else "Language",
@@ -1128,8 +1231,36 @@ fun ProfileScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var selectedAvatar by remember { mutableStateOf(PlayerStatsPrefs.getAvatar(context)) }
     var selectedAvatarId by remember { mutableStateOf(SettingsPrefs.getAvatarId(context)) }
+    var customPhotoVersion by remember { mutableLongStateOf(SettingsPrefs.getCustomPhotoVersion(context)) }
+    val hasCustomPhoto = customPhotoVersion > 0L && SettingsPrefs.hasCustomProfilePhoto(context)
+    val profilePhotoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    SettingsPrefs.saveCustomProfilePhoto(context, uri)
+                }
+                if (saved) {
+                    customPhotoVersion = SettingsPrefs.getCustomPhotoVersion(context)
+                    android.widget.Toast.makeText(
+                        context,
+                        if (isTamil) "சுயவிவரப் படம் புதுப்பிக்கப்பட்டது!" else "Profile photo updated!",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    android.widget.Toast.makeText(
+                        context,
+                        if (isTamil) "படத்தை ஏற்ற முடியவில்லை" else "Could not load selected photo",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
     var selectedBoostVoice by remember { mutableStateOf(SettingsPrefs.getBoostVoiceId(context)) }
     var displayName by remember { mutableStateOf(PlayerStatsPrefs.getDisplayName(context)) }
     var stats by remember { mutableStateOf(PlayerStatsPrefs.getStats(context)) }
@@ -1174,19 +1305,42 @@ fun ProfileScreen(
             }
             Spacer(Modifier.height(4.dp))
             Box(contentAlignment = Alignment.TopCenter) {
-                Image(
-                    painter = painterResource(id = BoostAvatars.drawableForId(selectedAvatarId)),
-                    contentDescription = displayName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .size(86.dp)
-                        .shadow(8.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFFF4D6))
-                        .border(3.5.dp, BrightGold, CircleShape)
-                )
+                key(customPhotoVersion) {
+                    Image(
+                        painter = BoostAvatars.rememberPlayerAvatarPainter(0, isMe = true, myAvatarId = selectedAvatarId),
+                        contentDescription = displayName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .size(86.dp)
+                            .shadow(8.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFFF4D6))
+                            .border(3.5.dp, BrightGold, CircleShape)
+                            .clickable {
+                                profilePhotoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }
+                    )
+                }
                 BoostIcons.Crown(size = 24.dp)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(BrightGold)
+                        .border(1.8.dp, InkBrown, CircleShape)
+                        .clickable {
+                            profilePhotoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    BoostIcons.Camera(size = 15.dp)
+                }
             }
             Spacer(Modifier.height(6.dp))
             com.boost.classic.ui.components.ParchmentTitleBanner(
@@ -1323,7 +1477,22 @@ fun ProfileScreen(
                         )
                     }
                     val currentOpt = BoostAvatars.all.find { it.id == selectedAvatarId }
-                    if (currentOpt != null) {
+                    if (hasCustomPhoto) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(SuccessGreen.copy(alpha = 0.22f))
+                                .border(1.2.dp, InkBrown, RoundedCornerShape(10.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = if (isTamil) "சுய புகைப்படம்" else "Custom Photo",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkBrown
+                            )
+                        }
+                    } else if (currentOpt != null) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
@@ -1394,6 +1563,8 @@ fun ProfileScreen(
                                     shape = RoundedCornerShape(14.dp)
                                 )
                                 .clickable {
+                                    SettingsPrefs.clearCustomProfilePhoto(context)
+                                    customPhotoVersion = 0L
                                     selectedAvatarId = avatar.id
                                     SettingsPrefs.setAvatarId(context, avatar.id)
                                 }

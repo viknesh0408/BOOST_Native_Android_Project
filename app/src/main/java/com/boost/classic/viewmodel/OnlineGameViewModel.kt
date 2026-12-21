@@ -51,6 +51,9 @@ class OnlineGameViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _isQuickMatching = MutableStateFlow(false)
+    val isQuickMatching: StateFlow<Boolean> = _isQuickMatching.asStateFlow()
+
     private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
     val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
 
@@ -96,6 +99,9 @@ class OnlineGameViewModel(
     init {
         stompClient.onConnected = {
             _connectionStatus.value = "Connected"
+            if (_errorMessage.value?.contains("Connection interrupted", ignoreCase = true) == true) {
+                _errorMessage.value = null
+            }
             val code = _roomCode.value
             val pId = _myPlayerId.value
             val token = _sessionToken.value
@@ -177,10 +183,15 @@ class OnlineGameViewModel(
                             val reason = state.closeReason?.takeIf { it.isNotBlank() }
                                 ?: "You were removed from the room due to inactivity."
                             handleKickedFromRoom(reason)
-                        } else if (!isAppInForeground) {
-                            // Ignore transient background socket error
                         } else {
-                            _errorMessage.value = friendlyErrorMessage(error)
+                            // Room is still active and player is still seated — silently reconnect instead of showing an error
+                            _publicRoomState.value = state
+                            if (_errorMessage.value?.contains("Connection interrupted", ignoreCase = true) == true) {
+                                _errorMessage.value = null
+                            }
+                            if (isAppInForeground && _connectionStatus.value != "Connected") {
+                                connectWebSocket(code)
+                            }
                         }
                     }.onFailure { err ->
                         val msg = err.message?.lowercase().orEmpty()
@@ -277,6 +288,7 @@ class OnlineGameViewModel(
             leaveRoom()
         }
 
+        _isQuickMatching.value = true
         viewModelScope.launch {
             _errorMessage.value = null
             _isLoading.value = true
@@ -296,6 +308,7 @@ class OnlineGameViewModel(
                 connectWebSocket(resp.roomCode)
                 fetchRoomStatus(resp.roomCode)
             }.onFailure { err ->
+                _isQuickMatching.value = false
                 _errorMessage.value = friendlyErrorMessage(err)
                 _connectionStatus.value = "Please wait..."
             }
@@ -630,13 +643,16 @@ class OnlineGameViewModel(
     fun setAppForeground(inForeground: Boolean) {
         isAppInForeground = inForeground
         if (inForeground) {
+            if (_errorMessage.value?.contains("Connection interrupted", ignoreCase = true) == true) {
+                _errorMessage.value = null
+            }
             val code = _roomCode.value ?: return
             val token = _sessionToken.value ?: return
+            fetchRoomStatus(code)
             if (_connectionStatus.value == "Connected") {
                 stompClient.sendAction("/app/room/$code/heartbeat", token)
             } else {
                 connectWebSocket(code)
-                fetchRoomStatus(code)
             }
         }
     }
@@ -667,6 +683,7 @@ class OnlineGameViewModel(
         heartbeatJob?.cancel()
         heartbeatJob = null
         _isMicEnabled.value = false
+        _isQuickMatching.value = false
         voiceChatManager.releaseAll()
         stompClient.disconnect()
         _publicRoomState.value = null
@@ -686,6 +703,7 @@ class OnlineGameViewModel(
         heartbeatJob?.cancel()
         heartbeatJob = null
         _isMicEnabled.value = false
+        _isQuickMatching.value = false
         voiceChatManager.releaseAll()
         stompClient.disconnect()
         _publicRoomState.value = null

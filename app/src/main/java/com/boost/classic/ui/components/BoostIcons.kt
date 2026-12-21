@@ -607,32 +607,55 @@ object BoostIcons {
         Canvas(modifier = modifier.size(size)) {
             val w = this.size.width
             val h = this.size.height
-            val stroke = (w * 0.085f).coerceIn(1.2f, 2.3f)
-            val palmCenter = Offset(w * 0.50f, h * 0.62f)
-            drawRoundRect(
-                color = GoldenYellow,
-                topLeft = Offset(w * 0.27f, h * 0.44f),
-                size = Size(w * 0.44f, h * 0.38f),
-                cornerRadius = CornerRadius(w * 0.16f, w * 0.16f)
-            )
-            // Fingers
-            val fingerXs = listOf(0.30f, 0.41f, 0.52f, 0.63f)
-            val fingerTops = listOf(0.20f, 0.13f, 0.16f, 0.24f)
-            fingerXs.forEachIndexed { idx, fx ->
-                drawLine(GoldenYellow, Offset(w * fx, h * 0.48f), Offset(w * fx, h * fingerTops[idx]), strokeWidth = w * 0.11f, cap = StrokeCap.Round)
-                drawLine(InkBrown, Offset(w * fx, h * 0.48f), Offset(w * fx, h * fingerTops[idx]), strokeWidth = stroke, cap = StrokeCap.Round)
+            val stroke = (w * 0.065f).coerceIn(1.3f, 2.8f)
+
+            // Unified smooth 2D cartoon open hand silhouette
+            val handPath = Path().apply {
+                // Wrist base left
+                moveTo(w * 0.34f, h * 0.88f)
+                quadraticTo(w * 0.30f, h * 0.74f, w * 0.24f, h * 0.64f)
+                // Thumb
+                lineTo(w * 0.14f, h * 0.50f)
+                quadraticTo(w * 0.11f, h * 0.43f, w * 0.17f, h * 0.40f)
+                quadraticTo(w * 0.22f, h * 0.38f, w * 0.27f, h * 0.45f)
+                lineTo(w * 0.32f, h * 0.52f)
+                // Index finger
+                lineTo(w * 0.31f, h * 0.23f)
+                quadraticTo(w * 0.31f, h * 0.16f, w * 0.37f, h * 0.16f)
+                quadraticTo(w * 0.42f, h * 0.16f, w * 0.42f, h * 0.23f)
+                lineTo(w * 0.43f, h * 0.44f)
+                // Middle finger (tallest)
+                lineTo(w * 0.45f, h * 0.16f)
+                quadraticTo(w * 0.45f, h * 0.09f, w * 0.51f, h * 0.09f)
+                quadraticTo(w * 0.56f, h * 0.09f, w * 0.56f, h * 0.16f)
+                lineTo(w * 0.56f, h * 0.44f)
+                // Ring finger
+                lineTo(w * 0.59f, h * 0.20f)
+                quadraticTo(w * 0.59f, h * 0.13f, w * 0.65f, h * 0.13f)
+                quadraticTo(w * 0.70f, h * 0.13f, w * 0.70f, h * 0.21f)
+                lineTo(w * 0.68f, h * 0.48f)
+                // Pinky finger
+                lineTo(w * 0.74f, h * 0.29f)
+                quadraticTo(w * 0.75f, h * 0.23f, w * 0.80f, h * 0.24f)
+                quadraticTo(w * 0.85f, h * 0.25f, w * 0.84f, h * 0.32f)
+                lineTo(w * 0.77f, h * 0.64f)
+                // Right palm & wrist base
+                quadraticTo(w * 0.74f, h * 0.78f, w * 0.66f, h * 0.88f)
+                close()
             }
-            // Thumb
-            drawLine(GoldenYellow, Offset(w * 0.28f, h * 0.64f), Offset(w * 0.14f, h * 0.50f), strokeWidth = w * 0.11f, cap = StrokeCap.Round)
-            drawLine(InkBrown, Offset(w * 0.28f, h * 0.64f), Offset(w * 0.14f, h * 0.50f), strokeWidth = stroke, cap = StrokeCap.Round)
-            drawRoundRect(
-                color = InkBrown,
-                topLeft = Offset(w * 0.27f, h * 0.44f),
-                size = Size(w * 0.44f, h * 0.38f),
-                cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
-                style = Stroke(width = stroke)
-            )
-            drawCircle(Color(0xFFFFF8E6), radius = w * 0.04f, center = palmCenter)
+            drawPath(handPath, color = Color(0xFFFFD470))
+            drawPath(handPath, color = InkBrown, style = Stroke(width = stroke, join = StrokeJoin.Round, cap = StrokeCap.Round))
+
+            // Palm crease line for depth
+            val crease = Path().apply {
+                moveTo(w * 0.36f, h * 0.62f)
+                quadraticTo(w * 0.50f, h * 0.56f, w * 0.64f, h * 0.63f)
+            }
+            drawPath(crease, color = InkBrown.copy(alpha = 0.55f), style = Stroke(width = stroke * 0.75f, cap = StrokeCap.Round))
+
+            // Crisp impact lines around the hand
+            drawLine(InkBrown, Offset(w * 0.18f, h * 0.20f), Offset(w * 0.24f, h * 0.26f), strokeWidth = stroke * 0.75f, cap = StrokeCap.Round)
+            drawLine(InkBrown, Offset(w * 0.88f, h * 0.14f), Offset(w * 0.82f, h * 0.20f), strokeWidth = stroke * 0.75f, cap = StrokeCap.Round)
         }
     }
 
