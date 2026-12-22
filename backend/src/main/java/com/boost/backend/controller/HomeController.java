@@ -195,6 +195,11 @@ public class HomeController {
         return ResponseEntity.ok(joinHtml);
     }
 
+    @GetMapping(value = "/app-ads.txt", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<String> appAdsTxt() {
+        return ResponseEntity.ok("google.com, pub-7179341900725050, DIRECT, f08c47fec0942fa0\n");
+    }
+
     @GetMapping(value = "/.well-known/assetlinks.json", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> assetLinks() {
         String rawFingerprints = System.getenv().getOrDefault(
