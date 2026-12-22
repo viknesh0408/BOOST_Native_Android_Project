@@ -21,8 +21,8 @@ android {
         applicationId = "com.yuvinatech.boost"
         minSdk = 24
         targetSdk = 36
-        versionCode = 84
-        versionName = "1.83"
+        versionCode = 85
+        versionName = "1.84"
     }
     signingConfigs {
         create("release") {
@@ -87,9 +87,10 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.code.gson:gson:2.11.0")
 
-    // Google Play In-App Updates & Play Games Services v2
+    // Google Play In-App Updates, Play Games Services v2 & AdMob
     implementation("com.google.android.play:app-update-ktx:2.1.0")
     implementation("com.google.android.gms:play-services-games-v2:20.1.2")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
 
     testImplementation("junit:junit:4.13.2")

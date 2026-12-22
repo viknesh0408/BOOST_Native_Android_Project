@@ -70,6 +70,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         com.boost.classic.playgames.PlayGamesAchievementsHelper.initialize(this)
+        try {
+            com.google.android.gms.ads.MobileAds.initialize(this) {}
+        } catch (_: Exception) {
+        }
 
         if (!com.boost.classic.ui.components.AppBuildInfo.isInAppUpdateEnabled(this)) {
             initPlayStoreInAppUpdate()
@@ -333,7 +337,13 @@ fun MainAppNavHost(
         }
     }
 
+    val showBannerAd = currentRoute == ScreenRoute.MENU ||
+        currentRoute == ScreenRoute.ONLINE_LOBBY ||
+        currentRoute == ScreenRoute.PUBLIC_ROOMS
+
     Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         when (currentRoute) {
             ScreenRoute.SPLASH -> {
                 SplashScreen(
@@ -463,6 +473,11 @@ fun MainAppNavHost(
                     onHowToPlay = { currentRoute = ScreenRoute.HOW_TO_PLAY },
                     onBack = { currentRoute = ScreenRoute.MENU }
                 )
+            }
+        }
+            }
+            if (showBannerAd) {
+                com.boost.classic.ui.components.BoostBannerAd()
             }
         }
 

@@ -773,6 +773,50 @@ fun OnlineLobbyScreen(
                                 color = BrightGold
                             )
                         }
+                        Spacer(Modifier.height(12.dp))
+                        val timerUrgent = quickSecsLeft in 1..5
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (timerUrgent) ErrorRed.copy(alpha = 0.14f) else PaperLight)
+                                .border(
+                                    1.5.dp,
+                                    if (timerUrgent) ErrorRed else PaperBorder,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = if (quickSecsLeft > 0) {
+                                    if (isTamil) "ஆட்டம் தொடங்கும் நேரம்: ${quickSecsLeft}வி" else "Match timer: ${quickSecsLeft}s"
+                                } else {
+                                    if (isTamil) "ஆட்டம் தொடங்குகிறது..." else "Starting match..."
+                                },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Black,
+                                color = if (timerUrgent) ErrorRed else InkBrown
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        val timerFrac = (quickSecsLeft / 15f).coerceIn(0f, 1f)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.75f)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(PaperBeige)
+                                .border(1.dp, PaperBorder, RoundedCornerShape(4.dp))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(timerFrac)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(if (timerUrgent) ErrorRed else AccentOrange)
+                            )
+                        }
                     }
                 }
             } else {

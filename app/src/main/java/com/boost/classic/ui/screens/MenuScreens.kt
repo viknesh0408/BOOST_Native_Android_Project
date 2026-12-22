@@ -601,7 +601,7 @@ fun MenuCardButton(
                     item.onClick()
                 }
             ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 15.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -610,7 +610,7 @@ fun MenuCardButton(
             // Custom 2D cartoon icon box
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(50.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(
                         Brush.linearGradient(listOf(PaperBeige, Color(0xFFFFEDA0)))
@@ -619,45 +619,50 @@ fun MenuCardButton(
                 contentAlignment = Alignment.Center
             ) {
                 when (item.icon) {
-                    "QUICK_MATCH" -> BoostIcons.Bolt(size = 28.dp)
-                    "ONLINE" -> BoostIcons.Globe(size = 28.dp)
-                    "PUBLIC" -> BoostIcons.Cards(size = 28.dp)
-                    else -> BoostIcons.CupToken(size = 28.dp)
+                    "QUICK_MATCH" -> BoostIcons.Bolt(size = 27.dp)
+                    "ONLINE" -> BoostIcons.Globe(size = 27.dp)
+                    "PUBLIC" -> BoostIcons.Cards(size = 27.dp)
+                    else -> BoostIcons.CupToken(size = 27.dp)
                 }
             }
 
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 10.dp)
+                    .padding(end = 6.dp)
             ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = item.title,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize   = 15.sp,
-                        lineHeight = 20.sp,
-                        color      = InkBrown
+                        lineHeight = 19.sp,
+                        color      = InkBrown,
+                        maxLines   = 1,
+                        softWrap   = false,
+                        overflow   = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier   = Modifier.weight(1f, fill = false)
                     )
                     if (item.badge != null) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(item.badgeColor)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text       = item.badge,
-                                fontSize   = 9.sp,
+                                fontSize   = 8.5.sp,
                                 fontWeight = FontWeight.Black,
                                 color      = Color.White,
-                                letterSpacing = 0.5.sp,
-                                maxLines   = 1
+                                letterSpacing = 0.25.sp,
+                                maxLines   = 1,
+                                softWrap   = false
                             )
                         }
                     }

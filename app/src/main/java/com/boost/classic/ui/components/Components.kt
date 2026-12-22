@@ -1326,51 +1326,56 @@ fun PlayerTurnStrip(
         )
 
         Box(
-            modifier = Modifier
-                .size(tableSize)
-                .shadow(22.dp, CircleShape)
-                .clip(CircleShape)
-                .border(4.dp, Color(0xFF241006), CircleShape)
+            modifier = Modifier.size(tableSize)
         ) {
-            // Wooden round tabletop background
-            Image(
-                painter = painterResource(id = R.drawable.wooden_table_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            // Warm overhead lamp spotlight + subtle dark edge vignette
+            // Circular wooden tabletop surface (clipped independently so edge badges never clip)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFFE59E).copy(alpha = 0.14f),
-                                Color.Transparent,
-                                Color(0xFF150703).copy(alpha = 0.38f)
+                    .shadow(22.dp, CircleShape)
+                    .clip(CircleShape)
+                    .border(4.dp, Color(0xFF241006), CircleShape)
+            ) {
+                // Wooden round tabletop background
+                Image(
+                    painter = painterResource(id = R.drawable.wooden_table_bg),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                // Warm overhead lamp spotlight + subtle dark edge vignette
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFFE59E).copy(alpha = 0.14f),
+                                    Color.Transparent,
+                                    Color(0xFF150703).copy(alpha = 0.38f)
+                                )
                             )
                         )
-                    )
-            )
-            // 3D beveled wooden rim & inner carved groove
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(3.dp)
-                    .border(
-                        width = 3.dp,
-                        brush = Brush.linearGradient(
-                            listOf(
-                                Color(0xFFC27D38).copy(alpha = 0.68f),
-                                Color(0xFF1A0904).copy(alpha = 0.78f)
-                            )
-                        ),
-                        shape = CircleShape
-                    )
-                    .padding(5.dp)
-                    .border(1.2.dp, Color(0xFF1E0B05).copy(alpha = 0.45f), CircleShape)
-            )
+                )
+                // 3D beveled wooden rim & inner carved groove
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(3.dp)
+                        .border(
+                            width = 3.dp,
+                            brush = Brush.linearGradient(
+                                listOf(
+                                    Color(0xFFC27D38).copy(alpha = 0.68f),
+                                    Color(0xFF1A0904).copy(alpha = 0.78f)
+                                )
+                            ),
+                            shape = CircleShape
+                        )
+                        .padding(5.dp)
+                        .border(1.2.dp, Color(0xFF1E0B05).copy(alpha = 0.45f), CircleShape)
+                )
+            }
 
             // Center pile of folded paper chits on the table + directional pass & token-transfer travel animations
             val passGlide = remember { Animatable(1f) }
