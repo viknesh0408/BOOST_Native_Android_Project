@@ -39,13 +39,41 @@ public class AuthoritativeGameEngine {
             // Keep the exact same actors across all matches in the cumulative series
             chosenActors = new ArrayList<>(lockedSeriesActors);
         } else {
-            List<String> pool = (customActors != null && customActors.size() >= room.getPlayers().size())
-                    ? customActors
-                    : DEFAULT_ACTORS;
+            int numPlayers = room.getPlayers().size();
+            List<String> cleanCustom = new ArrayList<>();
+            Set<String> seenLower = new HashSet<>();
+            if (customActors != null) {
+                for (String raw : customActors) {
+                    if (raw == null) continue;
+                    String trimmed = raw.trim();
+                    if (!trimmed.isEmpty() && seenLower.add(trimmed.toLowerCase(Locale.ROOT))) {
+                        cleanCustom.add(trimmed);
+                    }
+                }
+            }
 
-            chosenActors = new ArrayList<>(pool);
-            Collections.shuffle(chosenActors, random);
-            chosenActors = new ArrayList<>(chosenActors.subList(0, room.getPlayers().size()));
+            if (cleanCustom.isEmpty()) {
+                List<String> pool = new ArrayList<>(DEFAULT_ACTORS);
+                Collections.shuffle(pool, random);
+                chosenActors = new ArrayList<>(pool.subList(0, numPlayers));
+            } else if (cleanCustom.size() >= numPlayers) {
+                Collections.shuffle(cleanCustom, random);
+                chosenActors = new ArrayList<>(cleanCustom.subList(0, numPlayers));
+            } else {
+                // Keep all custom names and fill remaining seats from DEFAULT_ACTORS
+                chosenActors = new ArrayList<>(cleanCustom);
+                List<String> fallback = new ArrayList<>();
+                for (String def : DEFAULT_ACTORS) {
+                    if (!seenLower.contains(def.toLowerCase(Locale.ROOT))) {
+                        fallback.add(def);
+                    }
+                }
+                Collections.shuffle(fallback, random);
+                int needed = numPlayers - chosenActors.size();
+                for (int i = 0; i < needed && i < fallback.size(); i++) {
+                    chosenActors.add(fallback.get(i));
+                }
+            }
             room.setSeriesActors(new ArrayList<>(chosenActors));
         }
 

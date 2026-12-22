@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.boost.classic.ui.components.ActorThemePacks
 import com.boost.classic.ui.components.AppBuildInfo
 import com.boost.classic.ui.components.BoostAvatars
 import com.boost.classic.ui.components.BoostIcons
@@ -228,10 +229,17 @@ fun MainMenuScreen(
     }
 
     com.boost.classic.ui.components.WoodDeskBackground {
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+    ) {
+        val minContentHeight = maxHeight
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = minContentHeight)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // ── Classic Wooden Desk Hero Header ──────────────────────────────────
@@ -239,7 +247,7 @@ fun MainMenuScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(top = 10.dp, bottom = 16.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 6.dp, bottom = 10.dp, start = 20.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top bar: Classic Cartoon Profile pill (left) + Settings gear icon (right)
@@ -293,7 +301,7 @@ fun MainMenuScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(8.dp))
 
             // Fanned classic cartoon paper slips peeking above the crest
             val slipBob1 by infiniteTransition.animateFloat(
@@ -360,7 +368,7 @@ fun MainMenuScreen(
                 modifier = Modifier.scale(heroPulse)
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
 
             Text(
                 text = BoostStrings.subtitle(isTamil),
@@ -379,7 +387,7 @@ fun MainMenuScreen(
             )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(8.dp))
 
         // ── Classic Mode Parchment Pill Divider ──────────────────────────────
         Row(
@@ -403,7 +411,7 @@ fun MainMenuScreen(
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
 
         // ── Primary Classic Mode Cards ───────────────────────────────────────
         val menuItems = listOf(
@@ -447,7 +455,7 @@ fun MainMenuScreen(
             ) {
                 MenuCardButton(item = item, modifier = Modifier.padding(horizontal = 20.dp))
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
         }
 
         Spacer(Modifier.weight(1f))
@@ -462,7 +470,8 @@ fun MainMenuScreen(
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.8.sp
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
+    }
     }
     }
 }
@@ -813,38 +822,8 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
     var hapticsEnabled by remember { mutableStateOf(SettingsPrefs.isHapticsEnabled(context)) }
-    var customPhotoVersion by remember { mutableLongStateOf(SettingsPrefs.getCustomPhotoVersion(context)) }
-    val myAvatarId = remember { SettingsPrefs.getAvatarId(context) }
-    val hasCustomPhoto = customPhotoVersion > 0L && SettingsPrefs.hasCustomProfilePhoto(context)
-
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            coroutineScope.launch {
-                val saved = withContext(Dispatchers.IO) {
-                    SettingsPrefs.saveCustomProfilePhoto(context, uri)
-                }
-                if (saved) {
-                    customPhotoVersion = SettingsPrefs.getCustomPhotoVersion(context)
-                    android.widget.Toast.makeText(
-                        context,
-                        if (isTamil) "சுயவிவரப் படம் புதுப்பிக்கப்பட்டது!" else "Profile photo updated!",
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    android.widget.Toast.makeText(
-                        context,
-                        if (isTamil) "படத்தை ஏற்ற முடியவில்லை" else "Could not load selected photo",
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-    }
 
     com.boost.classic.ui.components.WoodDeskBackground {
     Column(
@@ -888,73 +867,6 @@ fun SettingsScreen(
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
         ) {
             Column(Modifier.fillMaxWidth()) {
-                SettingsRow(
-                    icon     = {
-                        key(customPhotoVersion) {
-                            Image(
-                                painter = BoostAvatars.rememberPlayerAvatarPainter(0, isMe = true, myAvatarId = myAvatarId),
-                                contentDescription = "Profile Picture",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(10.dp))
-                            )
-                        }
-                    },
-                    title    = if (isTamil) "சுயவிவரப் படம்" else "Profile Picture",
-                    subtitle = if (hasCustomPhoto) {
-                        if (isTamil) "உங்கள் புகைப்படம் உள்ளது" else "Custom photo active"
-                    } else {
-                        if (isTamil) "கேலரியில் இருந்து பதிவேற்றவும்" else "Upload your photo from gallery"
-                    }
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(
-                            onClick = {
-                                photoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = WarmBrown)
-                        ) {
-                            Text(
-                                text = if (isTamil) "பதிவேற்று" else "UPLOAD",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color.White
-                            )
-                        }
-                        if (hasCustomPhoto) {
-                            Button(
-                                onClick = {
-                                    SettingsPrefs.clearCustomProfilePhoto(context)
-                                    customPhotoVersion = 0L
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PaperBeige)
-                            ) {
-                                Text(
-                                    text = if (isTamil) "நீக்கு" else "RESET",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = InkBrown
-                                )
-                            }
-                        }
-                    }
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    color = InkBrown.copy(alpha = 0.14f)
-                )
-
                 SettingsRow(
                     icon     = { BoostIcons.Globe(size = 20.dp) },
                     title    = if (isTamil) "மொழி / Language" else "Language",
@@ -1066,9 +978,9 @@ fun SettingsScreen(
                 if (AppBuildInfo.isInAppUpdateEnabled(context)) {
                     val currentVer = remember { AppBuildInfo.getVersionName(context) }
                     HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    color = InkBrown.copy(alpha = 0.14f)
-                )
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        color = InkBrown.copy(alpha = 0.14f)
+                    )
 
                     SettingsRow(
                         icon     = { BoostIcons.Refresh(size = 20.dp) },
@@ -1184,6 +1096,332 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun CardPackManagerDialog(
+    isTamil: Boolean,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var packs by remember { mutableStateOf(ActorThemePacks.getOrderedLobbyPacks(context)) }
+    var showCreateForm by remember { mutableStateOf(false) }
+    var editingPackId by remember { mutableStateOf<String?>(null) }
+    var packNameInput by remember { mutableStateOf("") }
+    var packActorsInput by remember { mutableStateOf("") }
+    var formError by remember { mutableStateOf<String?>(null) }
+
+    fun refreshPacks() {
+        packs = ActorThemePacks.getOrderedLobbyPacks(context)
+    }
+
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 560.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BoostIcons.Cards(size = 18.dp)
+                        Text(
+                            text = if (isTamil) "சீட்டு தொகுப்புகள்" else "Card Packs",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            if (showCreateForm) {
+                                showCreateForm = false
+                                editingPackId = null
+                                formError = null
+                            } else {
+                                editingPackId = null
+                                packNameInput = ""
+                                packActorsInput = ""
+                                formError = null
+                                showCreateForm = true
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = if (showCreateForm) (if (isTamil) "மூடு" else "Cancel")
+                            else (if (isTamil) "+ புதிய தொகுப்பு" else "+ New Pack"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = WarmBrown
+                        )
+                    }
+                }
+
+                if (showCreateForm) {
+                    Spacer(Modifier.height(8.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(PaperLight.copy(alpha = 0.7f))
+                            .border(1.2.dp, PaperBorder, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (editingPackId != null) {
+                                if (isTamil) "தொகுப்பைத் திருத்து" else "Edit Custom Pack"
+                            } else {
+                                if (isTamil) "புதிய சீட்டு தொகுப்பு" else "Create Custom Pack"
+                            },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBrown
+                        )
+                        OutlinedTextField(
+                            value = packNameInput,
+                            onValueChange = { if (it.length <= 24) packNameInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            placeholder = { Text(if (isTamil) "தொகுப்பு பெயர் (எ.கா. Friends)" else "Pack Name (e.g. Friends)", fontSize = 12.sp) },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = boostTextFieldColors()
+                        )
+                        OutlinedTextField(
+                            value = packActorsInput,
+                            onValueChange = { packActorsInput = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(100.dp),
+                            placeholder = { Text(if (isTamil) "வரிக்கு ஒரு பெயர் (குறைந்தது 3, முழு அறைக்கு 10)" else "1 name per line (min 3, 10 for full room)", fontSize = 12.sp) },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = boostTextFieldColors()
+                        )
+                        if (formError != null) {
+                            Text(
+                                text = formError ?: "",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ErrorRed
+                            )
+                        }
+                        CartoonButton(
+                            onClick = {
+                                val parsed = packActorsInput.lines()
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .distinct()
+                                if (packNameInput.trim().isEmpty()) {
+                                    formError = if (isTamil) "பெயர் தேவை" else "Enter a pack name"
+                                    return@CartoonButton
+                                }
+                                if (parsed.size < 3) {
+                                    formError = if (isTamil) "குறைந்தது 3 பெயர்கள் தேவை" else "Add at least 3 unique names"
+                                    return@CartoonButton
+                                }
+                                val editId = editingPackId
+                                if (editId != null) {
+                                    PlayerStatsPrefs.updateCustomSlipPack(context, editId, packNameInput, parsed)
+                                } else {
+                                    PlayerStatsPrefs.saveCustomSlipPack(context, packNameInput, parsed)
+                                }
+                                showCreateForm = false
+                                editingPackId = null
+                                formError = null
+                                refreshPacks()
+                            },
+                            containerColor = com.boost.classic.ui.components.ForestGreen,
+                            contentColor = Color.White,
+                            height = 42.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isTamil) "சேமி" else "Save Pack",
+                                fontWeight = FontWeight.Black,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = if (isTamil) "வரிசைப்படுத்த ▲ ▼ அழுத்தவும்" else "Use ▲ ▼ to arrange pack order",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = WarmBrown.copy(alpha = 0.8f)
+                )
+                Spacer(Modifier.height(6.dp))
+
+                packs.forEachIndexed { idx, pack ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (pack.isCustom) BrightGold.copy(alpha = 0.22f) else PaperLight)
+                            .border(1.dp, PaperBorder, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (pack.isCustom) {
+                                BoostIcons.Star(size = 15.dp)
+                            } else {
+                                BoostIcons.PackIcon(packId = pack.iconId, size = 15.dp)
+                            }
+                            Column {
+                                Text(
+                                    text = if (isTamil) pack.titleTa else pack.titleEn,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkBrown,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = if (isTamil) "${pack.actors.size} பெயர்கள்" else "${pack.actors.size} names",
+                                    fontSize = 10.sp,
+                                    color = WarmBrown.copy(alpha = 0.78f)
+                                )
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (pack.isCustom && pack.customId != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(PaperBeige)
+                                        .border(1.dp, PaperBorder, RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            editingPackId = pack.customId
+                                            packNameInput = pack.titleEn
+                                            packActorsInput = pack.actors.joinToString("\n")
+                                            formError = null
+                                            showCreateForm = true
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    BoostIcons.EditPen(size = 13.dp)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(ErrorRed.copy(alpha = 0.14f))
+                                        .border(1.dp, ErrorRed.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            PlayerStatsPrefs.deleteCustomSlipPack(context, pack.customId)
+                                            refreshPacks()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("×", fontSize = 14.sp, fontWeight = FontWeight.Black, color = ErrorRed)
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (idx > 0) PaperBeige else PaperLight.copy(alpha = 0.5f))
+                                    .border(1.dp, PaperBorder, RoundedCornerShape(6.dp))
+                                    .clickable(enabled = idx > 0) {
+                                        val mutable = packs.toMutableList()
+                                        val item = mutable.removeAt(idx)
+                                        mutable.add(idx - 1, item)
+                                        PlayerStatsPrefs.saveCardPackOrder(context, mutable.map { it.key })
+                                        packs = mutable
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("▲", fontSize = 10.sp, fontWeight = FontWeight.Black, color = if (idx > 0) InkBrown else WarmBrown.copy(alpha = 0.3f))
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (idx < packs.lastIndex) PaperBeige else PaperLight.copy(alpha = 0.5f))
+                                    .border(1.dp, PaperBorder, RoundedCornerShape(6.dp))
+                                    .clickable(enabled = idx < packs.lastIndex) {
+                                        val mutable = packs.toMutableList()
+                                        val item = mutable.removeAt(idx)
+                                        mutable.add(idx + 1, item)
+                                        PlayerStatsPrefs.saveCardPackOrder(context, mutable.map { it.key })
+                                        packs = mutable
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("▼", fontSize = 10.sp, fontWeight = FontWeight.Black, color = if (idx < packs.lastIndex) InkBrown else WarmBrown.copy(alpha = 0.3f))
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                CartoonButton(
+                    onClick = onDismiss,
+                    containerColor = WarmBrown,
+                    contentColor = Color.White,
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (isTamil) "முடிந்தது" else "Done",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionLabel(
+    title: String,
+    icon: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 18.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(BrightGold.copy(alpha = 0.88f))
+            .border(1.4.dp, InkBrown, RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        icon()
+        Text(
+            text = title,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 0.8.sp,
+            color = InkBrown
+        )
+    }
+}
+
+@Composable
 private fun SettingsRow(
     icon: @Composable () -> Unit,
     title: String,
@@ -1267,6 +1505,7 @@ fun ProfileScreen(
     val historyCount = remember { PlayerStatsPrefs.getMatchHistory(context).size }
     var savedNotice by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    var showCardPackManager by remember { mutableStateOf(false) }
 
     val winRatePct = if (stats.matchesPlayed > 0) {
         (stats.boostWins * 100) / stats.matchesPlayed
@@ -1364,7 +1603,14 @@ fun ProfileScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+
+        // Section 1: Identity (Display Name + Avatar & Custom Photo)
+        SettingsSectionLabel(
+            title = if (isTamil) "அடையாளம்" else "IDENTITY",
+            icon = { BoostIcons.Person(size = 13.dp) }
+        )
+        Spacer(Modifier.height(6.dp))
 
         // Card 1: Display Name
         com.boost.classic.ui.components.SettingsParchmentCard(
@@ -1512,6 +1758,57 @@ fun ProfileScreen(
 
                 Spacer(Modifier.height(10.dp))
 
+                // Upload Custom Photo / Reset Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CartoonButton(
+                        onClick = {
+                            profilePhotoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        containerColor = WarmBrown,
+                        contentColor = Color.White,
+                        height = 40.dp,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            BoostIcons.Camera(size = 15.dp)
+                            Text(
+                                text = if (isTamil) "புகைப்படம் பதிவேற்று" else "Upload Photo",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
+                    if (hasCustomPhoto) {
+                        CartoonButton(
+                            onClick = {
+                                SettingsPrefs.clearCustomProfilePhoto(context)
+                                customPhotoVersion = 0L
+                            },
+                            containerColor = PaperBeige,
+                            contentColor = InkBrown,
+                            height = 40.dp,
+                            modifier = Modifier.width(88.dp)
+                        ) {
+                            Text(
+                                text = if (isTamil) "நீக்கு" else "Reset",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
                 // Filter Chips: All / Boys / Girls
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1607,7 +1904,14 @@ fun ProfileScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
+
+        // Section 2: Game Preferences (Boost Shout Voice + Card Packs)
+        SettingsSectionLabel(
+            title = if (isTamil) "விளையாட்டு விருப்பங்கள்" else "GAME PREFERENCES",
+            icon = { BoostIcons.SettingsGear(size = 13.dp) }
+        )
+        Spacer(Modifier.height(6.dp))
 
         // Card 3: Boost Shout Voice
         com.boost.classic.ui.components.SettingsParchmentCard(
@@ -1673,7 +1977,71 @@ fun ProfileScreen(
             }
         }
 
+        Spacer(Modifier.height(12.dp))
+
+        // Card 4: Card Packs Manager (Create & Arrange)
+        com.boost.classic.ui.components.SettingsParchmentCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    BoostIcons.Cards(size = 20.dp)
+                    Column {
+                        Text(
+                            text = if (isTamil) "சீட்டு தொகுப்புகள்" else "Card Packs",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp,
+                            color = InkBrown
+                        )
+                        Text(
+                            text = if (isTamil) "உருவாக்கவும் & வரிசைப்படுத்தவும்" else "Create & arrange card packs",
+                            fontSize = 11.sp,
+                            color = WarmBrown.copy(alpha = 0.78f)
+                        )
+                    }
+                }
+                CartoonButton(
+                    onClick = { showCardPackManager = true },
+                    containerColor = BrightGold,
+                    contentColor = InkBrown,
+                    height = 40.dp,
+                    modifier = Modifier.width(100.dp)
+                ) {
+                    Text(
+                        text = if (isTamil) "நிர்வகி" else "MANAGE",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+        }
+
+        if (showCardPackManager) {
+            CardPackManagerDialog(
+                isTamil = isTamil,
+                onDismiss = { showCardPackManager = false }
+            )
+        }
+
         Spacer(Modifier.height(16.dp))
+
+        // Section 3: Career & History (Stats + Badges + Match History)
+        SettingsSectionLabel(
+            title = if (isTamil) "சாதனைகள் & வரலாறு" else "CAREER & HISTORY",
+            icon = { BoostIcons.Trophy(size = 13.dp) }
+        )
+        Spacer(Modifier.height(6.dp))
 
         // Career Statistics Card (Expandable)
         var statsExpanded by remember { mutableStateOf(false) }

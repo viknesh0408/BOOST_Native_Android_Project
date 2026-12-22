@@ -228,6 +228,37 @@ object PlayerStatsPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_CUSTOM_PACKS, gson.toJson(updated))
             .apply()
+        val updatedOrder = getCardPackOrder(context).filterNot { it == "saved_$packId" }
+        saveCardPackOrder(context, updatedOrder)
+    }
+
+    fun updateCustomSlipPack(context: Context, packId: String, name: String, actors: List<String>) {
+        val cleanName = name.trim().take(24)
+        val cleanActors = actors.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleanName.isEmpty() || cleanActors.size < 3) return
+        val updated = getCustomSlipPacks(context).map { pack ->
+            if (pack.id == packId) pack.copy(name = cleanName, actors = cleanActors) else pack
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CUSTOM_PACKS, gson.toJson(updated))
+            .apply()
+    }
+
+    fun getCardPackOrder(context: Context): List<String> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString("card_pack_order", null) ?: return emptyList()
+        return try {
+            val type = object : TypeToken<List<String>>() {}.type
+            gson.fromJson<List<String>>(raw, type) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveCardPackOrder(context: Context, orderedKeys: List<String>) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString("card_pack_order", gson.toJson(orderedKeys.distinct()))
+            .apply()
     }
 
     fun getRecentPlayers(context: Context): List<String> {

@@ -76,8 +76,9 @@ fun OnlineLobbyScreen(
     val cloudServerUrl = "https://boost-native-android-project.onrender.com"
     var isServerConnected by remember { mutableStateOf(false) }
     var joinCodeInput by remember { mutableStateOf("") }
-    var customActorsText by remember { mutableStateOf("") }
-    var selectedPackId by remember { mutableStateOf("kollywood") }
+    val orderedPacks = remember { com.boost.classic.ui.components.ActorThemePacks.getOrderedLobbyPacks(context) }
+    var customActorsText by remember { mutableStateOf(orderedPacks.firstOrNull()?.actors?.joinToString("\n") ?: "") }
+    var selectedPackId by remember { mutableStateOf(orderedPacks.firstOrNull()?.key ?: "kollywood") }
     var showCustomActors by remember { mutableStateOf(false) }
     var isPublicRoom by remember { mutableStateOf(false) }
     var publicRoomName by remember { mutableStateOf("") }
@@ -518,7 +519,6 @@ fun OnlineLobbyScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    val savedPacks = remember { com.boost.classic.ui.components.PlayerStatsPrefs.getCustomSlipPacks(context) }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -538,19 +538,19 @@ fun OnlineLobbyScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        com.boost.classic.ui.components.ActorThemePacks.packs.forEach { pack ->
-                            val isPackSelected = selectedPackId == pack.id && !showCustomActors
+                        orderedPacks.forEach { pack ->
+                            val isPackSelected = selectedPackId == pack.key && !showCustomActors
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isPackSelected) GoldenYellow else PaperLight)
+                                    .background(if (isPackSelected) GoldenYellow else if (pack.isCustom) PaperBeige else PaperLight)
                                     .border(
                                         width = if (isPackSelected) 2.dp else 1.dp,
                                         color = if (isPackSelected) InkBrown else PaperBorder,
                                         shape = RoundedCornerShape(10.dp)
                                     )
                                     .clickable {
-                                        selectedPackId = pack.id
+                                        selectedPackId = pack.key
                                         showCustomActors = false
                                         customActorsText = pack.actors.joinToString("\n")
                                     }
@@ -560,45 +560,15 @@ fun OnlineLobbyScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    BoostIcons.PackIcon(packId = pack.id, size = 14.dp)
+                                    if (pack.isCustom) {
+                                        BoostIcons.Star(size = 14.dp)
+                                    } else {
+                                        BoostIcons.PackIcon(packId = pack.iconId, size = 14.dp)
+                                    }
                                     Text(
                                         text = if (isTamil) pack.titleTa else pack.titleEn,
                                         fontSize = 11.sp,
                                         fontWeight = if (isPackSelected) FontWeight.Black else FontWeight.Bold,
-                                        color = InkBrown,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-                        savedPacks.forEach { saved ->
-                            val isSavedSelected = selectedPackId == "saved_${saved.name}" && !showCustomActors
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isSavedSelected) GoldenYellow else PaperBeige)
-                                    .border(
-                                        width = if (isSavedSelected) 2.dp else 1.dp,
-                                        color = if (isSavedSelected) InkBrown else PaperBorder,
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                    .clickable {
-                                        selectedPackId = "saved_${saved.name}"
-                                        showCustomActors = false
-                                        customActorsText = saved.actors.joinToString("\n")
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 7.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    BoostIcons.Star(size = 14.dp)
-                                    Text(
-                                        text = saved.name,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (isSavedSelected) FontWeight.Black else FontWeight.Bold,
                                         color = InkBrown,
                                         maxLines = 1,
                                         softWrap = false
@@ -647,6 +617,26 @@ fun OnlineLobbyScreen(
                             placeholder = { Text(if (isTamil) "வரிக்கு ஒரு பெயர் (Apple, Dhoni, Vijay...)" else "1 name per line (e.g. Apple, Dhoni, Vijay...)", fontSize = 12.sp) },
                             shape = RoundedCornerShape(12.dp),
                             colors = boostTextFieldColors()
+                        )
+                    }
+
+                    val parsedPackCount = customActorsText.lines()
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+                        .size
+                    if (parsedPackCount in 1..9) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (isTamil) {
+                                "இந்தத் தொகுப்பில் $parsedPackCount பெயர்கள் உள்ளன. அதற்கு மேல் வீரர்கள் சேர்ந்தால் மீதி இடங்களுக்கு இயல்புப் பெயர்கள் சேர்க்கப்படும்."
+                            } else {
+                                "This pack has $parsedPackCount names. If more than $parsedPackCount players join, extra seats will use default names."
+                            },
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = WarmBrown.copy(alpha = 0.85f),
+                            lineHeight = 13.sp
                         )
                     }
 
@@ -783,20 +773,6 @@ fun OnlineLobbyScreen(
                                 color = BrightGold
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = if (quickSecsLeft > 0) {
-                                if (isTamil) "ஆட்டம் ${quickSecsLeft}s-ல் தானாகத் தொடங்கும்"
-                                else "Auto-starting in ${quickSecsLeft}s (bots fill any empty seats)"
-                            } else {
-                                if (isTamil) "ஆட்டம் தொடங்குகிறது..."
-                                else "Starting match now..."
-                            },
-                            fontSize = 12.sp,
-                            color = WarmBrown,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
             } else {
