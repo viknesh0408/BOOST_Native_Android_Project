@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
         com.boost.classic.playgames.PlayGamesAchievementsHelper.initialize(this)
         try {
             com.google.android.gms.ads.MobileAds.initialize(this) {}
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
 
         if (!com.boost.classic.ui.components.AppBuildInfo.isInAppUpdateEnabled(this)) {

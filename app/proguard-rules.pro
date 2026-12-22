@@ -11,3 +11,13 @@
 -keepclassmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
+
+# Google Mobile Ads (AdMob) & transitive startup/WorkManager/Room keep rules
+-keep public class com.google.android.gms.ads.** { *; }
+-keep public class com.google.ads.** { *; }
+-dontwarn com.google.android.gms.ads.**
+-keep class androidx.startup.** { *; }
+-keep class * implements androidx.startup.Initializer { *; }
+-keep class androidx.work.** { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }

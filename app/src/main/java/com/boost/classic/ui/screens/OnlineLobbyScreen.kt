@@ -63,7 +63,7 @@ fun OnlineLobbyScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isQuickMatching by viewModel.isQuickMatching.collectAsState()
-    val inQuickMatchFlow = isQuickMatching || publicState?.isQuickMatch == true
+    val inQuickMatchFlow = isQuickMatching || (roomCode != null && publicState?.isQuickMatch == true)
     val myPlayerId by viewModel.myPlayerId.collectAsState()
     val isMicEnabled by viewModel.isMicEnabled.collectAsState()
     val isSpeakerEnabled by viewModel.isSpeakerEnabled.collectAsState()
