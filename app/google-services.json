@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "478950679732",
+    "project_id": "boost-classic",
+    "storage_bucket": "boost-classic.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:478950679732:android:d4a9bdefab673ecb0463e1",
+        "android_client_info": {
+          "package_name": "com.yuvinatech.boost"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB4xyoW-Fm-SX4Nvoyud_BSmkE9j0w8sOo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
