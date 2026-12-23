@@ -200,6 +200,11 @@ public class HomeController {
         return ResponseEntity.ok("google.com, pub-7179341900725050, DIRECT, f08c47fec0942fa0\n");
     }
 
+    @GetMapping(value = "/googled38cfdd0adc9a9a2.html", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> googleSiteVerification() {
+        return ResponseEntity.ok("google-site-verification: googled38cfdd0adc9a9a2.html");
+    }
+
     @GetMapping(value = "/.well-known/assetlinks.json", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> assetLinks() {
         String rawFingerprints = System.getenv().getOrDefault(
