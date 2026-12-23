@@ -1,5 +1,7 @@
 package com.boost.classic.ui.components
 
+import android.util.Log
+import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -27,37 +29,45 @@ import com.google.android.gms.ads.LoadAdError
 
 /**
  * Compact 320x50dp AdMob banner anchored inside a wooden-theme bar.
- * Collapses to 0dp until an ad actually loads so no empty bar appears.
- * Shown only on menu/lobby screens so active gameplay stays uncluttered.
+ * Keeps real layout bounds during ad loading so AdMob serves/renders reliably,
+ * and collapses only if loading explicitly fails.
  */
 @Composable
 fun BoostBannerAd(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val adUnitId = remember(context) { context.getString(R.string.admob_banner_id) }
-    var isAdLoaded by remember { mutableStateOf(false) }
+    var adFailed by remember { mutableStateOf(false) }
 
     val adView = remember(context, adUnitId) {
         try {
             AdView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 setAdSize(AdSize.BANNER)
                 this.adUnitId = adUnitId
                 adListener = object : AdListener() {
                     override fun onAdLoaded() {
-                        isAdLoaded = true
+                        Log.d("BoostAdMob", "Banner loaded successfully: $adUnitId")
+                        adFailed = false
                     }
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
-                        isAdLoaded = false
+                        Log.w("BoostAdMob", "Banner failed (code=${error.code}): ${error.message}")
+                        adFailed = true
                     }
                 }
                 loadAd(AdRequest.Builder().build())
             }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            Log.e("BoostAdMob", "Failed to create AdView", t)
+            adFailed = true
             null
         }
     }
 
-    if (adView == null) return
+    if (adView == null || adFailed) return
 
     DisposableEffect(adView) {
         onDispose {
@@ -71,17 +81,10 @@ fun BoostBannerAd(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (isAdLoaded) {
-                    Modifier
-                        .background(Color(0xFF2B180E))
-                        .navigationBarsPadding()
-                        .border(width = 1.dp, color = Color(0xFF5D3419))
-                        .height(52.dp)
-                } else {
-                    Modifier.height(0.dp)
-                }
-            ),
+            .background(Color(0xFF2B180E))
+            .navigationBarsPadding()
+            .border(width = 1.dp, color = Color(0xFF5D3419))
+            .height(52.dp),
         contentAlignment = Alignment.Center
     ) {
         AndroidView(
