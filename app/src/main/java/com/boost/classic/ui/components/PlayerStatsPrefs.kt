@@ -284,6 +284,7 @@ object PlayerStatsPrefs {
     fun getEarnedBadges(context: Context): List<BoostBadge> {
         val stats = getStats(context)
         val history = getMatchHistory(context)
+        val customPacks = getCustomSlipPacks(context)
         val hasOnlineWin = history.any { it.mode == "ONLINE" && it.myRank == 1 }
         return listOf(
             BoostBadge(
@@ -339,6 +340,60 @@ object PlayerStatsPrefs {
                 descEn = "Play 3 days in a row",
                 descTa = "தொடர்ந்து 3 நாட்கள் ஆடு",
                 unlocked = stats.bestDailyPlayStreak >= 3
+            ),
+            BoostBadge(
+                id = "wins_5",
+                icon = "🔥",
+                titleEn = "High Five",
+                titleTa = "5 வெற்றிகள்",
+                descEn = "Win 5 matches",
+                descTa = "5 ஆட்டங்களில் வெற்றி",
+                unlocked = stats.boostWins >= 5
+            ),
+            BoostBadge(
+                id = "wins_25",
+                icon = "👑",
+                titleEn = "BOOST! Legend",
+                titleTa = "பூஸ்ட் சாம்பியன்",
+                descEn = "Win 25 matches",
+                descTa = "25 ஆட்டங்களில் வெற்றி",
+                unlocked = stats.boostWins >= 25
+            ),
+            BoostBadge(
+                id = "veteran_50",
+                icon = "🎯",
+                titleEn = "50 Matches",
+                titleTa = "50 ஆட்டங்கள்",
+                descEn = "Play 50 matches",
+                descTa = "50 ஆட்டங்கள் விளையாடு",
+                unlocked = stats.matchesPlayed >= 50
+            ),
+            BoostBadge(
+                id = "points_5000",
+                icon = "💎",
+                titleEn = "5,000 Club",
+                titleTa = "5,000 புள்ளிகள்",
+                descEn = "Earn 5,000+ points",
+                descTa = "5,000+ புள்ளிகள் பெறு",
+                unlocked = stats.totalPoints >= 5000
+            ),
+            BoostBadge(
+                id = "daily_7",
+                icon = "🗓️",
+                titleEn = "7-Day Streak",
+                titleTa = "7 நாள் தொடர்ச்சி",
+                descEn = "Play 7 days in a row",
+                descTa = "தொடர்ந்து 7 நாட்கள் ஆடு",
+                unlocked = stats.bestDailyPlayStreak >= 7
+            ),
+            BoostBadge(
+                id = "pack_creator",
+                icon = "✏️",
+                titleEn = "Pack Creator",
+                titleTa = "தொகுப்பு உருவாக்குநர்",
+                descEn = "Create a custom slip pack",
+                descTa = "புதிய சீட்டு தொகுப்பை உருவாக்கு",
+                unlocked = customPacks.isNotEmpty()
             )
         )
     }
