@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="admob_app_id" translatable="false">ca-app-pub-4716096601341962~7847564684</string>
-    <string name="admob_banner_id" translatable="false">ca-app-pub-4716096601341962/7950295015</string>
+    <!-- Official Google Test Banner ID (live ID: ca-app-pub-4716096601341962/7950295015) -->
+    <string name="admob_banner_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
 </resources>
