@@ -137,9 +137,17 @@ public class RoomManagerService {
             openQuickRoom.addPlayer(player);
             sessions.put(sessionToken, new PlayerSessionInfo(openQuickRoom.getRoomCode(), playerId, sessionToken));
 
+            long now = System.currentTimeMillis();
+            long remainingMs = openQuickRoom.getQuickMatchDeadlineAt() - now;
             if (openQuickRoom.getPlayers().size() >= openQuickRoom.getTargetPlayers()) {
                 startQuickMatchRoom(openQuickRoom);
             } else {
+                // Ensure a newly joined player never gets an almost-expired countdown
+                if (openQuickRoom.getPlayers().size() == 1) {
+                    openQuickRoom.setQuickMatchDeadlineAt(now + QUICK_MATCH_WAIT_MS);
+                } else if (remainingMs < 6_000L) {
+                    openQuickRoom.setQuickMatchDeadlineAt(now + 8_000L);
+                }
                 broadcastPublicState(openQuickRoom);
             }
             return player;

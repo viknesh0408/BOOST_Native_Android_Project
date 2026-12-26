@@ -78,6 +78,9 @@ class OnlineGameViewModel(
 
     private val voiceChatManager = VoiceChatManager()
     private var heartbeatJob: Job? = null
+    private var quickMatchJob: Job? = null
+    @Volatile
+    private var isLeavingRoom: Boolean = false
     @Volatile
     private var isAppInForeground: Boolean = true
     private var clientId: String = java.util.UUID.randomUUID().toString()
@@ -173,37 +176,40 @@ class OnlineGameViewModel(
         stompClient.onError = { error ->
             val code = _roomCode.value
             val lower = error.lowercase()
-            val isSocketDrop = lower.contains("connection") || lower.contains("websocket") || lower.contains("socket") || lower.contains("eof")
-            if (code != null && isSocketDrop) {
-                viewModelScope.launch {
-                    val result = apiClient.getRoomStatus(code)
-                    result.onSuccess { state ->
-                        val myId = _myPlayerId.value
-                        if (myId != null && state.players.none { it.id == myId }) {
-                            val reason = state.closeReason?.takeIf { it.isNotBlank() }
-                                ?: "You were removed from the room due to inactivity."
-                            handleKickedFromRoom(reason)
-                        } else {
-                            // Room is still active and player is still seated — silently reconnect instead of showing an error
-                            _publicRoomState.value = state
-                            if (_errorMessage.value?.contains("Connection interrupted", ignoreCase = true) == true) {
-                                _errorMessage.value = null
+            // Ignore errors triggered by intentional leave/cancel (e.g. "Session closed.")
+            if (!isLeavingRoom && code != null && !lower.contains("session closed")) {
+                val isSocketDrop = lower.contains("connection") || lower.contains("websocket") || lower.contains("socket") || lower.contains("eof")
+                if (isSocketDrop) {
+                    viewModelScope.launch {
+                        val result = apiClient.getRoomStatus(code)
+                        result.onSuccess { state ->
+                            val myId = _myPlayerId.value
+                            if (myId != null && state.players.none { it.id == myId }) {
+                                val reason = state.closeReason?.takeIf { it.isNotBlank() }
+                                    ?: "You were removed from the room due to inactivity."
+                                handleKickedFromRoom(reason)
+                            } else {
+                                // Room is still active and player is still seated — silently reconnect instead of showing an error
+                                _publicRoomState.value = state
+                                if (_errorMessage.value?.contains("Connection interrupted", ignoreCase = true) == true) {
+                                    _errorMessage.value = null
+                                }
+                                if (isAppInForeground && _connectionStatus.value != "Connected") {
+                                    connectWebSocket(code)
+                                }
                             }
-                            if (isAppInForeground && _connectionStatus.value != "Connected") {
-                                connectWebSocket(code)
+                        }.onFailure { err ->
+                            val msg = err.message?.lowercase().orEmpty()
+                            if (msg.contains("404") || msg.contains("410") || msg.contains("not found") || msg.contains("expired") || msg.contains("closed")) {
+                                handleKickedFromRoom("You were removed from the room due to inactivity.")
+                            } else if (isAppInForeground) {
+                                _errorMessage.value = friendlyErrorMessage(error)
                             }
-                        }
-                    }.onFailure { err ->
-                        val msg = err.message?.lowercase().orEmpty()
-                        if (msg.contains("404") || msg.contains("410") || msg.contains("not found") || msg.contains("expired") || msg.contains("closed")) {
-                            handleKickedFromRoom("You were removed from the room due to inactivity.")
-                        } else if (isAppInForeground) {
-                            _errorMessage.value = friendlyErrorMessage(error)
                         }
                     }
+                } else {
+                    _errorMessage.value = friendlyErrorMessage(error)
                 }
-            } else {
-                _errorMessage.value = friendlyErrorMessage(error)
             }
         }
     }
@@ -255,6 +261,7 @@ class OnlineGameViewModel(
 
     fun createRoom(displayName: String, customActors: List<String>? = null, isPublic: Boolean = false, roomName: String? = null, totalMatches: Int = 5) {
         if (_isLoading.value) return
+        isLeavingRoom = false
         viewModelScope.launch {
             _errorMessage.value = null
             _isLoading.value = true
@@ -288,18 +295,29 @@ class OnlineGameViewModel(
             leaveRoom()
         }
 
+        quickMatchJob?.cancel()
+        isLeavingRoom = false
         _isQuickMatching.value = true
-        viewModelScope.launch {
+        quickMatchJob = viewModelScope.launch {
             _errorMessage.value = null
+            _kickedToMenuReason.value = null
             _isLoading.value = true
             _connectionStatus.value = "Finding 5 players, please wait..."
             var result = apiClient.quickMatch(displayName, clientId)
-            if (result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
+            if (!isLeavingRoom && result.isFailure && isTransientWakeupError(result.exceptionOrNull())) {
                 kotlinx.coroutines.delay(2500L)
-                result = apiClient.quickMatch(displayName, clientId)
+                if (!isLeavingRoom) {
+                    result = apiClient.quickMatch(displayName, clientId)
+                }
             }
             _isLoading.value = false
             result.onSuccess { resp ->
+                if (isLeavingRoom || !isActive) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        apiClient.leaveRoom(resp.roomCode, resp.sessionToken)
+                    }
+                    return@onSuccess
+                }
                 _roomCode.value = resp.roomCode
                 _sessionToken.value = resp.sessionToken
                 _myPlayerId.value = resp.playerId
@@ -308,9 +326,10 @@ class OnlineGameViewModel(
                 connectWebSocket(resp.roomCode)
                 fetchRoomStatus(resp.roomCode)
             }.onFailure { err ->
-                _isQuickMatching.value = false
+                if (isLeavingRoom) return@onFailure
+                // Keep _isQuickMatching = true so OnlineLobbyScreen stays on Quick Match with a Retry UI
                 _errorMessage.value = friendlyErrorMessage(err)
-                _connectionStatus.value = "Please wait..."
+                _connectionStatus.value = "Quick Match failed"
             }
         }
     }
@@ -328,6 +347,7 @@ class OnlineGameViewModel(
         if (_roomCode.value != null) {
             leaveRoom()
         }
+        isLeavingRoom = false
 
         viewModelScope.launch {
             _errorMessage.value = null
@@ -698,12 +718,18 @@ class OnlineGameViewModel(
     }
 
     fun leaveRoom() {
+        isLeavingRoom = true
+        quickMatchJob?.cancel()
+        quickMatchJob = null
         val code = _roomCode.value
         val token = _sessionToken.value
         heartbeatJob?.cancel()
         heartbeatJob = null
+        _isLoading.value = false
         _isMicEnabled.value = false
         _isQuickMatching.value = false
+        _errorMessage.value = null
+        _kickedToMenuReason.value = null
         voiceChatManager.releaseAll()
         stompClient.disconnect()
         _publicRoomState.value = null

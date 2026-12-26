@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="admob_app_id" translatable="false">ca-app-pub-7179341900725050~3830043020</string>
-    <string name="admob_banner_id" translatable="false">ca-app-pub-7179341900725050/2504839713</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-4716096601341962~7847564684</string>
+    <string name="admob_banner_id" translatable="false">ca-app-pub-4716096601341962/7950295015</string>
 </resources>

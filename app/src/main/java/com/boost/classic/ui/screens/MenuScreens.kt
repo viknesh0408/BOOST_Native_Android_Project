@@ -2779,108 +2779,404 @@ private fun MatchHistoryRow(
     }
 }
 
+private data class TutorialStepData(
+    val id: String,
+    val badgeEn: String,
+    val badgeTa: String,
+    val titleEn: String,
+    val titleTa: String,
+    val bodyEn: String,
+    val bodyTa: String
+)
+
 @Composable
 fun FirstLaunchOnboardingDialog(
     isTamil: Boolean,
     onDismiss: () -> Unit
 ) {
     var step by remember { mutableIntStateOf(0) }
-    val steps = listOf(
-        Triple(
-            "CARDS",
-            if (isTamil) "1. சீட்டை பாஸ் பண்ணுங்க" else "1. Pass 1 Slip Clockwise",
-            if (isTamil) "ஒவ்வொரு சுற்றிலும் உங்கள் கையிலிருந்து ஒரு சீட்டை வலது பக்கம் உள்ளவருக்கு அனுப்புங்கள்."
-            else "On your turn, pick one folded paper slip and pass it clockwise to the next player."
-        ),
-        Triple(
-            "CUP",
-            if (isTamil) "2. மூணு ஒரே பெயர் + BOOST!" else "2. Match 3 & Shout BOOST!",
-            if (isTamil) "சுற்று 2 முதல், ஒரே நடிகர் பெயர் 3 சீட்டுகள் கிடைத்தவுடன் உங்கள் முறையில் BOOST கூவுங்கள்!"
-            else "From Round 2 onward, collect 3 matching slips and tap SHOUT BOOST! on your turn."
-        ),
-        Triple(
-            "HAND",
-            if (isTamil) "3. வேகமான கைக்கே வெற்றி!" else "3. Fastest Hand Stack Wins!",
-            if (isTamil) "யாராவது BOOST கூவியவுடன் உடனே கை வையுங்கள்! முதல் இடத்திற்கு அதிக புள்ளிகள்."
-            else "When someone shouts BOOST, stack your hand fast! First to stack scores the most points."
+    val steps = remember {
+        listOf(
+            TutorialStepData(
+                id = "PASS",
+                badgeEn = "HOW TO PLAY • 1/5",
+                badgeTa = "விளையாட்டு முறை • 1/5",
+                titleEn = "Pass 1 Slip Clockwise",
+                titleTa = "1 சீட்டை பாஸ் பண்ணுங்க",
+                bodyEn = "On your turn, tap or swipe UP one folded paper slip to pass it to the next player.",
+                bodyTa = "உங்கள் முறையில் ஒரு மடித்த சீட்டை தட்டி அல்லது மேலே ஸ்வைப் செய்து அடுத்தவருக்கு அனுப்புங்கள்."
+            ),
+            TutorialStepData(
+                id = "MATCH",
+                badgeEn = "HOW TO PLAY • 2/5",
+                badgeTa = "விளையாட்டு முறை • 2/5",
+                titleEn = "Match 3 & Shout BOOST!",
+                titleTa = "3 ஒரே பெயர் + BOOST!",
+                bodyEn = "From Round 2 onward, when all 3 slips match the same name, tap the golden SHOUT BOOST! button.",
+                bodyTa = "சுற்று 2 முதல், 3 சீட்டுகளிலும் ஒரே பெயர் இருந்தால் தங்க நிற SHOUT BOOST! பட்டனை அழுத்துங்கள்."
+            ),
+            TutorialStepData(
+                id = "STACK",
+                badgeEn = "HOW TO PLAY • 3/5",
+                badgeTa = "விளையாட்டு முறை • 3/5",
+                titleEn = "Fastest Hand Stack Wins!",
+                titleTa = "வேகமான கைக்கே வெற்றி!",
+                bodyEn = "When someone shouts BOOST!, tap STACK HAND fast! Fastest hands score high — last hand gets 0 pts.",
+                bodyTa = "யாராவது BOOST! கூவியவுடன் உடனே STACK HAND அழுத்துங்கள்! கடைசி கைக்கு 0 புள்ளிகள்."
+            ),
+            TutorialStepData(
+                id = "VOICE",
+                badgeEn = "CUSTOMIZE • 4/5",
+                badgeTa = "மாற்றிக்கொள்ளலாம் • 4/5",
+                titleEn = "Choose Your BOOST! Voice",
+                titleTa = "உங்கள் BOOST! குரலை தேர்ந்தெடுங்க",
+                bodyEn = "Open My Profile to preview and pick from 4 fun BOOST! shout voices that play when you win.",
+                bodyTa = "My Profile-ல் சென்று 4 வெவ்வேறு BOOST! குரல்களில் உங்களுக்குப் பிடித்ததை தேர்ந்தெடுக்கலாம்."
+            ),
+            TutorialStepData(
+                id = "PACK",
+                badgeEn = "CUSTOMIZE • 5/5",
+                badgeTa = "மாற்றிக்கொள்ளலாம் • 5/5",
+                titleEn = "Create Custom Slip Packs",
+                titleTa = "சொந்த சீட்டு தொகுப்பு உருவாக்குங்க",
+                bodyEn = "Open My Profile → Card Packs to add your own friends, movies, or inside jokes and arrange the order!",
+                bodyTa = "My Profile → Card Packs-ல் நண்பர்கள் பெயர், திரைப்படங்கள் என உங்கள் சொந்த தொகுப்பை உருவாக்கலாம்!"
+            )
         )
-    )
-    val (icon, title, body) = steps[step]
+    }
 
-    AlertDialog(
+    val current = steps[step]
+    val infiniteTransition = rememberInfiniteTransition(label = "tutorialAnim")
+    val bobY by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = -10f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bobY"
+    )
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = LightCream,
-        title = {
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFF6DC), PaperBeige)))
+                .border(3.dp, InkBrown, RoundedCornerShape(22.dp))
+                .padding(18.dp)
+        ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                when (icon) {
-                    "CARDS" -> BoostIcons.Cards(size = 42.dp)
-                    "CUP" -> BoostIcons.CupToken(size = 42.dp)
-                    else -> BoostIcons.HandSlap(size = 42.dp)
+                // Top row: Step badge + SKIP button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(InkBrown)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = if (isTamil) current.badgeTa else current.badgeEn,
+                            color = BrightGold,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.6.sp
+                        )
+                    }
+                    TextButton(
+                        onClick = onDismiss,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = if (isTamil) "தவிர் ✕" else "SKIP ✕",
+                            color = WarmBrown,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
+
+                Spacer(Modifier.height(10.dp))
+
+                // Visual illustration stage
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(162.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.radialGradient(
+                                listOf(Color(0xFF6B3D1F), Color(0xFF3E210E))
+                            )
+                        )
+                        .border(2.dp, InkBrown, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    when (current.id) {
+                        "PASS" -> {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Bottom
+                                ) {
+                                    listOf("Ajith", "Vijay", "Suriya").forEachIndexed { idx, name ->
+                                        val isMoving = idx == 1
+                                        Box(
+                                            modifier = Modifier
+                                                .graphicsLayer {
+                                                    if (isMoving) translationY = bobY.dp.toPx() * 1.4f
+                                                }
+                                                .size(width = 68.dp, height = 84.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (isMoving) Color(0xFFFFF3C4) else PaperLight)
+                                                .border(
+                                                    width = if (isMoving) 2.5.dp else 1.5.dp,
+                                                    color = if (isMoving) BrightGold else InkBrown,
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(name, fontSize = 12.sp, fontWeight = FontWeight.Black, color = InkBrown)
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = if (isTamil) "↑ மேலே ஸ்வைப் செய்து பாஸ் செய்" else "↑ Swipe up to pass",
+                                    color = BrightGold,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        "MATCH" -> {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    repeat(3) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 66.dp, height = 74.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(Color(0xFFFFF3C4))
+                                                .border(2.5.dp, BrightGold, RoundedCornerShape(8.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("Vijay", fontSize = 12.sp, fontWeight = FontWeight.Black, color = InkBrown)
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .scale(pulseScale)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(GoldenYellow)
+                                        .border(2.dp, InkBrown, RoundedCornerShape(10.dp))
+                                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                                ) {
+                                    Text("SHOUT BOOST!", fontSize = 12.sp, fontWeight = FontWeight.Black, color = InkBrown)
+                                }
+                            }
+                        }
+
+                        "STACK" -> {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier
+                                        .scale(pulseScale)
+                                        .size(68.dp)
+                                        .clip(CircleShape)
+                                        .background(GoldenYellow.copy(alpha = 0.28f))
+                                        .border(2.5.dp, BrightGold, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    BoostIcons.HandSlap(size = 38.dp)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFF15803D))
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            if (isTamil) "முதல் = அதிக புள்ளி" else "1st = 100 pts",
+                                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(ErrorRed)
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            if (isTamil) "கடைசி = 0 புள்ளி" else "Last = 0 pts",
+                                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        "VOICE" -> {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                BoostIcons.Speaker(isOn = true, size = 34.dp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("V1", "V2", "V3", "V4").forEachIndexed { idx, label ->
+                                        val selected = idx == 1
+                                        Box(
+                                            modifier = Modifier
+                                                .scale(if (selected) pulseScale else 1f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (selected) GoldenYellow else PaperLight)
+                                                .border(2.dp, InkBrown, RoundedCornerShape(10.dp))
+                                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                                        ) {
+                                            Text("▶ $label", fontSize = 12.sp, fontWeight = FontWeight.Black, color = InkBrown)
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = if (isTamil) "My Profile → BOOST! Voice" else "My Profile → BOOST! Voice",
+                                    color = PaperLight, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        else -> {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("Actors", "Cricket", "+ Custom").forEachIndexed { idx, label ->
+                                        val isCustom = idx == 2
+                                        Box(
+                                            modifier = Modifier
+                                                .scale(if (isCustom) pulseScale else 1f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (isCustom) GoldenYellow else PaperLight)
+                                                .border(2.dp, InkBrown, RoundedCornerShape(10.dp))
+                                                .padding(horizontal = 12.dp, vertical = 9.dp)
+                                        ) {
+                                            Text(label, fontSize = 11.sp, fontWeight = FontWeight.Black, color = InkBrown)
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = if (isTamil) "My Profile → Card Packs" else "My Profile → Card Packs",
+                                    color = PaperLight, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
                 Text(
-                    text = title,
+                    text = if (isTamil) current.titleTa else current.titleEn,
                     fontWeight = FontWeight.Black,
-                    fontSize = 18.sp,
+                    fontSize = 19.sp,
                     color = InkBrown,
                     textAlign = TextAlign.Center
                 )
-            }
-        },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    text = body,
+                    text = if (isTamil) current.bodyTa else current.bodyEn,
                     fontSize = 13.sp,
                     color = WarmBrown,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    lineHeight = 18.sp
                 )
+
                 Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                // Progress indicator dots
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     steps.indices.forEach { idx ->
                         Box(
                             modifier = Modifier
-                                .size(if (idx == step) 10.dp else 7.dp)
-                                .clip(CircleShape)
-                                .background(if (idx == step) GoldenYellow else WarmBrown.copy(alpha = 0.3f))
+                                .height(8.dp)
+                                .width(if (idx == step) 22.dp else 8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (idx == step) InkBrown else WarmBrown.copy(alpha = 0.28f))
+                                .clickable { step = idx }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                // Navigation buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (step > 0) {
+                        OutlinedButton(
+                            onClick = { step-- },
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(2.dp, InkBrown)
+                        ) {
+                            Text(
+                                text = if (isTamil) "← பின்" else "← BACK",
+                                color = InkBrown,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                    CartoonButton(
+                        onClick = {
+                            if (step < steps.lastIndex) step++ else onDismiss()
+                        },
+                        containerColor = if (step < steps.lastIndex) GoldenYellow else com.boost.classic.ui.components.ForestGreen,
+                        contentColor = if (step < steps.lastIndex) InkBrown else Color.White,
+                        height = 46.dp,
+                        modifier = Modifier.weight(if (step > 0) 1.3f else 1f)
+                    ) {
+                        Text(
+                            text = if (step < steps.lastIndex) {
+                                if (isTamil) "அடுத்தது →" else "NEXT →"
+                            } else {
+                                if (isTamil) "ஆடலாம்!" else "LET'S PLAY!"
+                            },
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp
                         )
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (step < steps.lastIndex) {
-                        step++
-                    } else {
-                        onDismiss()
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = GoldenYellow)
-            ) {
-                Text(
-                    text = if (step < steps.lastIndex) {
-                        if (isTamil) "அடுத்தது →" else "NEXT →"
-                    } else {
-                        if (isTamil) "ஆடலாம்!" else "LET'S PLAY!"
-                    },
-                    color = InkBrown,
-                    fontWeight = FontWeight.Black
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = if (isTamil) "தவிர்" else "SKIP",
-                    color = WarmBrown,
-                    fontWeight = FontWeight.Bold
-                )
-            }
         }
-    )
+    }
 }

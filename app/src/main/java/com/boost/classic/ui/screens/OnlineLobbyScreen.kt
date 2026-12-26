@@ -212,18 +212,47 @@ fun OnlineLobbyScreen(
                             color = InkBrown
                         )
                     }
-                    CircularProgressIndicator(
-                        color = WarmBrown,
-                        modifier = Modifier.size(32.dp),
-                        strokeWidth = 3.dp
-                    )
+                    if (isLoading || errorMessage == null) {
+                        CircularProgressIndicator(
+                            color = WarmBrown,
+                            modifier = Modifier.size(32.dp),
+                            strokeWidth = 3.dp
+                        )
+                    }
                     Text(
-                        text = if (isTamil) "ஆட்ட அறையில் இணைகிறது..." else "Connecting to matchmaking table...",
+                        text = if (isLoading) {
+                            if (isTamil) "ஆட்ட அறையில் இணைகிறது..." else "Connecting to matchmaking table..."
+                        } else if (errorMessage != null) {
+                            errorMessage ?: ""
+                        } else {
+                            if (isTamil) "ஆட்ட அறையில் இணைகிறது..." else "Connecting to matchmaking table..."
+                        },
                         fontSize = 12.sp,
-                        color = WarmBrown,
+                        color = if (!isLoading && errorMessage != null) ErrorRed else WarmBrown,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
+                    if (!isLoading && errorMessage != null) {
+                        Spacer(Modifier.height(4.dp))
+                        CartoonButton(
+                            onClick = {
+                                val name = com.boost.classic.ui.components.PlayerStatsPrefs.getDisplayName(context)
+                                viewModel.clearError()
+                                viewModel.quickMatch(name)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = GoldenYellow,
+                            contentColor = InkBrown,
+                            height = 46.dp
+                        ) {
+                            Text(
+                                text = if (isTamil) "மீண்டும் முயற்சிக்கவும்" else "Retry Quick Match",
+                                fontWeight = FontWeight.Black,
+                                fontSize = 14.sp,
+                                color = InkBrown
+                            )
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -726,13 +755,21 @@ fun OnlineLobbyScreen(
         } else {
             // In room -> 2D Cartoon Waiting Room Lobby
             if (publicState?.isQuickMatch == true) {
-                var quickSecsLeft by remember(publicState?.roomCode, publicState?.quickMatchSecondsRemaining) {
-                    mutableIntStateOf((publicState?.quickMatchSecondsRemaining ?: 15).coerceAtLeast(0))
+                val serverSecs = (publicState?.quickMatchSecondsRemaining ?: 15).coerceAtLeast(0)
+                var quickSecsLeft by remember(publicState?.roomCode) {
+                    mutableIntStateOf(serverSecs)
                 }
-                LaunchedEffect(publicState?.roomCode, publicState?.quickMatchSecondsRemaining) {
-                    while (quickSecsLeft > 0) {
+                LaunchedEffect(serverSecs) {
+                    if (kotlin.math.abs(quickSecsLeft - serverSecs) >= 2 || serverSecs == 0) {
+                        quickSecsLeft = serverSecs
+                    }
+                }
+                LaunchedEffect(publicState?.roomCode) {
+                    while (true) {
                         kotlinx.coroutines.delay(1000L)
-                        quickSecsLeft = (quickSecsLeft - 1).coerceAtLeast(0)
+                        if (quickSecsLeft > 0) {
+                            quickSecsLeft = (quickSecsLeft - 1).coerceAtLeast(0)
+                        }
                     }
                 }
                 val currentCount = publicState?.players?.size ?: 1

@@ -197,7 +197,7 @@ public class HomeController {
 
     @GetMapping(value = "/app-ads.txt", produces = MediaType.TEXT_PLAIN_VALUE)
     public ResponseEntity<String> appAdsTxt() {
-        return ResponseEntity.ok("google.com, pub-7179341900725050, DIRECT, f08c47fec0942fa0\n");
+        return ResponseEntity.ok("google.com, pub-4716096601341962, DIRECT, f08c47fec0942fa0\n");
     }
 
     @GetMapping(value = "/googled38cfdd0adc9a9a2.html", produces = MediaType.TEXT_HTML_VALUE)
